@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## DAWQLY architecture
+
+- Keep the visual prototype on the native TanStack Start / React / Tailwind v4 stack; `ARCHITECTURE.md` defines the phased backend boundaries, and no backend or provider integration is enabled before its approval gates are resolved.
