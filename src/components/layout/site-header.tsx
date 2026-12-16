@@ -1,16 +1,44 @@
 import { Link } from "@tanstack/react-router";
 import { Languages, MapPin, Menu, UserRound, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
-import { locations } from "@/lib/i18n";
+import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
   const { t, locale, locationId, setLocationId, toggleLocale, localize } = useLocale();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavigationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    const firstLink = mobileNavigationRef.current?.querySelector<HTMLElement>("a, select, button");
+    firstLink?.focus();
+
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    }
+
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+
+  function handleLocationChange(value: string) {
+    if (isLocationId(value)) setLocationId(value);
+  }
+
+  function closeMobileMenu() {
+    setMenuOpen(false);
+    window.requestAnimationFrame(() => menuButtonRef.current?.focus());
+  }
 
   const links = [
     { to: "/", label: t.navHome, exact: true },
@@ -27,14 +55,19 @@ export function SiteHeader() {
         <div className="container-shell flex h-[4.75rem] items-center justify-between gap-3">
           <Logo />
 
-          <nav aria-label={locale === "ar" ? "التنقل الرئيسي" : "Main navigation"} className="hidden items-center gap-1 lg:flex">
+          <nav
+            aria-label={locale === "ar" ? "التنقل الرئيسي" : "Main navigation"}
+            className="hidden items-center gap-1 lg:flex"
+          >
             {links.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 activeOptions={{ exact: link.exact }}
                 activeProps={{ className: "bg-secondary text-primary" }}
-                inactiveProps={{ className: "text-muted-foreground hover:bg-secondary/60 hover:text-foreground" }}
+                inactiveProps={{
+                  className: "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+                }}
                 className="rounded-full px-4 py-2 text-sm font-semibold transition-colors"
               >
                 {link.label}
@@ -49,7 +82,7 @@ export function SiteHeader() {
               <select
                 aria-label={t.location}
                 value={locationId}
-                onChange={(event) => setLocationId(event.target.value)}
+                onChange={(event) => handleLocationChange(event.target.value)}
                 className="max-w-28 cursor-pointer bg-transparent text-xs font-semibold outline-none"
               >
                 {locations.map((location) => (
@@ -59,25 +92,43 @@ export function SiteHeader() {
                 ))}
               </select>
             </label>
-            <Button variant="ghost" size="sm" onClick={toggleLocale} className="rounded-full px-3" aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={toggleLocale}
+              className="rounded-full px-3"
+              aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+            >
               <Languages aria-hidden="true" />
               <span>{t.language}</span>
             </Button>
-            <Button variant="outline" size="sm" disabled title={t.accountUnavailable} className="rounded-full">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled
+              title={t.accountUnavailable}
+              className="rounded-full"
+            >
               <UserRound aria-hidden="true" />
               {t.accountDemo}
             </Button>
           </div>
 
           <div className="flex items-center gap-1 md:hidden">
-            <Button variant="ghost" size="icon" onClick={toggleLocale} aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleLocale}
+              aria-label={locale === "ar" ? "Switch to English" : "التبديل إلى العربية"}
+            >
               <Languages aria-hidden="true" />
               <span className="sr-only">{t.language}</span>
             </Button>
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setMenuOpen((open) => !open)}
+              ref={menuButtonRef}
+              onClick={() => (menuOpen ? closeMobileMenu() : setMenuOpen(true))}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? t.closeMenu : t.openMenu}
@@ -87,13 +138,23 @@ export function SiteHeader() {
           </div>
         </div>
 
-        <div id="mobile-navigation" className={cn("border-t border-border bg-background md:hidden", menuOpen ? "block" : "hidden")}>
-          <nav aria-label={locale === "ar" ? "التنقل على الهاتف" : "Mobile navigation"} className="container-shell space-y-1 py-4">
+        <div
+          ref={mobileNavigationRef}
+          id="mobile-navigation"
+          className={cn(
+            "border-t border-border bg-background md:hidden",
+            menuOpen ? "block" : "hidden",
+          )}
+        >
+          <nav
+            aria-label={locale === "ar" ? "التنقل على الهاتف" : "Mobile navigation"}
+            className="container-shell space-y-1 py-4"
+          >
             {links.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={closeMobileMenu}
                 activeOptions={{ exact: link.exact }}
                 activeProps={{ className: "bg-secondary text-primary" }}
                 className="block rounded-xl px-4 py-3 text-sm font-semibold text-foreground"
@@ -104,7 +165,7 @@ export function SiteHeader() {
             <Link
               to="/how-it-works"
               hash="partner"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMobileMenu}
               className="block rounded-xl px-4 py-3 text-sm font-semibold text-foreground"
             >
               {t.navPartners}
@@ -116,7 +177,7 @@ export function SiteHeader() {
                 <select
                   aria-label={t.location}
                   value={locationId}
-                  onChange={(event) => setLocationId(event.target.value)}
+                  onChange={(event) => handleLocationChange(event.target.value)}
                   className="w-full bg-transparent font-semibold outline-none"
                 >
                   {locations.map((location) => (
@@ -126,7 +187,12 @@ export function SiteHeader() {
                   ))}
                 </select>
               </label>
-              <Button variant="outline" disabled title={t.accountUnavailable} className="h-11 rounded-xl">
+              <Button
+                variant="outline"
+                disabled
+                title={t.accountUnavailable}
+                className="h-11 rounded-xl"
+              >
                 <UserRound aria-hidden="true" />
                 <span>{t.accountDemo}</span>
               </Button>

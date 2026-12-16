@@ -1,4 +1,5 @@
 export type Locale = "ar" | "en";
+export type CurrencyCode = "ILS";
 
 export type LocalizedText = {
   ar: string;
@@ -9,7 +10,26 @@ export const locations = [
   { id: "gaza", label: { ar: "غزة", en: "Gaza" } },
   { id: "north-gaza", label: { ar: "شمال غزة", en: "North Gaza" } },
   { id: "deir-al-balah", label: { ar: "دير البلح", en: "Deir al-Balah" } },
-] satisfies Array<{ id: string; label: LocalizedText }>;
+] as const satisfies ReadonlyArray<{ id: string; label: LocalizedText }>;
+
+export type LocationId = (typeof locations)[number]["id"];
+
+export function isLocationId(value: string): value is LocationId {
+  return locations.some((location) => location.id === value);
+}
+
+export function getLocation(id: LocationId) {
+  return locations.find((location) => location.id === id) ?? locations[0]!;
+}
+
+export function formatPrice(amount: number, currency: CurrencyCode, locale: Locale): string {
+  return new Intl.NumberFormat(locale === "ar" ? "ar-PS" : "en-PS", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
 
 const translations = {
   ar: {
@@ -28,7 +48,8 @@ const translations = {
     heroEyebrow: "سوق مطاعم متعدد",
     heroTitleA: "وجبتك،",
     heroTitleB: "على ذوقك.",
-    heroBody: "اكتشف المطاعم، خصّص وجبتك، واطلب بطريقتك. توصيل أو داخل المطعم — تجربة واحدة واضحة من القائمة إلى المائدة.",
+    heroBody:
+      "اكتشف المطاعم، خصّص وجبتك، واطلب بطريقتك. توصيل أو داخل المطعم — تجربة واحدة واضحة من القائمة إلى المائدة.",
     searchPlaceholder: "ابحث عن مطعم أو طبق…",
     searchLabel: "ابحث في المطاعم والأطباق التجريبية",
     searchAction: "بحث",
@@ -53,20 +74,33 @@ const translations = {
     steps: [
       { title: "اكتشف", body: "تصفّح المطاعم والقوائم والفئات دون تسجيل، واختر ما يناسب ذوقك." },
       { title: "خصّص", body: "استكشف خيارات المكونات والإضافات بوضوح قبل أن تبني وجبتك." },
-      { title: "اطلب", body: "في النسخة التشغيلية لاحقاً: اختر توصيلاً أو داخل المطعم، ثم تابع طلبك." },
+      {
+        title: "اطلب",
+        body: "في النسخة التشغيلية لاحقاً: اختر توصيلاً أو داخل المطعم، ثم تابع طلبك.",
+      },
     ],
     benefitsEyebrow: "مصمم حول اختيارك",
     benefitsTitle: "وضوح أكثر. وجبة أقرب لذوقك.",
     benefitsBody: "هذه قدرات مخططة توضح اتجاه المنتج، وليست خدمات تشغيلية في هذا النموذج.",
     benefits: [
-      { title: "تخصيص المكونات", body: "خيارات واضحة للإضافات والتعديلات، مع رؤية أثرها على الطلب قبل تأكيده." },
-      { title: "توصيل من المطعم مباشرة", body: "كل مطعم يدير التوصيل الخاص به في النموذج التشغيلي المستقبلي." },
-      { title: "قائمة وأسعار واضحة", body: "بنية قائمة مرتبة وأسعار مفهومة، دون مفاجآت عند الانتقال للطلب." },
+      {
+        title: "تخصيص المكونات",
+        body: "خيارات واضحة للإضافات والتعديلات، مع رؤية أثرها على الطلب قبل تأكيده.",
+      },
+      {
+        title: "توصيل من المطعم مباشرة",
+        body: "كل مطعم يدير التوصيل الخاص به في النموذج التشغيلي المستقبلي.",
+      },
+      {
+        title: "قائمة وأسعار واضحة",
+        body: "بنية قائمة مرتبة وأسعار مفهومة، دون مفاجآت عند الانتقال للطلب.",
+      },
     ],
     plannedCapability: "قدرة مستقبلية",
     partnerEyebrow: "ذوقلي للشركاء",
     partnerTitle: "مطعمك يستحق مساحة تعبّر عنه.",
-    partnerBody: "استكشف كيف سيعرض ذوقلي قائمتك ويمنحك أدوات لإدارة طلباتك وتوصيلك بنفسك. التسجيل والربط التشغيلي غير متاحين بعد.",
+    partnerBody:
+      "استكشف كيف سيعرض ذوقلي قائمتك ويمنحك أدوات لإدارة طلباتك وتوصيلك بنفسك. التسجيل والربط التشغيلي غير متاحين بعد.",
     partnerAction: "استكشف نموذج الشراكة",
     footerBody: "سوق مطاعم عربي يبدأ بنموذج بصري في غزة، ويُبنى للتوسع بعناية.",
     footerExplore: "استكشف",
@@ -88,6 +122,7 @@ const translations = {
     menuTitle: "قائمة توضيحية",
     menuBody: "أطباق وأسعار ومكونات تجريبية. لا يمكن إرسال طلب أو الدفع من هذه الصفحة.",
     deliveryNote: "التوصيل المباشر من المطعم وتتبع الطلب قدرات مستقبلية غير مفعّلة.",
+    deliveryFuture: "التوصيل: قدرة مستقبلية",
     customize: "تخصيص تجريبي",
     customizeTitle: "جرّب تخصيص وجبتك",
     customizeBody: "اختياراتك هنا للعرض فقط، ولن تُنشئ سلّة أو طلباً.",
@@ -100,13 +135,21 @@ const translations = {
     notFoundBody: "قد يكون الرابط غير صحيح. يمكنك العودة إلى دليل المطاعم التجريبي.",
     howEyebrow: "تجربة ذوقلي",
     howTitle: "الاكتشاف أولاً. الاختيار دائماً بيدك.",
-    howBody: "هذه الصفحة تشرح رؤية المنتج من خلال نموذج بصري. الطلب والتتبع والتواصل خدمات مخططة وليست مفعّلة.",
+    howBody:
+      "هذه الصفحة تشرح رؤية المنتج من خلال نموذج بصري. الطلب والتتبع والتواصل خدمات مخططة وليست مفعّلة.",
     howStepAction: "ابدأ الاستكشاف",
     futureTitle: "ما الذي سيأتي لاحقاً؟",
-    futureBody: "بعد اعتماد البنية والبيانات، ستُضاف الحسابات والطلبات ولوحات المطاعم والإدارة على مراحل، مع اختبارات واضحة للصلاحيات والخصوصية.",
-    futureItems: ["طلبات توصيل أو داخل المطعم", "تتبع حالة الطلب والتواصل مع المطعم", "لوحة مطعم لإدارة القائمة والتوصيل", "تكامل هاتف وواتساب بعد اعتماد المزود والأهلية"],
+    futureBody:
+      "بعد اعتماد البنية والبيانات، ستُضاف الحسابات والطلبات ولوحات المطاعم والإدارة على مراحل، مع اختبارات واضحة للصلاحيات والخصوصية.",
+    futureItems: [
+      "طلبات توصيل أو داخل المطعم",
+      "تتبع حالة الطلب والتواصل مع المطعم",
+      "لوحة مطعم لإدارة القائمة والتوصيل",
+      "تكامل هاتف وواتساب بعد اعتماد المزود والأهلية",
+    ],
     partnerHowTitle: "شراكة واضحة من البداية",
-    partnerHowBody: "سيُبنى حساب الشريك حول ملكية المطعم لقائمته وطلباته وفريقه، مع صلاحيات مستقلة لكل مطعم. لا يجمع هذا النموذج بيانات انضمام ولا يرسل طلبات شراكة.",
+    partnerHowBody:
+      "سيُبنى حساب الشريك حول ملكية المطعم لقائمته وطلباته وفريقه، مع صلاحيات مستقلة لكل مطعم. لا يجمع هذا النموذج بيانات انضمام ولا يرسل طلبات شراكة.",
     partnerDisabled: "نموذج الانضمام غير متاح في النموذج التجريبي",
   },
   en: {
@@ -125,7 +168,8 @@ const translations = {
     heroEyebrow: "Multi-restaurant marketplace",
     heroTitleA: "Your meal,",
     heroTitleB: "your way.",
-    heroBody: "Discover restaurants, customize your meal, and order your way. Delivery or dine-in — one clear experience from menu to table.",
+    heroBody:
+      "Discover restaurants, customize your meal, and order your way. Delivery or dine-in — one clear experience from menu to table.",
     searchPlaceholder: "Search restaurants or dishes…",
     searchLabel: "Search demo restaurants and dishes",
     searchAction: "Search",
@@ -139,7 +183,8 @@ const translations = {
     categoriesBody: "Demo categories to explore the discovery experience.",
     featuredEyebrow: "Prototype selection",
     featuredTitle: "Restaurants worth discovering",
-    featuredBody: "Six fictional restaurants with sample names and data, not real businesses or available offers.",
+    featuredBody:
+      "Six fictional restaurants with sample names and data, not real businesses or available offers.",
     viewAll: "View all restaurants",
     viewMenu: "View menu",
     sample: "Sample",
@@ -148,24 +193,45 @@ const translations = {
     stepsEyebrow: "From idea to table",
     stepsTitle: "Three steps, your way",
     steps: [
-      { title: "Discover", body: "Browse restaurants, menus, and categories without signing up, and find what suits your taste." },
-      { title: "Customize", body: "Explore ingredient and add-on options clearly before building your meal." },
-      { title: "Order", body: "In the future operational version: choose delivery or dine-in, then follow your order." },
+      {
+        title: "Discover",
+        body: "Browse restaurants, menus, and categories without signing up, and find what suits your taste.",
+      },
+      {
+        title: "Customize",
+        body: "Explore ingredient and add-on options clearly before building your meal.",
+      },
+      {
+        title: "Order",
+        body: "In the future operational version: choose delivery or dine-in, then follow your order.",
+      },
     ],
     benefitsEyebrow: "Designed around your choice",
     benefitsTitle: "More clarity. A meal closer to your taste.",
-    benefitsBody: "These planned capabilities show the product direction; they are not operational services in this demo.",
+    benefitsBody:
+      "These planned capabilities show the product direction; they are not operational services in this demo.",
     benefits: [
-      { title: "Ingredient customization", body: "Clear add-ons and modifications, with their impact visible before an order is confirmed." },
-      { title: "Restaurant-direct delivery", body: "Each restaurant manages its own delivery in the future operational model." },
-      { title: "Clear menus and pricing", body: "Structured menus and understandable prices, without surprises at checkout." },
+      {
+        title: "Ingredient customization",
+        body: "Clear add-ons and modifications, with their impact visible before an order is confirmed.",
+      },
+      {
+        title: "Restaurant-direct delivery",
+        body: "Each restaurant manages its own delivery in the future operational model.",
+      },
+      {
+        title: "Clear menus and pricing",
+        body: "Structured menus and understandable prices, without surprises at checkout.",
+      },
     ],
     plannedCapability: "Future capability",
     partnerEyebrow: "DAWQLY for partners",
     partnerTitle: "Your restaurant deserves a space of its own.",
-    partnerBody: "Explore how DAWQLY will present your menu and give you tools to manage your orders and delivery. Onboarding and operations are not available yet.",
+    partnerBody:
+      "Explore how DAWQLY will present your menu and give you tools to manage your orders and delivery. Onboarding and operations are not available yet.",
     partnerAction: "Explore the partnership model",
-    footerBody: "An Arab restaurant marketplace starting with a visual prototype in Gaza, built to expand with care.",
+    footerBody:
+      "An Arab restaurant marketplace starting with a visual prototype in Gaza, built to expand with care.",
     footerExplore: "Explore",
     footerProduct: "Product",
     footerContact: "Contact",
@@ -174,7 +240,8 @@ const translations = {
     footerRights: "DAWQLY · Non-commercial early prototype",
     listingEyebrow: "Demo directory",
     listingTitle: "Discover your next restaurant",
-    listingBody: "Browse fictional restaurants and try search and filters. There is no live availability or real ordering.",
+    listingBody:
+      "Browse fictional restaurants and try search and filters. There is no live availability or real ordering.",
     all: "All",
     results: "sample restaurants",
     noResultsTitle: "No results for this search",
@@ -183,8 +250,11 @@ const translations = {
     backToRestaurants: "Back to restaurants",
     demoRestaurant: "Fictional demo restaurant",
     menuTitle: "Illustrative menu",
-    menuBody: "Sample dishes, prices, and ingredients. You cannot submit an order or pay from this page.",
-    deliveryNote: "Restaurant-direct delivery and order tracking are future capabilities and are not enabled.",
+    menuBody:
+      "Sample dishes, prices, and ingredients. You cannot submit an order or pay from this page.",
+    deliveryNote:
+      "Restaurant-direct delivery and order tracking are future capabilities and are not enabled.",
+    deliveryFuture: "Delivery: future capability",
     customize: "Demo customize",
     customizeTitle: "Try customizing your meal",
     customizeBody: "These choices are for preview only and will not create a cart or order.",
@@ -197,13 +267,21 @@ const translations = {
     notFoundBody: "The link may be incorrect. Return to the demo restaurant directory.",
     howEyebrow: "The DAWQLY experience",
     howTitle: "Discovery first. The choice is always yours.",
-    howBody: "This page explains the product vision through a visual demo. Ordering, tracking, and communication are planned services, not enabled features.",
+    howBody:
+      "This page explains the product vision through a visual demo. Ordering, tracking, and communication are planned services, not enabled features.",
     howStepAction: "Start exploring",
     futureTitle: "What comes next?",
-    futureBody: "After the architecture and data are approved, accounts, orders, restaurant dashboards, and administration will be added in phases with clear permission and privacy testing.",
-    futureItems: ["Delivery or dine-in orders", "Order status tracking and restaurant communication", "Restaurant dashboard for menus and delivery", "Phone and WhatsApp integration after provider eligibility and approval"],
+    futureBody:
+      "After the architecture and data are approved, accounts, orders, restaurant dashboards, and administration will be added in phases with clear permission and privacy testing.",
+    futureItems: [
+      "Delivery or dine-in orders",
+      "Order status tracking and restaurant communication",
+      "Restaurant dashboard for menus and delivery",
+      "Phone and WhatsApp integration after provider eligibility and approval",
+    ],
     partnerHowTitle: "A clear partnership from day one",
-    partnerHowBody: "Each partner account will be built around the restaurant's ownership of its menu, orders, and team, with independent permissions for every restaurant. This demo does not collect onboarding data or send partnership requests.",
+    partnerHowBody:
+      "Each partner account will be built around the restaurant's ownership of its menu, orders, and team, with independent permissions for every restaurant. This demo does not collect onboarding data or send partnership requests.",
     partnerDisabled: "Onboarding form unavailable in this demo",
   },
 };

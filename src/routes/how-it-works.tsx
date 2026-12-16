@@ -1,5 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, Search, ShoppingBag, SlidersHorizontal, Store } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Search,
+  ShoppingBag,
+  SlidersHorizontal,
+  Store,
+} from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
@@ -8,8 +16,11 @@ import { createPageHead } from "@/lib/seo";
 export const Route = createFileRoute("/how-it-works")({
   head: () =>
     createPageHead({
-      title: "كيف يعمل ذوقلي؟ | DAWQLY",
-      description: "تعرّف على رؤية ذوقلي: اكتشف المطاعم، خصّص وجبتك، ثم اطلب في النسخة التشغيلية المستقبلية. نموذج بصري دون طلبات حقيقية.",
+      title: { ar: "كيف يعمل ذوقلي؟ | DAWQLY", en: "How DAWQLY works" },
+      description: {
+        ar: "تعرّف على رؤية ذوقلي: اكتشف المطاعم، خصّص وجبتك، ثم اطلب في النسخة التشغيلية المستقبلية. نموذج بصري دون طلبات حقيقية.",
+        en: "Learn the DAWQLY vision: discover restaurants, customize your meal, and order in the future operational version. Visual prototype only.",
+      },
     }),
   component: HowItWorksPage,
 });
@@ -24,8 +35,12 @@ function HowItWorksPage() {
       <section className="border-b border-border bg-secondary/55">
         <div className="container-shell py-14 md:py-24">
           <p className="eyebrow">{t.howEyebrow}</p>
-          <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-tight text-primary md:text-6xl">{t.howTitle}</h1>
-          <p className="mt-6 max-w-2xl text-sm leading-8 text-muted-foreground md:text-base">{t.howBody}</p>
+          <h1 className="mt-5 max-w-4xl text-4xl font-bold leading-tight text-primary md:text-6xl">
+            {t.howTitle}
+          </h1>
+          <p className="mt-6 max-w-2xl text-sm leading-8 text-muted-foreground md:text-base">
+            {t.howBody}
+          </p>
         </div>
       </section>
 
@@ -34,12 +49,17 @@ function HowItWorksPage() {
           {t.steps.map((step, index) => {
             const Icon = icons[index] ?? Search;
             return (
-              <article key={step.title} className="rounded-3xl border border-border bg-card p-7 shadow-card md:p-9">
+              <article
+                key={step.title}
+                className="rounded-3xl border border-border bg-card p-7 shadow-card md:p-9"
+              >
                 <div className="flex items-center justify-between">
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent-foreground">
                     <Icon className="size-5" strokeWidth={1.8} aria-hidden="true" />
                   </span>
-                  <span className="text-sm font-bold text-muted-foreground" dir="ltr">0{index + 1} / 03</span>
+                  <span className="text-sm font-bold text-muted-foreground" dir="ltr">
+                    0{index + 1} / 03
+                  </span>
                 </div>
                 <h2 className="mt-8 text-2xl font-bold text-primary">{step.title}</h2>
                 <p className="mt-4 text-sm leading-7 text-muted-foreground">{step.body}</p>
@@ -60,11 +80,16 @@ function HowItWorksPage() {
           <div>
             <p className="eyebrow">{t.plannedCapability}</p>
             <h2 className="mt-4 text-3xl font-bold leading-tight md:text-5xl">{t.futureTitle}</h2>
-            <p className="mt-5 text-sm leading-8 text-muted-foreground md:text-base">{t.futureBody}</p>
+            <p className="mt-5 text-sm leading-8 text-muted-foreground md:text-base">
+              {t.futureBody}
+            </p>
           </div>
           <ul className="space-y-3">
             {t.futureItems.map((item) => (
-              <li key={item} className="flex items-start gap-3 rounded-2xl border border-border bg-background p-5 text-sm font-semibold leading-7">
+              <li
+                key={item}
+                className="flex items-start gap-3 rounded-2xl border border-border bg-background p-5 text-sm font-semibold leading-7"
+              >
                 <span className="mt-1 flex size-6 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
                   <Check className="size-3.5" aria-hidden="true" />
                 </span>
@@ -82,9 +107,17 @@ function HowItWorksPage() {
           </div>
           <div className="p-7 md:p-12">
             <p className="text-xs font-bold text-accent">{t.partnerEyebrow}</p>
-            <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">{t.partnerHowTitle}</h2>
-            <p className="mt-5 max-w-2xl text-sm leading-8 text-primary-foreground/75">{t.partnerHowBody}</p>
-            <Button variant="amber" disabled className="mt-7 h-auto min-h-11 whitespace-normal px-5 py-3 text-center">
+            <h2 className="mt-4 text-3xl font-bold leading-tight md:text-4xl">
+              {t.partnerHowTitle}
+            </h2>
+            <p className="mt-5 max-w-2xl text-sm leading-8 text-primary-foreground/75">
+              {t.partnerHowBody}
+            </p>
+            <Button
+              variant="amber"
+              disabled
+              className="mt-7 h-auto min-h-11 whitespace-normal px-5 py-3 text-center"
+            >
               {t.partnerDisabled}
             </Button>
           </div>

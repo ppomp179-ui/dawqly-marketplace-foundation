@@ -7,21 +7,26 @@ import { RestaurantCard } from "@/components/marketplace/restaurant-card";
 import { SearchForm } from "@/components/marketplace/search-form";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
-import { categories, restaurants, type CategoryId } from "@/data/restaurants";
+import { categories, categoryIds, restaurants } from "@/data/restaurants";
+import { getLocation } from "@/lib/i18n";
+import { filterRestaurants } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
 const restaurantSearchSchema = z.object({
   q: z.string().optional(),
-  category: z.string().optional(),
+  category: z.enum(categoryIds).optional(),
 });
 
 export const Route = createFileRoute("/restaurants/")({
   validateSearch: restaurantSearchSchema,
   head: () =>
     createPageHead({
-      title: "استكشف المطاعم | DAWQLY ذوقلي",
-      description: "تصفّح دليل مطاعم افتراضي وجرّب البحث والتصفية في النموذج البصري لذوقلي. لا توجد طلبات أو بيانات توفر حقيقية.",
+      title: { ar: "استكشف المطاعم | DAWQLY ذوقلي", en: "Explore restaurants | DAWQLY" },
+      description: {
+        ar: "تصفّح دليل مطاعم افتراضي وجرّب البحث والتصفية في النموذج البصري لذوقلي. لا توجد طلبات أو بيانات توفر حقيقية.",
+        en: "Browse fictional restaurants and try search and filters in the DAWQLY visual prototype. No real orders or live availability are enabled.",
+      },
     }),
   component: RestaurantsPage,
 });
@@ -32,25 +37,13 @@ function RestaurantsPage() {
   const { q = "", category = "" } = Route.useSearch();
 
   const filteredRestaurants = useMemo(() => {
-    const query = q.trim().toLocaleLowerCase();
-    return restaurants.filter((restaurant) => {
-      const matchesCategory = !category || restaurant.category === category;
-      const searchable = [
-        restaurant.name.ar,
-        restaurant.name.en,
-        restaurant.cuisine.ar,
-        restaurant.cuisine.en,
-        restaurant.description.ar,
-        restaurant.description.en,
-        ...restaurant.menu.flatMap((item) => [item.name.ar, item.name.en]),
-      ]
-        .join(" ")
-        .toLocaleLowerCase();
-      return matchesCategory && (!query || searchable.includes(query));
+    return filterRestaurants(restaurants, {
+      query: q || undefined,
+      category: category || undefined,
     });
   }, [q, category]);
 
-  function setCategory(nextCategory: string) {
+  function setCategory(nextCategory: typeof category | "") {
     navigate({
       search: (previous) => ({ ...previous, category: nextCategory || undefined }),
       replace: true,
@@ -65,17 +58,23 @@ function RestaurantsPage() {
             <p className="eyebrow">{t.listingEyebrow}</p>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-semibold text-muted-foreground">
               <MapPin className="size-3.5 text-accent" aria-hidden="true" />
-              {locationId === "gaza" ? (localize({ ar: "غزة", en: "Gaza" })) : locationId === "north-gaza" ? localize({ ar: "شمال غزة", en: "North Gaza" }) : localize({ ar: "دير البلح", en: "Deir al-Balah" })}
+              {localize(getLocation(locationId).label)}
             </span>
           </div>
-          <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight text-primary md:text-6xl">{t.listingTitle}</h1>
-          <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground md:text-base md:leading-8">{t.listingBody}</p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight text-primary md:text-6xl">
+            {t.listingTitle}
+          </h1>
+          <p className="mt-5 max-w-2xl text-sm leading-7 text-muted-foreground md:text-base md:leading-8">
+            {t.listingBody}
+          </p>
           <div className="mt-8">
             <SearchForm
               key={q}
               initialQuery={q}
               compact
-              onSearch={(nextQuery) => navigate({ search: (previous) => ({ ...previous, q: nextQuery || undefined }) })}
+              onSearch={(nextQuery) =>
+                navigate({ search: (previous) => ({ ...previous, q: nextQuery || undefined }) })
+              }
             />
           </div>
         </div>
@@ -87,7 +86,12 @@ function RestaurantsPage() {
             type="button"
             onClick={() => setCategory("")}
             aria-pressed={!category}
-            className={cn("shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors", !category ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40")}
+            className={cn(
+              "shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors",
+              !category
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground hover:border-primary/40",
+            )}
           >
             {t.all}
           </button>
@@ -97,7 +101,12 @@ function RestaurantsPage() {
               type="button"
               onClick={() => setCategory(item.id)}
               aria-pressed={category === item.id}
-              className={cn("shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors", category === item.id ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:border-primary/40")}
+              className={cn(
+                "shrink-0 rounded-full border px-4 py-2.5 text-sm font-semibold transition-colors",
+                category === item.id
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:border-primary/40",
+              )}
             >
               {localize(item.name)}
             </button>
@@ -106,7 +115,10 @@ function RestaurantsPage() {
 
         <div className="mb-6 mt-5 flex items-center justify-between border-b border-border pb-4">
           <p className="text-sm text-muted-foreground">
-            <span className="font-bold text-foreground" dir="ltr">{filteredRestaurants.length}</span> {t.results}
+            <span className="font-bold text-foreground" dir="ltr">
+              {filteredRestaurants.length}
+            </span>{" "}
+            {t.results}
           </p>
           <p className="text-xs text-muted-foreground">{t.footerDemo}</p>
         </div>
@@ -123,7 +135,9 @@ function RestaurantsPage() {
               <SearchX className="size-6" aria-hidden="true" />
             </span>
             <h2 className="mt-5 text-2xl font-bold">{t.noResultsTitle}</h2>
-            <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">{t.noResultsBody}</p>
+            <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">
+              {t.noResultsBody}
+            </p>
             <Button variant="outline" className="mt-6" onClick={() => navigate({ search: {} })}>
               {t.clearFilters}
             </Button>

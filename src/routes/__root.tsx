@@ -21,12 +21,18 @@ function NotFoundComponent() {
     <main className="flex min-h-[60vh] items-center justify-center bg-background px-4 py-20">
       <div className="max-w-md text-center">
         <p className="text-7xl font-bold text-primary">404</p>
-        <h1 className="mt-4 text-2xl font-bold text-foreground">Page not found · الصفحة غير موجودة</h1>
+        <h1 className="mt-4 text-2xl font-bold text-foreground">
+          Page not found · الصفحة غير موجودة
+        </h1>
         <p className="mt-3 text-sm leading-7 text-muted-foreground">
-          The page you’re looking for doesn’t exist or has moved. · الصفحة التي تبحث عنها غير موجودة أو تم نقلها.
+          The page you’re looking for doesn’t exist or has moved. · الصفحة التي تبحث عنها غير موجودة
+          أو تم نقلها.
         </p>
         <div className="mt-6">
-          <Link to="/" className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
+          >
             Go home · العودة للرئيسية
           </Link>
         </div>
@@ -45,8 +51,12 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <main className="flex min-h-[60vh] items-center justify-center bg-background px-4 py-20">
       <div className="max-w-md text-center">
-        <h1 className="text-2xl font-bold text-foreground">This page didn’t load · تعذّر تحميل الصفحة</h1>
-        <p className="mt-3 text-sm leading-7 text-muted-foreground">Try refreshing or return home. · جرّب التحديث أو العودة إلى الرئيسية.</p>
+        <h1 className="text-2xl font-bold text-foreground">
+          This page didn’t load · تعذّر تحميل الصفحة
+        </h1>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground">
+          Try refreshing or return home. · جرّب التحديث أو العودة إلى الرئيسية.
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
@@ -57,7 +67,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
           >
             Try again · إعادة المحاولة
           </button>
-          <Link to="/" className="inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center rounded-full border border-input bg-background px-5 py-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+          >
             Go home · الرئيسية
           </Link>
         </div>
@@ -72,10 +85,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "DAWQLY | ذوقلي" },
-      { name: "description", content: "Discover restaurants, customize your meal, and order your way. Arabic-first multi-restaurant marketplace prototype." },
+      {
+        name: "description",
+        content:
+          "Discover restaurants, customize your meal, and order your way. Arabic-first multi-restaurant marketplace prototype.",
+      },
       { name: "author", content: "DAWQLY" },
       { property: "og:title", content: "DAWQLY | ذوقلي" },
-      { property: "og:description", content: "Discover. Customize. Order. اكتشف المطاعم، خصّص وجبتك، واطلب بطريقتك." },
+      {
+        property: "og:description",
+        content: "Discover. Customize. Order. اكتشف المطاعم، خصّص وجبتك، واطلب بطريقتك.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

@@ -10,7 +10,10 @@ export function Logo({ inverse = false, className }: { inverse?: boolean; classN
     <Link
       to="/"
       aria-label="DAWQLY — ذوقلي"
-      className={cn("inline-flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring", className)}
+      className={cn(
+        "inline-flex items-center gap-3 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring",
+        className,
+      )}
     >
       <svg
         aria-hidden="true"
@@ -27,10 +30,21 @@ export function Logo({ inverse = false, className }: { inverse?: boolean; classN
         <circle cx="35.5" cy="8.5" r="3.5" className="fill-accent" />
       </svg>
       <span className="flex flex-col">
-        <span className={cn("text-[1.05rem] font-extrabold leading-none tracking-[0.16em]", inverse ? "text-primary-foreground" : "text-primary")} dir="ltr">
+        <span
+          className={cn(
+            "text-[1.05rem] font-extrabold leading-none tracking-[0.16em]",
+            inverse ? "text-primary-foreground" : "text-primary",
+          )}
+          dir="ltr"
+        >
           DAWQLY
         </span>
-        <span className={cn("mt-1.5 text-xs font-semibold leading-none", inverse ? "text-primary-foreground/70" : "text-muted-foreground")}>
+        <span
+          className={cn(
+            "mt-1.5 text-xs font-semibold leading-none",
+            inverse ? "text-primary-foreground/70" : "text-muted-foreground",
+          )}
+        >
           {locale === "ar" ? "ذوقلي" : "Discover. Customize. Order."}
         </span>
       </span>

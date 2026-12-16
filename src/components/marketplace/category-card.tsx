@@ -31,7 +31,9 @@ export function CategoryCard({ categoryId }: { categoryId: CategoryId }) {
       </span>
       <span className="mt-5">
         <span className="block text-base font-bold text-foreground">{localize(category.name)}</span>
-        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{localize(category.description)}</span>
+        <span className="mt-1 block text-xs leading-5 text-muted-foreground">
+          {localize(category.description)}
+        </span>
       </span>
     </Link>
   );
