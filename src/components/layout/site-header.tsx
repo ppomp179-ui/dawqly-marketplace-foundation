@@ -35,6 +35,11 @@ export function SiteHeader() {
     if (isLocationId(value)) setLocationId(value);
   }
 
+  function closeMobileMenu() {
+    setMenuOpen(false);
+    window.requestAnimationFrame(() => menuButtonRef.current?.focus());
+  }
+
   const links = [
     { to: "/", label: t.navHome, exact: true },
     { to: "/restaurants", label: t.navRestaurants, exact: false },
@@ -123,7 +128,7 @@ export function SiteHeader() {
               variant="ghost"
               size="icon"
               ref={menuButtonRef}
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => (menuOpen ? closeMobileMenu() : setMenuOpen(true))}
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
               aria-label={menuOpen ? t.closeMenu : t.openMenu}
@@ -149,7 +154,7 @@ export function SiteHeader() {
               <Link
                 key={link.to}
                 to={link.to}
-                onClick={() => setMenuOpen(false)}
+                onClick={closeMobileMenu}
                 activeOptions={{ exact: link.exact }}
                 activeProps={{ className: "bg-secondary text-primary" }}
                 className="block rounded-xl px-4 py-3 text-sm font-semibold text-foreground"
@@ -160,7 +165,7 @@ export function SiteHeader() {
             <Link
               to="/how-it-works"
               hash="partner"
-              onClick={() => setMenuOpen(false)}
+              onClick={closeMobileMenu}
               className="block rounded-xl px-4 py-3 text-sm font-semibold text-foreground"
             >
               {t.navPartners}
