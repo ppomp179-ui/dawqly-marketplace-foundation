@@ -32,3 +32,10 @@ use the editor.
 ## DAWQLY architecture
 
 - Keep the visual prototype on the native TanStack Start / React / Tailwind v4 stack; `ARCHITECTURE.md` defines the phased backend boundaries, and no backend or provider integration is enabled before its approval gates are resolved.
+
+## Phase 2 offline database boundaries
+
+- Keep review-only SQL in `db/migrations/` and matching reversals in `db/rollback/`; do not connect Cloud or touch managed migrations until separately approved, so Phase 1 remains independent.
+- Run database verification only through the disposable local PostgreSQL harness with mock Supabase auth roles; never infer production Supabase verification from these tests.
+- Authorize tenant access via private, fixed-search-path membership helpers and composite tenant foreign keys; direct membership/admin writes are privileged-only to prevent escalation.
+- Keep catalog monetary values as exact PostgreSQL numeric values with reference-table ISO currencies; future browser contracts must carry money as decimal strings, not floating-point totals.
