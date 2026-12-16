@@ -1,15 +1,22 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { getTranslation, locations, type Locale, type LocalizedText, type Translation } from "@/lib/i18n";
+import {
+  getTranslation,
+  isLocationId,
+  type Locale,
+  type LocationId,
+  type LocalizedText,
+  type Translation,
+} from "@/lib/i18n";
 
 type LocaleContextValue = {
   locale: Locale;
   dir: "rtl" | "ltr";
   t: Translation;
-  locationId: string;
+  locationId: LocationId;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
-  setLocationId: (id: string) => void;
+  setLocationId: (id: LocationId) => void;
   localize: (text: LocalizedText) => string;
 };
 
@@ -17,13 +24,13 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>("ar");
-  const [locationId, setLocationId] = useState("gaza");
+  const [locationId, setLocationId] = useState<LocationId>("gaza");
 
   useEffect(() => {
     const savedLocale = window.localStorage.getItem("dawqly-locale");
     const savedLocation = window.localStorage.getItem("dawqly-location");
     if (savedLocale === "ar" || savedLocale === "en") setLocale(savedLocale);
-    if (savedLocation && locations.some((location) => location.id === savedLocation)) {
+    if (savedLocation && isLocationId(savedLocation)) {
       setLocationId(savedLocation);
     }
   }, []);

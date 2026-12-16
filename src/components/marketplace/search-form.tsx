@@ -23,9 +23,19 @@ export function SearchForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} role="search" className={cn("flex w-full items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-card", compact ? "max-w-2xl" : "max-w-xl")}>
+    <form
+      onSubmit={handleSubmit}
+      role="search"
+      className={cn(
+        "flex w-full items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-card",
+        compact ? "max-w-2xl" : "max-w-xl",
+      )}
+    >
       <div className="relative min-w-0 flex-1">
-        <Search className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search
+          className="pointer-events-none absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
         <input
           type="search"
           value={query}

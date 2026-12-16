@@ -1,11 +1,22 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, Check, Clock3, Info, SlidersHorizontal, Store, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Clock3,
+  Info,
+  SlidersHorizontal,
+  Store,
+  X,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { DemoBadge } from "@/components/marketplace/demo-badge";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { getCategory, getRestaurant, type MenuItem } from "@/data/restaurants";
+import { formatPrice } from "@/lib/i18n";
+import { toggleSelection } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +24,21 @@ export const Route = createFileRoute("/restaurants/$slug")({
   head: ({ params }) => {
     const restaurant = getRestaurant(params.slug);
     return createPageHead({
-      title: restaurant ? `${restaurant.name.ar} | قائمة تجريبية | DAWQLY` : "مطعم تجريبي غير موجود | DAWQLY",
-      description: restaurant ? `استكشف القائمة التوضيحية لـ ${restaurant.name.ar}، مطعم افتراضي ضمن النموذج البصري لذوقلي.` : "تعذّر العثور على المطعم التجريبي المطلوب في نموذج ذوقلي.",
+      title: restaurant
+        ? {
+            ar: `${restaurant.name.ar} | قائمة تجريبية | DAWQLY`,
+            en: `${restaurant.name.en} | Sample menu | DAWQLY`,
+          }
+        : { ar: "مطعم تجريبي غير موجود | DAWQLY", en: "Sample restaurant not found | DAWQLY" },
+      description: restaurant
+        ? {
+            ar: `استكشف القائمة التوضيحية لـ ${restaurant.name.ar}، مطعم افتراضي ضمن النموذج البصري لذوقلي.`,
+            en: `Explore the sample menu for ${restaurant.name.en}, a fictional restaurant in the DAWQLY visual prototype.`,
+          }
+        : {
+            ar: "تعذّر العثور على المطعم التجريبي المطلوب في نموذج ذوقلي.",
+            en: "The requested sample restaurant was not found in the DAWQLY prototype.",
+          },
       ...(restaurant ? { image: restaurant.image } : {}),
     });
   },
@@ -28,18 +52,42 @@ function RestaurantDetailPage() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [selectedModifiers, setSelectedModifiers] = useState<Set<number>>(new Set());
   const [previewSaved, setPreviewSaved] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
 
   useEffect(() => {
     if (!selectedItem) return;
+
+    const previouslyFocused = document.activeElement;
+    closeButtonRef.current?.focus();
+
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setSelectedItem(null);
+      if (event.key !== "Tab") return;
+
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
     }
+
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", closeOnEscape);
     return () => {
       document.body.style.overflow = "";
       window.removeEventListener("keydown", closeOnEscape);
+      if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     };
   }, [selectedItem]);
 
@@ -50,12 +98,7 @@ function RestaurantDetailPage() {
   }
 
   function toggleModifier(index: number) {
-    setSelectedModifiers((current) => {
-      const next = new Set(current);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
+    setSelectedModifiers((current) => toggleSelection(current, index));
   }
 
   if (!restaurant) {
@@ -78,28 +121,51 @@ function RestaurantDetailPage() {
   return (
     <main>
       <section className="container-shell py-8 md:py-12">
-        <Link to="/restaurants" className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary">
+        <Link
+          to="/restaurants"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary"
+        >
           <Arrow className="size-4 rotate-180 rtl:rotate-0" aria-hidden="true" />
           {t.backToRestaurants}
         </Link>
         <div className="mt-6 grid overflow-hidden rounded-3xl border border-border bg-card shadow-card lg:grid-cols-[1.1fr_0.9fr]">
           <div className="relative order-2 min-h-72 bg-secondary lg:order-1 lg:min-h-[26rem]">
-            <img src={restaurant.image} alt={localize(restaurant.imageAlt)} width="1200" height="630" className="absolute inset-0 size-full object-cover" fetchPriority="high" />
+            <img
+              src={restaurant.image}
+              alt={localize(restaurant.imageAlt)}
+              width="1200"
+              height="630"
+              className="absolute inset-0 size-full object-cover"
+              fetchPriority="high"
+            />
             <DemoBadge className="absolute start-4 top-4" />
           </div>
           <div className="order-1 flex flex-col justify-center p-7 md:p-10 lg:order-2 lg:p-12">
             <p className="eyebrow">{t.demoRestaurant}</p>
-            <h1 className="mt-4 text-4xl font-bold text-primary md:text-5xl">{localize(restaurant.name)}</h1>
-            <p className="mt-3 text-sm font-semibold text-accent">{category ? localize(category.name) : ""} · {localize(restaurant.cuisine)}</p>
-            <p className="mt-5 text-sm leading-7 text-muted-foreground md:text-base md:leading-8">{localize(restaurant.description)}</p>
+            <h1 className="mt-4 text-4xl font-bold text-primary md:text-5xl">
+              {localize(restaurant.name)}
+            </h1>
+            <p className="mt-3 text-sm font-semibold text-accent">
+              {category ? localize(category.name) : ""} · {localize(restaurant.cuisine)}
+            </p>
+            <p className="mt-5 text-sm leading-7 text-muted-foreground md:text-base md:leading-8">
+              {localize(restaurant.description)}
+            </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <span className="inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-xs font-semibold text-secondary-foreground" title={t.illustrativeTime}>
+              <span
+                className="inline-flex items-center gap-2 rounded-xl bg-secondary px-4 py-3 text-xs font-semibold text-secondary-foreground"
+                title={t.illustrativeTime}
+              >
                 <Clock3 className="size-4 text-accent" aria-hidden="true" />
-                {t.illustrativeTime}: <span dir="ltr">{restaurant.prepMin}–{restaurant.prepMax}</span> {t.minutes}
+                {t.illustrativeTime}:{" "}
+                <span dir="ltr">
+                  {restaurant.prepMin}–{restaurant.prepMax}
+                </span>{" "}
+                {t.minutes}
               </span>
               <span className="inline-flex items-center gap-2 rounded-xl bg-accent-soft px-4 py-3 text-xs font-semibold text-accent-foreground">
                 <Store className="size-4" aria-hidden="true" />
-                {locale === "ar" ? "التوصيل: قدرة مستقبلية" : "Delivery: future capability"}
+                {t.deliveryFuture}
               </span>
             </div>
           </div>
@@ -121,7 +187,10 @@ function RestaurantDetailPage() {
         </div>
 
         {previewSaved ? (
-          <div role="status" className="mt-7 flex items-center gap-3 rounded-2xl border border-primary/20 bg-secondary p-4 text-sm font-semibold text-primary">
+          <div
+            role="status"
+            className="mt-7 flex items-center gap-3 rounded-2xl border border-primary/20 bg-secondary p-4 text-sm font-semibold text-primary"
+          >
             <Check className="size-5 shrink-0" aria-hidden="true" />
             {t.selectionSaved}
           </div>
@@ -129,12 +198,21 @@ function RestaurantDetailPage() {
 
         <div className="mt-9 grid gap-5 lg:grid-cols-3">
           {restaurant.menu.map((item) => (
-            <article key={item.id} className="flex flex-col rounded-2xl border border-border bg-card p-6 shadow-card">
+            <article
+              key={item.id}
+              className="flex flex-col rounded-2xl border border-border bg-card p-6 shadow-card"
+            >
               <div className="flex items-start justify-between gap-4">
-                <h3 className="text-xl font-bold leading-8 text-foreground">{localize(item.name)}</h3>
-                <p className="shrink-0 text-lg font-bold text-primary" dir="ltr">₪ {item.price}</p>
+                <h3 className="text-xl font-bold leading-8 text-foreground">
+                  {localize(item.name)}
+                </h3>
+                <p className="shrink-0 text-lg font-bold text-primary" dir="ltr">
+                  {formatPrice(item.price, restaurant.currency, locale)}
+                </p>
               </div>
-              <p className="mt-3 flex-1 text-sm leading-7 text-muted-foreground">{localize(item.description)}</p>
+              <p className="mt-3 flex-1 text-sm leading-7 text-muted-foreground">
+                {localize(item.description)}
+              </p>
               <div className="mt-6 border-t border-border pt-5">
                 <Button variant="outline" className="w-full" onClick={() => openCustomizer(item)}>
                   <SlidersHorizontal aria-hidden="true" />
@@ -147,21 +225,47 @@ function RestaurantDetailPage() {
       </section>
 
       {selectedItem ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/45 p-0 sm:items-center sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedItem(null); }}>
-          <div role="dialog" aria-modal="true" aria-labelledby="customizer-title" className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-card p-6 shadow-lift sm:rounded-3xl md:p-8">
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/45 p-0 sm:items-center sm:p-6"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelectedItem(null);
+          }}
+        >
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="customizer-title"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-card p-6 shadow-lift sm:rounded-3xl md:p-8"
+          >
             <div className="flex items-start justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold text-accent">{t.customize}</p>
-                <h2 id="customizer-title" className="mt-2 text-2xl font-bold text-primary">{t.customizeTitle}</h2>
+                <h2 id="customizer-title" className="mt-2 text-2xl font-bold text-primary">
+                  {t.customizeTitle}
+                </h2>
               </div>
-              <Button variant="ghost" size="icon" onClick={() => setSelectedItem(null)} aria-label={t.close} autoFocus>
+              <Button
+                ref={closeButtonRef}
+                variant="ghost"
+                size="icon"
+                onClick={() => setSelectedItem(null)}
+                aria-label={t.close}
+              >
                 <X aria-hidden="true" />
               </Button>
             </div>
             <div className="mt-6 rounded-2xl bg-secondary p-5">
               <h3 className="font-bold">{localize(selectedItem.name)}</h3>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{localize(selectedItem.description)}</p>
-              <p className="mt-3 text-xs text-muted-foreground">{t.samplePrice}: <span className="font-bold text-foreground" dir="ltr">₪ {selectedItem.price}</span></p>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                {localize(selectedItem.description)}
+              </p>
+              <p className="mt-3 text-xs text-muted-foreground">
+                {t.samplePrice}:{" "}
+                <span className="font-bold text-foreground" dir="ltr">
+                  {formatPrice(selectedItem.price, restaurant.currency, locale)}
+                </span>
+              </p>
             </div>
             <p className="mt-5 text-xs leading-6 text-muted-foreground">{t.customizeBody}</p>
             <fieldset className="mt-6">
@@ -173,17 +277,38 @@ function RestaurantDetailPage() {
                     type="button"
                     onClick={() => toggleModifier(index)}
                     aria-pressed={selectedModifiers.has(index)}
-                    className={cn("flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-start text-sm font-medium transition-colors", selectedModifiers.has(index) ? "border-primary bg-secondary text-primary" : "border-border bg-background text-foreground hover:border-primary/40")}
+                    className={cn(
+                      "flex w-full items-center justify-between rounded-xl border px-4 py-3.5 text-start text-sm font-medium transition-colors",
+                      selectedModifiers.has(index)
+                        ? "border-primary bg-secondary text-primary"
+                        : "border-border bg-background text-foreground hover:border-primary/40",
+                    )}
                   >
                     {localize(modifier)}
-                    <span className={cn("flex size-5 items-center justify-center rounded-full border", selectedModifiers.has(index) ? "border-primary bg-primary text-primary-foreground" : "border-input")}>
-                      {selectedModifiers.has(index) ? <Check className="size-3" aria-hidden="true" /> : null}
+                    <span
+                      className={cn(
+                        "flex size-5 items-center justify-center rounded-full border",
+                        selectedModifiers.has(index)
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-input",
+                      )}
+                    >
+                      {selectedModifiers.has(index) ? (
+                        <Check className="size-3" aria-hidden="true" />
+                      ) : null}
                     </span>
                   </button>
                 ))}
               </div>
             </fieldset>
-            <Button variant="hero" className="mt-7 w-full" onClick={() => { setSelectedItem(null); setPreviewSaved(true); }}>
+            <Button
+              variant="hero"
+              className="mt-7 w-full"
+              onClick={() => {
+                setSelectedItem(null);
+                setPreviewSaved(true);
+              }}
+            >
               {t.doneDemo}
             </Button>
           </div>
