@@ -147,7 +147,7 @@ BEGIN
     v_qty := (v_order_item->>'quantity')::integer;
     IF v_qty NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'Invalid quantity' USING ERRCODE = '22023'; END IF;
 
-    SELECT * INTO v_item FROM public.menu_items mi
+    SELECT mi.* INTO v_item FROM public.menu_items mi
       JOIN public.categories c ON c.id = mi.category_id AND c.restaurant_id = mi.restaurant_id
       WHERE mi.id = v_item_id AND mi.restaurant_id = p_restaurant_id
         AND mi.is_published AND mi.is_available AND c.is_published FOR SHARE OF mi, c;
@@ -207,6 +207,7 @@ BEGIN
     ) ORDER BY mo.id),'[]'::jsonb)
     INTO v_item_price, v_options_snapshot
     FROM public.modifier_options mo
+    GROUP BY v_item.price
     WHERE mo.restaurant_id = p_restaurant_id AND mo.id = ANY(v_option_ids)
       AND mo.is_published AND mo.is_available;
 
@@ -239,6 +240,7 @@ BEGIN
       ORDER BY mo.id),'[]'::jsonb)
       INTO v_item_price, v_options_snapshot
       FROM public.modifier_options mo
+      GROUP BY v_item.price
       WHERE mo.restaurant_id = p_restaurant_id
         AND mo.id IN (SELECT x::uuid FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x);
     INSERT INTO public.order_items(order_id,restaurant_id,menu_item_id,item_name_ar,item_name_en,unit_price,
