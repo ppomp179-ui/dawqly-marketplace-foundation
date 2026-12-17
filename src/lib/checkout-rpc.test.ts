@@ -5,6 +5,7 @@ import {
   isLiveCheckoutEnabled,
   submitCheckout,
   validateCheckoutPayload,
+  type CheckoutItemInput,
   type CheckoutPayload,
 } from "@/lib/checkout-rpc";
 
@@ -25,6 +26,8 @@ const payload: CheckoutPayload = {
   ],
   p_request_key: "a5000000-0000-4000-8000-000000000001",
 };
+
+const validItem: CheckoutItemInput = payload.p_items[0]!;
 
 const config = {
   supabaseUrl: "http://127.0.0.1:55431/",
@@ -62,15 +65,15 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       .toThrow(CheckoutError);
     expect(() => validateCheckoutPayload({
       ...payload,
-      p_items: [{ ...payload.p_items[0], quantity: 0 }],
+      p_items: [{ ...validItem, quantity: 0 }],
     })).toThrow(CheckoutError);
     expect(() => validateCheckoutPayload({
       ...payload,
-      p_items: [{ ...payload.p_items[0], selected_option_ids: ["not-a-uuid"] }],
+      p_items: [{ ...validItem, selected_option_ids: ["not-a-uuid"] }],
     })).toThrow(CheckoutError);
     expect(() => validateCheckoutPayload({
       ...payload,
-      p_items: [{ ...payload.p_items[0], selected_option_ids: [
+      p_items: [{ ...validItem, selected_option_ids: [
         "a6000000-0000-4000-8000-000000000001",
         "a6000000-0000-4000-8000-000000000001",
       ] }],
