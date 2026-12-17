@@ -29,7 +29,7 @@
 - Concurrent same-customer/same-key submissions: exactly one order, same UUID returned to all identical retries, no duplicate order_items.
 - Concurrent same key but different payloads: one payload wins; mismatched retries error.
 - Different customers with same request UUID do not collide logically; each can create their own order.
-- Catalog price/availability changes racing submit are serialized by row locks; snapshot must reflect a single validated set.
+- Catalog price/availability changes racing submit are serialized by row locks; order item snapshots use the validated in-transaction prices, names and modifier details rather than re-reading mutable catalog values after validation.
 
 ### RLS / tenant isolation
 Run SELECTs as customer A, customer B, restaurant A staff, restaurant B staff:
