@@ -106,7 +106,10 @@ function RestaurantDetailPage() {
     try {
       const raw = window.localStorage.getItem("dawqly-cart-draft");
       const current: CartDraft = raw ? (JSON.parse(raw) as CartDraft) : emptyCart();
-      const selected = [...selectedModifiers].map((index) => item.modifiers[index]?.en).filter(Boolean);
+      const selected = [...selectedModifiers].flatMap((index) => {
+        const modifier = item.modifiers[index];
+        return modifier ? [modifier.en] : [];
+      });
       const next = addToCart(current, restaurant?.slug ?? slug, item.id, selected);
       window.localStorage.setItem("dawqly-cart-draft", JSON.stringify(next));
       setSelectedItem(null);
