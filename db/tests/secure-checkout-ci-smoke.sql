@@ -1,4 +1,5 @@
 -- CI smoke assertions for a disposable local Supabase instance only.
+-- Keep this lightweight metadata gate separate from full seeded tenant/RLS/concurrency integration tests.
 -- This is migration/metadata validation, not the full JWT/RLS/RPC behavior matrix.
 DO $$
 DECLARE
