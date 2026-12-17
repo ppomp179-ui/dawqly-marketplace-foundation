@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { getCategory, getRestaurant, type MenuItem } from "@/data/restaurants";
 import { formatPrice } from "@/lib/i18n";
+import { addToCart, emptyCart, type CartDraft } from "@/lib/cart";
 import { toggleSelection } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,21 @@ function RestaurantDetailPage() {
 
   function toggleModifier(index: number) {
     setSelectedModifiers((current) => toggleSelection(current, index));
+  }
+
+  function saveCartDraft(item: MenuItem) {
+    try {
+      const raw = window.localStorage.getItem("dawqly-cart-draft");
+      const current: CartDraft = raw ? (JSON.parse(raw) as CartDraft) : emptyCart();
+      const selected = [...selectedModifiers].map((index) => item.modifiers[index]?.en).filter(Boolean);
+      const next = addToCart(current, restaurant?.slug ?? slug, item.id, selected);
+      window.localStorage.setItem("dawqly-cart-draft", JSON.stringify(next));
+      setSelectedItem(null);
+      setPreviewSaved(true);
+    } catch {
+      setSelectedItem(null);
+      setPreviewSaved(false);
+    }
   }
 
   if (!restaurant) {
@@ -304,10 +320,7 @@ function RestaurantDetailPage() {
             <Button
               variant="hero"
               className="mt-7 w-full"
-              onClick={() => {
-                setSelectedItem(null);
-                setPreviewSaved(true);
-              }}
+              onClick={() => saveCartDraft(selectedItem)}
             >
               {t.doneDemo}
             </Button>
