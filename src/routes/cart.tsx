@@ -39,7 +39,12 @@ function CartPage() {
       const raw = window.localStorage.getItem("dawqly-cart-draft");
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (parsed && typeof parsed === "object" && "lines" in parsed && Array.isArray(parsed.lines)) {
+        if (
+          parsed &&
+          typeof parsed === "object" &&
+          "lines" in parsed &&
+          Array.isArray(parsed.lines)
+        ) {
           setCart({ lines: getValidCartLines(parsed as CartDraft, restaurants) });
         }
       }
