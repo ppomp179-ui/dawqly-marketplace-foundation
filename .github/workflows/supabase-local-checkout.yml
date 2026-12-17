@@ -130,7 +130,7 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 \
             -c "SELECT count(*) FROM public.orders WHERE customer_id='$CUSTOMER_ID' AND request_key='a5000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
-          total=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT total FROM public.orders WHERE id='$order_a';")
+          total=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT to_char(total,'FM9999999990.00') FROM public.orders WHERE id='$order_a';")
           test "$total" = "55.00"
           echo "PASS: real local Auth JWT + PostgREST RPC; retry idempotent; server total=$total; exactly one order."
 
