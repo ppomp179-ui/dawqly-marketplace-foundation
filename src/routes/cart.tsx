@@ -1,17 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { restaurants } from "@/data/restaurants";
 import { formatPrice } from "@/lib/i18n";
-import { emptyCart, getValidCartLines, removeFromCart, setCartQuantity, summarizeCart, type CartDraft, getCartLineKey } from "@/lib/cart";
+import {
+  emptyCart,
+  getCartLineKey,
+  getValidCartLines,
+  removeFromCart,
+  setCartQuantity,
+  summarizeCart,
+  type CartDraft,
+} from "@/lib/cart";
 import { createPageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/cart")({
-  head: () => createPageHead({
-    title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
-    description: { ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.", en: "A local demo cart that does not submit real orders." },
-  }),
+  head: () =>
+    createPageHead({
+      title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
+      description: {
+        ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.",
+        en: "A local demo cart that does not submit real orders.",
+      },
+    }),
   component: CartPage,
 });
 
@@ -63,12 +76,20 @@ function CartPage() {
             {isArabic ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ." : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
           </p>
         </div>
-        <Button asChild variant="outline"><Link to="/restaurants">{isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}</Link></Button>
+        <Button asChild variant="outline">
+          <Link to="/restaurants">
+            {isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}
+          </Link>
+        </Button>
       </div>
       {lines.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-dashed border-input bg-card p-10 text-center">
           <h2 className="text-xl font-bold">{isArabic ? "السلة فارغة" : "Your cart is empty"}</h2>
-          <p className="mt-3 text-sm text-muted-foreground">{isArabic ? "أضف وجبات من القوائم التجريبية لتظهر هنا." : "Add items from sample menus to see them here."}</p>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {isArabic
+              ? "أضف وجبات من القوائم التجريبية لتظهر هنا."
+              : "Add items from sample menus to see them here."}
+          </p>
         </div>
       ) : (
         <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
@@ -81,17 +102,43 @@ function CartPage() {
                 <article key={key} className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold text-accent">{localize(restaurant.name)}</p>
+                      <p className="text-xs font-semibold text-accent">
+                        {localize(restaurant.name)}
+                      </p>
                       <h2 className="mt-1 text-lg font-bold">{localize(item.name)}</h2>
-                      <p className="mt-2 text-sm text-muted-foreground">{line.selectedModifiers.join(" · ")}</p>
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {line.selectedModifiers.join(" · ")}
+                      </p>
                     </div>
-                    <p className="font-bold" dir="ltr">{formatPrice(item.price * line.quantity, restaurant.currency, locale)}</p>
+                    <p className="font-bold" dir="ltr">
+                      {formatPrice(item.price * line.quantity, restaurant.currency, locale)}
+                    </p>
                   </div>
                   <div className="mt-5 flex flex-wrap items-center gap-2">
-                    <Button size="sm" variant="outline" onClick={() => update(setCartQuantity(cart, key, line.quantity - 1))}>−</Button>
-                    <span className="min-w-8 text-center font-semibold" dir="ltr">{line.quantity}</span>
-                    <Button size="sm" variant="outline" onClick={() => update(setCartQuantity(cart, key, line.quantity + 1))}>+</Button>
-                    <Button size="sm" variant="ghost" onClick={() => update(removeFromCart(cart, key))}>{isArabic ? "حذف" : "Remove"}</Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => update(setCartQuantity(cart, key, line.quantity - 1))}
+                    >
+                      −
+                    </Button>
+                    <span className="min-w-8 text-center font-semibold" dir="ltr">
+                      {line.quantity}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => update(setCartQuantity(cart, key, line.quantity + 1))}
+                    >
+                      +
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => update(removeFromCart(cart, key))}
+                    >
+                      {isArabic ? "حذف" : "Remove"}
+                    </Button>
                   </div>
                 </article>
               );
@@ -99,11 +146,30 @@ function CartPage() {
           </div>
           <aside className="h-fit rounded-2xl border border-border bg-secondary/60 p-6">
             <h2 className="text-lg font-bold">{isArabic ? "ملخص السلة" : "Cart summary"}</h2>
-            <div className="mt-5 flex justify-between text-sm"><span>{isArabic ? "عدد القطع" : "Items"}</span><span dir="ltr">{summary.itemCount}</span></div>
-            <div className="mt-3 flex justify-between text-sm"><span>{isArabic ? "مطاعم" : "Restaurants"}</span><span dir="ltr">{summary.restaurantCount}</span></div>
-            <div className="mt-5 border-t border-border pt-4 flex justify-between font-bold"><span>{isArabic ? "المجموع التوضيحي" : "Sample subtotal"}</span><span dir="ltr">{formatPrice(summary.subtotal, currency, locale)}</span></div>
-            <p className="mt-4 text-xs leading-6 text-muted-foreground">{isArabic ? "السعر توضيحي فقط. لا يوجد دفع أو تأكيد طلب حقيقي في هذه المرحلة." : "Prices are illustrative. Checkout and real order confirmation are not available yet."}</p>
-            <Button className="mt-5 w-full" variant="outline" onClick={() => update(emptyCart())}>{isArabic ? "إفراغ السلة" : "Clear cart"}</Button>
+            <div className="mt-5 flex justify-between text-sm">
+              <span>{isArabic ? "عدد القطع" : "Items"}</span>
+              <span dir="ltr">{summary.itemCount}</span>
+            </div>
+            <div className="mt-3 flex justify-between text-sm">
+              <span>{isArabic ? "مطاعم" : "Restaurants"}</span>
+              <span dir="ltr">{summary.restaurantCount}</span>
+            </div>
+            <div className="mt-5 flex justify-between border-t border-border pt-4 font-bold">
+              <span>{isArabic ? "المجموع التوضيحي" : "Sample subtotal"}</span>
+              <span dir="ltr">{formatPrice(summary.subtotal, currency, locale)}</span>
+            </div>
+            <p className="mt-4 text-xs leading-6 text-muted-foreground">
+              {isArabic
+                ? "السعر توضيحي فقط. لا يوجد دفع أو تأكيد طلب حقيقي في هذه المرحلة."
+                : "Prices are illustrative. Checkout and real order confirmation are not available yet."}
+            </p>
+            <Button
+              className="mt-5 w-full"
+              variant="outline"
+              onClick={() => update(emptyCart())}
+            >
+              {isArabic ? "إفراغ السلة" : "Clear cart"}
+            </Button>
           </aside>
         </div>
       )}
