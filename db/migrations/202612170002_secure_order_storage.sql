@@ -141,6 +141,9 @@ BEGIN
       RAISE EXCEPTION 'Malformed cart line' USING ERRCODE = '22023';
     END IF;
     v_item_id := (v_order_item->>'menu_item_id')::uuid;
+    IF (v_order_item->>'quantity')::numeric <> trunc((v_order_item->>'quantity')::numeric) THEN
+      RAISE EXCEPTION 'Quantity must be a whole number' USING ERRCODE = '22023';
+    END IF;
     v_qty := (v_order_item->>'quantity')::integer;
     IF v_qty NOT BETWEEN 1 AND 50 THEN RAISE EXCEPTION 'Invalid quantity' USING ERRCODE = '22023'; END IF;
 
