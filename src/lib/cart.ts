@@ -24,11 +24,9 @@ export type CartSummary = {
 const MAX_QUANTITY = 99;
 
 function lineKey(line: Pick<CartLine, "restaurantSlug" | "itemId" | "selectedModifiers">) {
-  return [
-    line.restaurantSlug,
-    line.itemId,
-    [...line.selectedModifiers].sort().join("|"),
-  ].join("::");
+  return [line.restaurantSlug, line.itemId, [...line.selectedModifiers].sort().join("|")].join(
+    "::",
+  );
 }
 
 export function emptyCart(): CartDraft {
@@ -101,6 +99,8 @@ export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): C
   return cart.lines.filter((line) => {
     const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
     const item: MenuItem | undefined = restaurant?.menu.find((entry) => entry.id === line.itemId);
-    return Boolean(item && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= MAX_QUANTITY);
+    return Boolean(
+      item && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= MAX_QUANTITY,
+    );
   });
 }
