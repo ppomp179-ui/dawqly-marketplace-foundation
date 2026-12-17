@@ -86,9 +86,7 @@ function CartPage() {
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link to="/restaurants">
-            {isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}
-          </Link>
+          <Link to="/restaurants">{isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}</Link>
         </Button>
       </div>
       {lines.length === 0 ? (
