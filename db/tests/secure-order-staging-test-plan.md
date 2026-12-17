@@ -1,10 +1,10 @@
 # DAWQLY Secure Checkout — Staging Test Plan
 
-**Scope:** Validate `db/migrations/202612170002_secure_order_storage.sql` only on an isolated Supabase staging branch. Never run this test plan against production.
+**Scope:** Validate `db/migrations/202612170002_secure_order_storage.sql` only on an isolated Supabase staging branch or disposable local Supabase stack. Never run this test plan against production.
 
 ## Required setup
 
-1. Create a Supabase development branch from `DAWQLY-Production` (separate branch database; no production customer rows copied).
+1. Preferred free path: start a disposable local Supabase stack with Supabase CLI + Docker, then run repository migrations and this checkout migration locally. Do not link local commands to production. Paid Supabase Branching is optional.
 2. Apply the checkout migration to that branch only.
 3. Seed two restaurants (A and B), one branch and delivery zone per restaurant, published categories/menu items, modifier groups/options, and two authenticated customers.
 4. Create test identities for restaurant A owner/manager/editor and restaurant B owner/manager. Ensure each member is only assigned to their intended tenant.
@@ -62,7 +62,7 @@ select
   pg_get_userbyid(p.proowner) as owner,
   has_function_privilege('anon', p.oid, 'EXECUTE') as anon_can_execute,
   has_function_privilege('authenticated', p.oid, 'EXECUTE') as authenticated_can_execute,
-  has_function_privilege('public', p.oid, 'EXECUTE') as public_can_execute
+  EXISTS (\n    SELECT 1 FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) acl\n    WHERE acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'\n  ) as public_can_execute
 from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
