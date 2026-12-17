@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Languages, MapPin, Menu, ShoppingCart, UserRound, X } from "lucide-react";
+import { Languages, MapPin, Menu, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
