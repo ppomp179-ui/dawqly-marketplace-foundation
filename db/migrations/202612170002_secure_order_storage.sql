@@ -12,6 +12,7 @@ CREATE TABLE public.orders (
   branch_id uuid NOT NULL,
   delivery_zone_id uuid,
   request_key uuid NOT NULL,
+  request_fingerprint text NOT NULL CHECK (length(request_fingerprint) = 32),
   status public.order_status NOT NULL DEFAULT 'pending',
   currency_code text NOT NULL REFERENCES public.currencies(code),
   customer_name text NOT NULL CHECK (length(btrim(customer_name)) BETWEEN 1 AND 160),
@@ -93,6 +94,8 @@ DECLARE
   v_branch public.branches%ROWTYPE;
   v_zone public.delivery_zones%ROWTYPE;
   v_order_id uuid;
+  v_existing_fingerprint text;
+  v_request_fingerprint text;
   v_order_item jsonb;
   v_item_id uuid;
   v_qty integer;
@@ -113,9 +116,23 @@ BEGIN
   IF p_request_key IS NULL THEN
     RAISE EXCEPTION 'Checkout request key required' USING ERRCODE = '22023';
   END IF;
-  SELECT id INTO v_order_id FROM public.orders
+  -- Serialize retries for the same authenticated customer/key before checking or inserting.
+  -- Hash collisions only serialize unrelated requests; they do not affect correctness.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_customer::text || ':' || p_request_key::text, 0));
+  v_request_fingerprint := md5(jsonb_build_object(
+    'restaurant_id',p_restaurant_id,'branch_id',p_branch_id,'delivery_zone_id',p_delivery_zone_id,
+    'customer_name',btrim(coalesce(p_customer_name,'')),'customer_phone',btrim(coalesce(p_customer_phone,'')),
+    'delivery_address',btrim(coalesce(p_delivery_address,'')),'customer_note',coalesce(p_customer_note,''),
+    'items',p_items
+  )::text);
+  SELECT id, request_fingerprint INTO v_order_id, v_existing_fingerprint FROM public.orders
     WHERE customer_id = v_customer AND request_key = p_request_key;
-  IF v_order_id IS NOT NULL THEN RETURN v_order_id; END IF;
+  IF v_order_id IS NOT NULL THEN
+    IF v_existing_fingerprint <> v_request_fingerprint THEN
+      RAISE EXCEPTION 'Checkout request key was already used with a different payload' USING ERRCODE = '22023';
+    END IF;
+    RETURN v_order_id;
+  END IF;
   IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Cart payload must be a JSON array' USING ERRCODE = '22023';
   END IF;
@@ -237,16 +254,19 @@ BEGIN
   END IF;
   v_total := v_subtotal + v_zone.delivery_fee;
 
-  INSERT INTO public.orders(customer_id,restaurant_id,branch_id,delivery_zone_id,request_key,status,currency_code,
+  INSERT INTO public.orders(customer_id,restaurant_id,branch_id,delivery_zone_id,request_key,request_fingerprint,status,currency_code,
     customer_name,customer_phone,delivery_address,customer_note,subtotal,delivery_fee,total)
-  VALUES(v_customer,p_restaurant_id,p_branch_id,p_delivery_zone_id,p_request_key,'pending',v_restaurant.currency_code,
+  VALUES(v_customer,p_restaurant_id,p_branch_id,p_delivery_zone_id,p_request_key,v_request_fingerprint,'pending',v_restaurant.currency_code,
     btrim(p_customer_name),btrim(p_customer_phone),btrim(p_delivery_address),coalesce(p_customer_note,''),
     v_subtotal,v_zone.delivery_fee,v_total)
   ON CONFLICT (customer_id, request_key) DO NOTHING
   RETURNING id INTO v_order_id;
   IF v_order_id IS NULL THEN
-    SELECT id INTO v_order_id FROM public.orders
+    SELECT id, request_fingerprint INTO v_order_id, v_existing_fingerprint FROM public.orders
       WHERE customer_id = v_customer AND request_key = p_request_key;
+    IF v_existing_fingerprint <> v_request_fingerprint THEN
+      RAISE EXCEPTION 'Checkout request key was already used with a different payload' USING ERRCODE = '22023';
+    END IF;
     RETURN v_order_id;
   END IF;
 
