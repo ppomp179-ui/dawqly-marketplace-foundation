@@ -65,9 +65,6 @@ CREATE POLICY restaurant_staff_reads_order_items ON public.order_items FOR SELEC
 -- establishes secure storage; RPC is intentionally a separate reviewed change.
 REVOKE INSERT, UPDATE, DELETE ON public.orders, public.order_items FROM anon, authenticated;
 
-COMMIT;
-
-
 -- Secure atomic checkout RPC. Caller supplies item IDs, quantities and option IDs only;
 -- all prices, labels, publication/availability and delivery fee are read server-side.
 CREATE FUNCTION public.submit_order(
@@ -250,10 +247,47 @@ BEGIN
   END LOOP;
   RETURN v_order_id;
 END;
-$$;
+$;
 
 REVOKE ALL ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) TO authenticated;
 
 -- Customers can never directly transition order state. Restaurant staff may update only status
 -- through a separate role-checked RPC; this function intentionally exposes no status argument.
+
+
+-- Restaurant-side status transition RPC. Customer roles cannot execute it or write status.
+CREATE FUNCTION public.transition_order_status(p_order_id uuid, p_next_status public.order_status)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_order public.orders%ROWTYPE;
+  v_actor uuid := auth.uid();
+  v_allowed boolean := false;
+BEGIN
+  IF v_actor IS NULL THEN RAISE EXCEPTION 'Sign in required' USING ERRCODE = '42501'; END IF;
+  SELECT * INTO v_order FROM public.orders WHERE id = p_order_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order not found' USING ERRCODE = 'P0002'; END IF;
+  IF NOT dawqly_private.has_restaurant_role(v_order.restaurant_id, ARRAY['owner','manager']::public.restaurant_role[]) THEN
+    RAISE EXCEPTION 'Restaurant manager access required' USING ERRCODE = '42501';
+  END IF;
+  v_allowed := CASE v_order.status
+    WHEN 'pending' THEN p_next_status IN ('accepted','cancelled')
+    WHEN 'accepted' THEN p_next_status IN ('preparing','cancelled')
+    WHEN 'preparing' THEN p_next_status IN ('ready','cancelled')
+    WHEN 'ready' THEN p_next_status = 'completed'
+    ELSE false
+  END;
+  IF NOT v_allowed THEN
+    RAISE EXCEPTION 'Invalid order status transition' USING ERRCODE = '22023';
+  END IF;
+  UPDATE public.orders SET status = p_next_status, updated_at = now() WHERE id = p_order_id;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.transition_order_status(uuid,public.order_status) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.transition_order_status(uuid,public.order_status) TO authenticated;
+
+COMMIT;
