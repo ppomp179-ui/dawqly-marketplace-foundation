@@ -47,7 +47,7 @@ CREATE TABLE public.order_items (
   selected_options jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(selected_options) = 'array'),
   line_total numeric(19,4) NOT NULL CHECK (line_total >= 0 AND line_total <> 'NaN'::numeric),
   FOREIGN KEY (order_id, restaurant_id) REFERENCES public.orders(id, restaurant_id) ON DELETE CASCADE,
-  FOREIGN KEY (restaurant_id, menu_item_id) REFERENCES public.menu_items(restaurant_id, id) ON DELETE SET NULL
+  FOREIGN KEY (menu_item_id) REFERENCES public.menu_items(id) ON DELETE SET NULL
 );
 CREATE INDEX order_items_order_lookup ON public.order_items(order_id);
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
