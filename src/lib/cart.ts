@@ -115,7 +115,9 @@ export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): C
       !Number.isInteger(line.quantity) ||
       line.quantity < 1 ||
       line.quantity > MAX_QUANTITY ||
-      !Array.isArray(line.selectedModifiers)
+      !Array.isArray(line.selectedModifiers) ||
+      line.selectedModifiers.length > 40 ||
+      new Set(line.selectedModifiers).size !== line.selectedModifiers.length
     ) {
       return false;
     }
