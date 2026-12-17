@@ -168,7 +168,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Customer must not transition restaurant order status'; END IF;
-END $negative$;
+END $$;
 
 -- Direct client-side writes are denied at the SQL privilege layer, independent of RLS.
 DO $$
@@ -184,7 +184,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Authenticated direct order insert must be denied'; END IF;
-END $negative$;
+END $$;
 
 
 -- Restaurant A owner may advance its tenant order, but cannot move it backwards or touch tenant B.
@@ -203,7 +203,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Invalid backward transition must be rejected'; END IF;
-END $;
+END $$;
 
 RESET ROLE;
 SET LOCAL ROLE authenticated;
@@ -216,7 +216,7 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true;
   END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Restaurant B owner must not transition tenant A order'; END IF;
-END $;
+END $$;
 
 -- Direct client UPDATE and DELETE are denied as well as INSERT.
 DO $$
@@ -232,7 +232,7 @@ BEGIN
   END;
   IF NOT v_update_rejected THEN RAISE EXCEPTION 'Authenticated direct order update must be denied'; END IF;
   IF NOT v_delete_rejected THEN RAISE EXCEPTION 'Authenticated direct order delete must be denied'; END IF;
-END $;
+END $$;
 
 RESET ROLE;
 ROLLBACK;
