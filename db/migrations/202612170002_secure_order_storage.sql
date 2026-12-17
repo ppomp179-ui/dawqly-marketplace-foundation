@@ -161,6 +161,17 @@ BEGIN
     IF cardinality(v_option_ids) > 40 THEN RAISE EXCEPTION 'Too many selected options' USING ERRCODE = '22023'; END IF;
 
     -- Every selected option must be published, available, tenant-owned and linked to this item.
+    -- Lock selected options and item/group links against concurrent price/availability edits
+    -- until this transaction commits; validation and price snapshots use one stable set.
+    PERFORM 1 FROM public.modifier_options mo
+      WHERE mo.restaurant_id = p_restaurant_id AND mo.id = ANY(v_option_ids) FOR SHARE;
+    PERFORM 1 FROM public.menu_item_modifier_groups mig
+      WHERE mig.restaurant_id = p_restaurant_id AND mig.menu_item_id = v_item_id AND mig.is_published FOR SHARE;
+    PERFORM 1 FROM public.modifier_groups mg
+      WHERE mg.restaurant_id = p_restaurant_id AND mg.id IN (
+        SELECT mig.modifier_group_id FROM public.menu_item_modifier_groups mig
+        WHERE mig.restaurant_id = p_restaurant_id AND mig.menu_item_id = v_item_id AND mig.is_published
+      ) FOR SHARE;
     IF EXISTS (
       SELECT 1 FROM unnest(v_option_ids) chosen(id)
       WHERE NOT EXISTS (
