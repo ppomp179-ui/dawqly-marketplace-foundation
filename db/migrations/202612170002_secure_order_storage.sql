@@ -202,14 +202,14 @@ BEGIN
       END IF;
     END LOOP;
 
-    SELECT v_item.price + coalesce(sum(mo.price_delta),0), coalesce(jsonb_agg(jsonb_build_object(
+    SELECT b.base_price + coalesce(sum(mo.price_delta),0), coalesce(jsonb_agg(jsonb_build_object(
       'id',mo.id,'name_ar',mo.name_ar,'name_en',mo.name_en,'price_delta',mo.price_delta
-    ) ORDER BY mo.id),'[]'::jsonb)
+    ) ORDER BY mo.id) FILTER (WHERE mo.id IS NOT NULL),'[]'::jsonb)
     INTO v_item_price, v_options_snapshot
-    FROM public.modifier_options mo
-    WHERE mo.restaurant_id = p_restaurant_id AND mo.id = ANY(v_option_ids)
-      AND mo.is_published AND mo.is_available
-    GROUP BY v_item.price;
+    FROM (SELECT v_item.price AS base_price) b
+    LEFT JOIN public.modifier_options mo ON mo.restaurant_id = p_restaurant_id
+      AND mo.id = ANY(v_option_ids) AND mo.is_published AND mo.is_available
+    GROUP BY b.base_price;
 
     v_line_total := v_item_price * v_qty;
     v_subtotal := v_subtotal + v_line_total;
@@ -235,14 +235,14 @@ BEGIN
     v_item_id := (v_order_item->>'menu_item_id')::uuid;
     v_qty := (v_order_item->>'quantity')::integer;
     SELECT * INTO v_item FROM public.menu_items WHERE id = v_item_id AND restaurant_id = p_restaurant_id;
-    SELECT v_item.price + coalesce(sum(mo.price_delta),0),
+    SELECT b.base_price + coalesce(sum(mo.price_delta),0),
       coalesce(jsonb_agg(jsonb_build_object('id',mo.id,'name_ar',mo.name_ar,'name_en',mo.name_en,'price_delta',mo.price_delta)
-      ORDER BY mo.id),'[]'::jsonb)
+      ORDER BY mo.id) FILTER (WHERE mo.id IS NOT NULL),'[]'::jsonb)
       INTO v_item_price, v_options_snapshot
-      FROM public.modifier_options mo
-      WHERE mo.restaurant_id = p_restaurant_id
+      FROM (SELECT v_item.price AS base_price) b
+      LEFT JOIN public.modifier_options mo ON mo.restaurant_id = p_restaurant_id
         AND mo.id IN (SELECT x::uuid FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x)
-      GROUP BY v_item.price;
+      GROUP BY b.base_price;
     INSERT INTO public.order_items(order_id,restaurant_id,menu_item_id,item_name_ar,item_name_en,unit_price,
       quantity,selected_options,line_total)
     VALUES(v_order_id,p_restaurant_id,v_item_id,v_item.name_ar,v_item.name_en,v_item_price,
