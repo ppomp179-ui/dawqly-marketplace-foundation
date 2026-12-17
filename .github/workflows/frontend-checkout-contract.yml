@@ -1,0 +1,37 @@
+name: Frontend checkout adapter contract
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/checkout-rpc.ts"
+      - "src/lib/checkout-rpc.test.ts"
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/frontend-checkout-contract.yml"
+  push:
+    branches:
+      - "docs/frontend-checkout-integration-gate"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkout-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install exact lockfile dependencies
+        run: bun install --frozen-lockfile
+      - name: Checkout RPC contract tests
+        run: bun run test -- src/lib/checkout-rpc.test.ts
+      - name: TypeScript typecheck
+        run: bun run typecheck
+      - name: Production build with live checkout disabled
+        env:
+          VITE_DAWQLY_LIVE_CHECKOUT: "false"
+        run: bun run build
