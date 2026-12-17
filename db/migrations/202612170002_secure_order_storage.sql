@@ -207,9 +207,9 @@ BEGIN
     ) ORDER BY mo.id),'[]'::jsonb)
     INTO v_item_price, v_options_snapshot
     FROM public.modifier_options mo
-    GROUP BY v_item.price
     WHERE mo.restaurant_id = p_restaurant_id AND mo.id = ANY(v_option_ids)
-      AND mo.is_published AND mo.is_available;
+      AND mo.is_published AND mo.is_available
+    GROUP BY v_item.price;
 
     v_line_total := v_item_price * v_qty;
     v_subtotal := v_subtotal + v_line_total;
@@ -240,9 +240,9 @@ BEGIN
       ORDER BY mo.id),'[]'::jsonb)
       INTO v_item_price, v_options_snapshot
       FROM public.modifier_options mo
-      GROUP BY v_item.price
       WHERE mo.restaurant_id = p_restaurant_id
-        AND mo.id IN (SELECT x::uuid FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x);
+        AND mo.id IN (SELECT x::uuid FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x)
+      GROUP BY v_item.price;
     INSERT INTO public.order_items(order_id,restaurant_id,menu_item_id,item_name_ar,item_name_en,unit_price,
       quantity,selected_options,line_total)
     VALUES(v_order_id,p_restaurant_id,v_item_id,v_item.name_ar,v_item.name_en,v_item_price,
