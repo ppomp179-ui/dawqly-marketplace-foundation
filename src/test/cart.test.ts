@@ -51,7 +51,12 @@ describe("client cart draft domain", () => {
 
   it("filters cart lines whose restaurant or menu item is missing", () => {
     const valid = addToCart(emptyCart(), "ajeena", "garden-pizza");
-    const invalid = { lines: [...valid.lines, { restaurantSlug: "fake", itemId: "fake", quantity: 1, selectedModifiers: [] }] };
+    const invalid = {
+      lines: [
+        ...valid.lines,
+        { restaurantSlug: "fake", itemId: "fake", quantity: 1, selectedModifiers: [] },
+      ],
+    };
     expect(getValidCartLines(invalid, restaurants)).toHaveLength(1);
   });
 });
