@@ -72,6 +72,14 @@ describe("client cart draft domain", () => {
     expect(getValidCartLines(invalid as CartDraft, restaurants)).toHaveLength(1);
   });
 
+  it("safely ignores malformed runtime cart lines", () => {
+    const malformed: unknown = {
+      lines: [null, 12, "invalid", { restaurantSlug: 3, itemId: "x", quantity: 1, selectedModifiers: [] }],
+    };
+    expect(getValidCartLines(malformed as CartDraft, restaurants)).toHaveLength(0);
+    expect(getValidCartLines({ lines: "invalid" } as unknown as CartDraft, restaurants)).toHaveLength(0);
+  });
+
   it("filters cart lines whose restaurant or menu item is missing", () => {
     const valid = addToCart(emptyCart(), "ajeena", "garden-pizza");
     const invalid = {
