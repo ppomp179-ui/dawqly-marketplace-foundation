@@ -82,7 +82,9 @@ describe("client cart draft domain", () => {
       ],
     };
     expect(getValidCartLines(malformed as CartDraft, restaurants)).toHaveLength(0);
-    expect(getValidCartLines({ lines: "invalid" } as unknown as CartDraft, restaurants)).toHaveLength(0);
+    expect(
+      getValidCartLines({ lines: "invalid" } as unknown as CartDraft, restaurants),
+    ).toHaveLength(0);
   });
 
   it("filters cart lines whose restaurant or menu item is missing", () => {
