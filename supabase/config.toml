@@ -19,8 +19,9 @@ enabled = false
 enabled = false
 port = 55433
 
-[inbucket]
+[local_smtp]
 enabled = false
+port = 55434
 
 [auth]
 enabled = true
