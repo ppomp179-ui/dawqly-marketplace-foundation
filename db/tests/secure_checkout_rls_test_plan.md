@@ -5,6 +5,9 @@ This plan is a release gate for `202612170002_secure_order_storage.sql`. It is n
 ## Positive-path checks
 - Signed-in customer submits a published restaurant item with no optional modifiers and receives one pending order + one item snapshot.
 - Submit with valid optional/required modifier selections; verify unit price = current item price + selected option deltas, line total = unit price × quantity, subtotal, delivery fee and total.
+- Repeat the same authenticated checkout with the same `p_request_key`; it must return the same order ID and create no additional order or item rows, even if the client retries after a timeout.
+- Reuse a request key concurrently from two requests; unique constraint must prevent duplicate orders and both callers should resolve to the single order ID.
+- Client generates a fresh UUID request key for each new checkout intent and persists it for retries; never reuses it for a separate cart.
 - Verify stored Arabic/English names, option IDs/names/deltas and currency remain unchanged after catalog price/name edits.
 - Verify multiple item lines and quantity limits; verify delivery-zone minimum order is enforced.
 - Restaurant owner/manager advances status through pending → accepted → preparing → ready → completed.
@@ -37,7 +40,7 @@ Create Customer A/B and Restaurant X/Y with separate memberships and at least on
 
 ## Concurrency and release checks
 - Concurrent menu price/availability update and checkout: checkout must use a consistent locked catalog state or fail cleanly.
-- Concurrent duplicate submit behavior should be tested; add an idempotency key before connecting a client retry flow.
+- Concurrent duplicate submit behavior must pass the request-key tests above before connecting any client retry flow.
 - Inspect query plans for customer and restaurant order list indexes.
 - Run Supabase security advisor, inspect function ACLs/search_path, and verify no service-role secret is present in web/mobile bundles.
 - Do not apply to production until all checks pass and a rollback plan is documented.
