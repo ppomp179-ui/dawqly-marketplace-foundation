@@ -43,3 +43,15 @@ Do not apply checkout migration to production or enable real checkout until:
 
 ## Next code task
 Implement a typed checkout RPC adapter and isolated checkout form against this contract, behind a feature flag and with no production credentials. Keep mock/demo mode as the default until live staging verification is complete.
+
+## Frontend adapter added (feature gate remains OFF)
+- `src/lib/checkout-rpc.ts` now provides a typed `submit_order` adapter matching the reviewed SQL RPC signature. It sends restaurant/branch/zone/item/modifier UUIDs, quantities and customer details only; no client-side price or total is sent.
+- The adapter validates payload shape and UUIDs, requires a signed-in access token, sends the token as Bearer auth, maps network/auth/server failures, and returns a confirmed order only if the RPC responds with a valid order UUID.
+- `isLiveCheckoutEnabled` requires `VITE_DAWQLY_LIVE_CHECKOUT=true`, a Supabase URL and anon key. There is no UI call site and the demo cart remains local-only. The flag must remain false until local Supabase HTTP integration and frontend CI pass.
+- `src/lib/checkout-rpc.test.ts` covers disabled gate, validation, authenticated request headers/body, confirmation response validation, auth failure and network failure.
+- `.github/workflows/frontend-checkout-contract.yml` runs frozen Bun install, the adapter tests, TypeScript typecheck and a build with checkout disabled.
+
+## Actual CI feedback
+- First local Supabase run reached CLI startup and failed fast because Supabase CLI 3.7.0 rejects deprecated `[inbucket]` configuration. The config was corrected to `[local_smtp]`; rerun is pending.
+- Do not label the local Supabase Auth/PostgREST suite passed until a later Actions run completes all steps successfully.
+- No checkout page, live cart submission, payment flow, or production credentials have been wired into the UI.
