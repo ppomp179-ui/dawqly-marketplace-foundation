@@ -32,44 +32,10 @@ BEGIN
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_transition) THEN
     RAISE EXCEPTION 'transition_order_status is not SECURITY DEFINER';
   END IF;
-  IF NOT (SELECT EXISTS (SELECT 1 FROM unnest(coalesce(proconfig, ARRAY[]::text[])) setting WHERE setting ~ '^search_path=(""|) FROM pg_proc WHERE oid = v_submit) THEN
+  IF NOT (SELECT coalesce(proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_submit) THEN
     RAISE EXCEPTION 'submit_order must have an empty search_path';
   END IF;
-  IF NOT (SELECT coalesce(proconfig, ARRAY[]::text[]) @> ARRAY['search_path='] FROM pg_proc WHERE oid = v_transition) THEN
-    RAISE EXCEPTION 'transition_order_status must have an empty search_path';
-  END IF;
-
-  IF has_function_privilege('anon', v_submit, 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute submit_order';
-  END IF;
-  IF NOT has_function_privilege('authenticated', v_submit, 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated cannot execute submit_order';
-  END IF;
-  IF has_function_privilege('anon', v_transition, 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon can execute transition_order_status';
-  END IF;
-  IF NOT has_function_privilege('authenticated', v_transition, 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated cannot execute transition_order_status';
-  END IF;
-
-  IF EXISTS (
-    SELECT 1
-    FROM pg_proc p
-    CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
-    WHERE p.oid IN (v_submit, v_transition)
-      AND a.grantee = 0
-      AND a.privilege_type = 'EXECUTE'
-  ) THEN
-    RAISE EXCEPTION 'PUBLIC has EXECUTE on checkout RPC';
-  END IF;
-END;
-$$;
-
-SELECT 'secure checkout migration smoke checks passed' AS result;
-) FROM pg_proc WHERE oid = v_submit) THEN
-    RAISE EXCEPTION 'submit_order must have an empty search_path';
-  END IF;
-  IF NOT (SELECT coalesce(proconfig, ARRAY[]::text[]) @> ARRAY['search_path='] FROM pg_proc WHERE oid = v_transition) THEN
+  IF NOT (SELECT coalesce(proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""'] FROM pg_proc WHERE oid = v_transition) THEN
     RAISE EXCEPTION 'transition_order_status must have an empty search_path';
   END IF;
 
