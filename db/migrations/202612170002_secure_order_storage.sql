@@ -23,7 +23,7 @@ CREATE TABLE public.orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (restaurant_id, branch_id) REFERENCES public.branches(restaurant_id, id),
-  FOREIGN KEY (delivery_zone_id) REFERENCES public.delivery_zones(id),
+  FOREIGN KEY (restaurant_id, delivery_zone_id) REFERENCES public.delivery_zones(restaurant_id, id),
   UNIQUE (id, restaurant_id)
 );
 CREATE INDEX orders_customer_recent ON public.orders(customer_id, created_at DESC);
