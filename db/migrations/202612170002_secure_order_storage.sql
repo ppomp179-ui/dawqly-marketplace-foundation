@@ -105,7 +105,10 @@ BEGIN
   IF v_customer IS NULL THEN
     RAISE EXCEPTION 'Sign in required' USING ERRCODE = '42501';
   END IF;
-  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
+  IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Cart payload must be a JSON array' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
     RAISE EXCEPTION 'Cart must contain between 1 and 50 item lines' USING ERRCODE = '22023';
   END IF;
   IF length(btrim(p_customer_name)) NOT BETWEEN 1 AND 160
