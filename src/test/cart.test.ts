@@ -4,6 +4,7 @@ import { restaurants } from "@/data/restaurants";
 import {
   addToCart,
   emptyCart,
+  type CartDraft,
   getCartLineKey,
   getValidCartLines,
   removeFromCart,
@@ -47,6 +48,43 @@ describe("client cart draft domain", () => {
     expect(setCartQuantity(cart, key, 4).lines[0]?.quantity).toBe(4);
     expect(setCartQuantity(cart, key, 0).lines).toHaveLength(0);
     expect(removeFromCart(cart, key).lines).toHaveLength(0);
+  });
+
+  it("filters unknown modifier selections and malformed modifier arrays", () => {
+    const valid = addToCart(emptyCart(), "ajeena", "garden-pizza", ["Spicy"]);
+    const invalid: unknown = {
+      lines: [
+        ...valid.lines,
+        {
+          restaurantSlug: "ajeena",
+          itemId: "garden-pizza",
+          quantity: 1,
+          selectedModifiers: ["Fake option"],
+        },
+        {
+          restaurantSlug: "ajeena",
+          itemId: "garden-pizza",
+          quantity: 1,
+          selectedModifiers: "Spicy",
+        },
+      ],
+    };
+    expect(getValidCartLines(invalid as CartDraft, restaurants)).toHaveLength(1);
+  });
+
+  it("safely ignores malformed runtime cart lines", () => {
+    const malformed: unknown = {
+      lines: [
+        null,
+        12,
+        "invalid",
+        { restaurantSlug: 3, itemId: "x", quantity: 1, selectedModifiers: [] },
+      ],
+    };
+    expect(getValidCartLines(malformed as CartDraft, restaurants)).toHaveLength(0);
+    expect(
+      getValidCartLines({ lines: "invalid" } as unknown as CartDraft, restaurants),
+    ).toHaveLength(0);
   });
 
   it("filters cart lines whose restaurant or menu item is missing", () => {
