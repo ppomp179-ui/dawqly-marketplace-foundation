@@ -255,7 +255,7 @@ BEGIN
   END LOOP;
   RETURN v_order_id;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) TO authenticated;
