@@ -31,6 +31,15 @@
 - Different customers with same request UUID do not collide logically; each can create their own order.
 - Catalog price/availability changes racing submit are serialized by row locks; order item snapshots use the validated in-transaction prices, names and modifier details rather than re-reading mutable catalog values after validation.
 
+### Additional malformed-input and boundary regressions
+- Pass SQL NULL for each required customer field and for `p_items`; the RPC must reject the request cleanly and leave no rows.
+- Pass a cart line with a missing quantity, null quantity, numeric overflow quantity, malformed UUID, or an object/array in place of an expected scalar; all must reject without partial writes.
+- Pass optional modifier IDs as JSON null, nested arrays/objects, duplicate UUID strings, and more than the allowed count.
+- Verify multiple identical menu-item lines are each snapshotted correctly and totals match line-by-line; request-key retries must not duplicate either line.
+- Test a modifier option that belongs to a group linked to a different item in the same restaurant, and a group/option from another tenant; both must be rejected.
+- Test very large valid quantities/prices that approach numeric column limits; overflow must roll back atomically.
+- Exercise required modifier groups with zero selections, exact minimum, exact maximum, and one below/above each boundary.
+
 ### RLS / tenant isolation
 Run SELECTs as customer A, customer B, restaurant A staff, restaurant B staff:
 - Customer sees only own orders and own order_items.
