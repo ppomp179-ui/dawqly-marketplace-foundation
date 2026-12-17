@@ -69,7 +69,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/how-it-works' | '/restaurants/$slug' | '/restaurants' | '/cart'
   id:
-    '__root__' | '/' | '/how-it-works' | '/restaurants/$slug' | '/restaurants/'
+    '__root__' | '/' | '/how-it-works' | '/restaurants/$slug' | '/restaurants/' | '/cart'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -108,6 +108,13 @@ declare module '@tanstack/react-router' {
       path: '/restaurants/$slug'
       fullPath: '/restaurants/$slug'
       preLoaderRoute: typeof RestaurantsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
