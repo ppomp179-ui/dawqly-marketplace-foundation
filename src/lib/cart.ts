@@ -96,7 +96,18 @@ export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartS
 
 /** Revalidates draft line references against the current catalog before use. */
 export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): CartLine[] {
+  if (!cart || !Array.isArray(cart.lines)) return [];
+
   return cart.lines.filter((line) => {
+    if (
+      !line ||
+      typeof line !== "object" ||
+      typeof line.restaurantSlug !== "string" ||
+      typeof line.itemId !== "string"
+    ) {
+      return false;
+    }
+
     const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
     const item: MenuItem | undefined = restaurant?.menu.find((entry) => entry.id === line.itemId);
     if (
