@@ -49,6 +49,18 @@ describe("client cart draft domain", () => {
     expect(removeFromCart(cart, key).lines).toHaveLength(0);
   });
 
+  it("filters unknown modifier selections and malformed modifier arrays", () => {
+    const valid = addToCart(emptyCart(), "ajeena", "garden-pizza", ["Spicy"]);
+    const invalid = {
+      lines: [
+        ...valid.lines,
+        { restaurantSlug: "ajeena", itemId: "garden-pizza", quantity: 1, selectedModifiers: ["Fake option"] },
+        { restaurantSlug: "ajeena", itemId: "garden-pizza", quantity: 1, selectedModifiers: "Spicy" },
+      ],
+    };
+    expect(getValidCartLines(invalid, restaurants)).toHaveLength(1);
+  });
+
   it("filters cart lines whose restaurant or menu item is missing", () => {
     const valid = addToCart(emptyCart(), "ajeena", "garden-pizza");
     const invalid = {
