@@ -11,6 +11,7 @@ CREATE TABLE public.orders (
   restaurant_id uuid NOT NULL REFERENCES public.restaurants(id) ON DELETE RESTRICT,
   branch_id uuid NOT NULL,
   delivery_zone_id uuid,
+  request_key uuid NOT NULL,
   status public.order_status NOT NULL DEFAULT 'pending',
   currency_code text NOT NULL REFERENCES public.currencies(code),
   customer_name text NOT NULL CHECK (length(btrim(customer_name)) BETWEEN 1 AND 160),
@@ -24,7 +25,8 @@ CREATE TABLE public.orders (
   updated_at timestamptz NOT NULL DEFAULT now(),
   FOREIGN KEY (restaurant_id, branch_id) REFERENCES public.branches(restaurant_id, id),
   FOREIGN KEY (restaurant_id, delivery_zone_id) REFERENCES public.delivery_zones(restaurant_id, id),
-  UNIQUE (id, restaurant_id)
+  UNIQUE (id, restaurant_id),
+  UNIQUE (customer_id, request_key)
 );
 CREATE INDEX orders_customer_recent ON public.orders(customer_id, created_at DESC);
 CREATE INDEX orders_restaurant_status_recent ON public.orders(restaurant_id, status, created_at DESC);
@@ -77,7 +79,8 @@ CREATE FUNCTION public.submit_order(
   p_customer_phone text,
   p_delivery_address text,
   p_customer_note text DEFAULT '',
-  p_items jsonb DEFAULT '[]'::jsonb
+  p_items jsonb DEFAULT '[]'::jsonb,
+  p_request_key uuid DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -107,6 +110,12 @@ BEGIN
   IF v_customer IS NULL THEN
     RAISE EXCEPTION 'Sign in required' USING ERRCODE = '42501';
   END IF;
+  IF p_request_key IS NULL THEN
+    RAISE EXCEPTION 'Checkout request key required' USING ERRCODE = '22023';
+  END IF;
+  SELECT id INTO v_order_id FROM public.orders
+    WHERE customer_id = v_customer AND request_key = p_request_key;
+  IF v_order_id IS NOT NULL THEN RETURN v_order_id; END IF;
   IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Cart payload must be a JSON array' USING ERRCODE = '22023';
   END IF;
@@ -228,12 +237,18 @@ BEGIN
   END IF;
   v_total := v_subtotal + v_zone.delivery_fee;
 
-  INSERT INTO public.orders(customer_id,restaurant_id,branch_id,delivery_zone_id,status,currency_code,
+  INSERT INTO public.orders(customer_id,restaurant_id,branch_id,delivery_zone_id,request_key,status,currency_code,
     customer_name,customer_phone,delivery_address,customer_note,subtotal,delivery_fee,total)
-  VALUES(v_customer,p_restaurant_id,p_branch_id,p_delivery_zone_id,'pending',v_restaurant.currency_code,
+  VALUES(v_customer,p_restaurant_id,p_branch_id,p_delivery_zone_id,p_request_key,'pending',v_restaurant.currency_code,
     btrim(p_customer_name),btrim(p_customer_phone),btrim(p_delivery_address),coalesce(p_customer_note,''),
     v_subtotal,v_zone.delivery_fee,v_total)
+  ON CONFLICT (customer_id, request_key) DO NOTHING
   RETURNING id INTO v_order_id;
+  IF v_order_id IS NULL THEN
+    SELECT id INTO v_order_id FROM public.orders
+      WHERE customer_id = v_customer AND request_key = p_request_key;
+    RETURN v_order_id;
+  END IF;
 
   FOR v_order_item IN SELECT value FROM jsonb_array_elements(p_items)
   LOOP
@@ -257,8 +272,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb) TO authenticated;
+REVOKE ALL ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid) TO authenticated;
 
 -- Customers can never directly transition order state. Restaurant staff may update only status
 -- through a separate role-checked RPC; this function intentionally exposes no status argument.
