@@ -56,6 +56,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
 
+      - name: Run synthetic tenant RLS and secure checkout RPC integration tests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-integration.sql
+
       - name: Stop and remove disposable PostgreSQL container
         if: always()
         run: docker rm --force dawqly-checkout-test-db || true
