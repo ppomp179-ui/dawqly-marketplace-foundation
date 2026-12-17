@@ -186,6 +186,54 @@ BEGIN
   IF NOT v_rejected THEN RAISE EXCEPTION 'Authenticated direct order insert must be denied'; END IF;
 END $negative$;
 
+
+-- Restaurant A owner may advance its tenant order, but cannot move it backwards or touch tenant B.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+DO $
+DECLARE v_rejected boolean := false;
+BEGIN
+  PERFORM public.transition_order_status('70000000-0000-4000-8000-000000000001','accepted');
+  IF (SELECT status FROM public.orders WHERE id='70000000-0000-4000-8000-000000000001') <> 'accepted' THEN
+    RAISE EXCEPTION 'Restaurant A owner should be able to accept own order';
+  END IF;
+  BEGIN
+    PERFORM public.transition_order_status('70000000-0000-4000-8000-000000000001','pending');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Invalid backward transition must be rejected'; END IF;
+END $;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+DO $
+DECLARE v_rejected boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.transition_order_status('70000000-0000-4000-8000-000000000001','preparing');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Restaurant B owner must not transition tenant A order'; END IF;
+END $;
+
+-- Direct client UPDATE and DELETE are denied as well as INSERT.
+DO $
+DECLARE v_update_rejected boolean := false; v_delete_rejected boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.orders SET status='cancelled' WHERE id='70000000-0000-4000-8000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN v_update_rejected := true;
+  END;
+  BEGIN
+    DELETE FROM public.orders WHERE id='70000000-0000-4000-8000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN v_delete_rejected := true;
+  END;
+  IF NOT v_update_rejected THEN RAISE EXCEPTION 'Authenticated direct order update must be denied'; END IF;
+  IF NOT v_delete_rejected THEN RAISE EXCEPTION 'Authenticated direct order delete must be denied'; END IF;
+END $;
+
 RESET ROLE;
 ROLLBACK;
 SELECT 'RLS tenant isolation + secure submit RPC integration checks passed' AS result;
