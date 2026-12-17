@@ -80,7 +80,9 @@ function CartPage() {
             {isArabic ? "سلتك التجريبية" : "Your demo cart"}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-            {isArabic ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ." : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
+            {isArabic
+              ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ."
+              : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
           </p>
         </div>
         <Button asChild variant="outline">
@@ -170,11 +172,7 @@ function CartPage() {
                 ? "السعر توضيحي فقط. لا يوجد دفع أو تأكيد طلب حقيقي في هذه المرحلة."
                 : "Prices are illustrative. Checkout and real order confirmation are not available yet."}
             </p>
-            <Button
-              className="mt-5 w-full"
-              variant="outline"
-              onClick={() => update(emptyCart())}
-            >
+            <Button className="mt-5 w-full" variant="outline" onClick={() => update(emptyCart())}>
               {isArabic ? "إفراغ السلة" : "Clear cart"}
             </Button>
           </aside>
