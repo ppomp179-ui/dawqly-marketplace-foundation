@@ -25,8 +25,10 @@ function CartPage() {
     try {
       const raw = window.localStorage.getItem("dawqly-cart-draft");
       if (raw) {
-        const parsed = JSON.parse(raw) as CartDraft;
-        setCart({ lines: getValidCartLines(parsed, restaurants) });
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && "lines" in parsed && Array.isArray(parsed.lines)) {
+          setCart({ lines: getValidCartLines(parsed as CartDraft, restaurants) });
+        }
       }
     } catch {
       setCart(emptyCart());
@@ -35,7 +37,12 @@ function CartPage() {
   }, []);
 
   useEffect(() => {
-    if (loaded) window.localStorage.setItem("dawqly-cart-draft", JSON.stringify(cart));
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem("dawqly-cart-draft", JSON.stringify(cart));
+    } catch {
+      // Storage may be disabled or full; the cart still works for this session.
+    }
   }, [cart, loaded]);
 
   const lines = getValidCartLines(cart, restaurants);
