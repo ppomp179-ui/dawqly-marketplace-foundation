@@ -78,7 +78,7 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
       "invalid",
     );
   }
-  if (!/^[+0-9()\\s-]{5,40}$/.test(payload.p_customer_phone)) {
+  if (!/^[+0-9()\s-]{5,40}$/.test(payload.p_customer_phone)) {
     throw new CheckoutError("Enter a valid customer phone number", "invalid");
   }
   if (
@@ -145,7 +145,7 @@ export async function submitCheckout(
   }
   validateCheckoutPayload(payload);
 
-  const baseUrl = config.supabaseUrl.replace(/\\/+$/, "");
+  const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
   let response: Response;
   try {
     response = await fetcher(`${baseUrl}/rest/v1/rpc/submit_order`, {
