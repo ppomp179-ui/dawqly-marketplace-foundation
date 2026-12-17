@@ -39,53 +39,75 @@ const config = {
 describe("checkout RPC adapter — contract only; no live UI activation", () => {
   it("keeps the live gate closed unless explicitly enabled and configured", () => {
     expect(isLiveCheckoutEnabled({})).toBe(false);
-    expect(isLiveCheckoutEnabled({
-      VITE_DAWQLY_LIVE_CHECKOUT: "true",
-      VITE_SUPABASE_URL: "https://example.supabase.co",
-    })).toBe(false);
-    expect(isLiveCheckoutEnabled({
-      VITE_DAWQLY_LIVE_CHECKOUT: "true",
-      VITE_SUPABASE_URL: "https://example.supabase.co",
-      VITE_SUPABASE_ANON_KEY: "public-anon-key",
-    })).toBe(true);
+    expect(
+      isLiveCheckoutEnabled({
+        VITE_DAWQLY_LIVE_CHECKOUT: "true",
+        VITE_SUPABASE_URL: "https://example.supabase.co",
+      }),
+    ).toBe(false);
+    expect(
+      isLiveCheckoutEnabled({
+        VITE_DAWQLY_LIVE_CHECKOUT: "true",
+        VITE_SUPABASE_URL: "https://example.supabase.co",
+        VITE_SUPABASE_ANON_KEY: "public-anon-key",
+      }),
+    ).toBe(true);
   });
 
   it("refuses to submit when live checkout is disabled", async () => {
     const fetcher = vi.fn();
-    await expect(submitCheckout({ ...config, liveEnabled: false }, payload, fetcher))
-      .rejects.toMatchObject({ code: "disabled" });
+    await expect(
+      submitCheckout({ ...config, liveEnabled: false }, payload, fetcher),
+    ).rejects.toMatchObject({ code: "disabled" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("validates UUIDs, customer fields, quantities and modifier IDs before network", () => {
     expect(() => validateCheckoutPayload(payload)).not.toThrow();
-    expect(() => validateCheckoutPayload({ ...payload, p_restaurant_id: "slug-not-uuid" }))
-      .toThrow(CheckoutError);
-    expect(() => validateCheckoutPayload({ ...payload, p_customer_name: " " }))
-      .toThrow(CheckoutError);
-    expect(() => validateCheckoutPayload({
-      ...payload,
-      p_items: [{ ...validItem, quantity: 0 }],
-    })).toThrow(CheckoutError);
-    expect(() => validateCheckoutPayload({
-      ...payload,
-      p_items: [{ ...validItem, selected_option_ids: ["not-a-uuid"] }],
-    })).toThrow(CheckoutError);
-    expect(() => validateCheckoutPayload({
-      ...payload,
-      p_items: [{ ...validItem, selected_option_ids: [
-        "a6000000-0000-4000-8000-000000000001",
-        "a6000000-0000-4000-8000-000000000001",
-      ] }],
-    })).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({ ...payload, p_restaurant_id: "slug-not-uuid" }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({ ...payload, p_customer_name: " " }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [{ ...validItem, quantity: 0 }],
+      }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [{ ...validItem, selected_option_ids: ["not-a-uuid"] }],
+      }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [
+          {
+            ...validItem,
+            selected_option_ids: [
+              "a6000000-0000-4000-8000-000000000001",
+              "a6000000-0000-4000-8000-000000000001",
+            ],
+          },
+        ],
+      }),
+    ).toThrow(CheckoutError);
   });
 
   it("sends only IDs and quantities with the authenticated JWT; confirms only on valid server order UUID", async () => {
     const orderId = "a7000000-0000-4000-8000-000000000001";
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(orderId), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify(orderId), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
 
     const result = await submitCheckout(config, payload, fetcher);
     expect(result).toEqual({ orderId, confirmed: true });
@@ -103,21 +125,33 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
   });
 
   it("does not report confirmation if the RPC response is not a valid UUID", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify("not-an-order-id"), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    }));
-    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({ code: "rpc" });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify("not-an-order-id"), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({
+      code: "rpc",
+    });
   });
 
   it("maps expired/unauthorized sessions to an auth error", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("denied", { status: 401 }));
-    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({ code: "auth" });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("denied", { status: 401 }));
+    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({
+      code: "auth",
+    });
   });
 
   it("maps network failures to retry guidance without changing request key", async () => {
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
-    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({ code: "network" });
+    await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({
+      code: "network",
+    });
     expect(payload.p_request_key).toBe("a5000000-0000-4000-8000-000000000001");
   });
 });
