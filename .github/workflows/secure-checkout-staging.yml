@@ -1,0 +1,88 @@
+name: Secure checkout SQL staging
+
+on:
+  pull_request:
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/secure-checkout-staging.yml"
+  push:
+    branches:
+      - "feat/secure-order-submission-schema"
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/secure-checkout-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+
+      - name: Start isolated PostgreSQL 17 container on non-default port
+        run: |
+          docker run --detach --name dawqly-checkout-test-db \
+            --env POSTGRES_PASSWORD=postgres \
+            --env POSTGRES_DB=postgres \
+            --publish 127.0.0.1:55432:5432 \
+            postgres:17
+          for attempt in $(seq 1 40); do
+            if pg_isready -h 127.0.0.1 -p 55432 -U postgres; then exit 0; fi
+            sleep 2
+          done
+          docker logs dawqly-checkout-test-db
+          exit 1
+
+      - name: Bootstrap minimal Supabase auth roles in disposable DB
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/local-auth-bootstrap.sql
+
+      - name: Apply synthetic foundation schema
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612160001_phase2_foundation.sql
+
+      - name: Apply secure checkout migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
+
+      - name: Verify schema, RLS, and RPC hardening
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
+
+      - name: Run synthetic tenant RLS and secure checkout RPC integration tests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-integration.sql
+
+
+      - name: Verify simultaneous retries create exactly one order
+        run: |
+          set -euo pipefail
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-concurrency-seed.sql
+          checkout_call() {
+            psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SET ROLE authenticated; SELECT set_config('request.jwt.claim.sub','91000000-0000-4000-8000-000000000001',false); SELECT public.submit_order('92000000-0000-4000-8000-000000000001','93000000-0000-4000-8000-000000000001','96000000-0000-4000-8000-000000000001','Concurrent Customer','0500000000','CI Test Address','Concurrent retry','[{\"menu_item_id\":\"95000000-0000-4000-8000-000000000001\",\"quantity\":1}]'::jsonb,'97000000-0000-4000-8000-000000000001');" | tail -n 1
+          }
+          checkout_call > /tmp/checkout-result-a &
+          pid_a=$!
+          checkout_call > /tmp/checkout-result-b &
+          pid_b=$!
+          wait "$pid_a"
+          wait "$pid_b"
+          order_a=$(cat /tmp/checkout-result-a)
+          order_b=$(cat /tmp/checkout-result-b)
+          test -n "$order_a"
+          test "$order_a" = "$order_b"
+          count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
+          test "$count" = "1"
+          echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Stop and remove disposable PostgreSQL container
+        if: always()
+        run: docker rm --force dawqly-checkout-test-db || true
