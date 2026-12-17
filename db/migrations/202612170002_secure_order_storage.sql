@@ -257,6 +257,12 @@ BEGIN
     END IF;
     v_line_total := v_item_price * v_qty;
     v_subtotal := v_subtotal + v_line_total;
+    v_item_prices := array_append(v_item_prices, v_item_price);
+    v_item_snapshots := array_append(v_item_snapshots, v_options_snapshot);
+    v_item_ids := array_append(v_item_ids, v_item_id);
+    v_item_names_ar := array_append(v_item_names_ar, v_item.name_ar);
+    v_item_names_en := array_append(v_item_names_en, v_item.name_en);
+    v_item_quantities := array_append(v_item_quantities, v_qty);
   END LOOP;
 
   IF v_subtotal < v_zone.minimum_order THEN
@@ -283,23 +289,13 @@ BEGIN
     RETURN v_order_id;
   END IF;
 
-  FOR v_order_item IN SELECT value FROM jsonb_array_elements(p_items)
+  FOR v_item_index IN 1..jsonb_array_length(p_items)
   LOOP
-    v_item_id := (v_order_item->>'menu_item_id')::uuid;
-    v_qty := (v_order_item->>'quantity')::integer;
-    SELECT * INTO v_item FROM public.menu_items WHERE id = v_item_id AND restaurant_id = p_restaurant_id;
-    SELECT b.base_price + coalesce(sum(mo.price_delta),0),
-      coalesce(jsonb_agg(jsonb_build_object('id',mo.id,'name_ar',mo.name_ar,'name_en',mo.name_en,'price_delta',mo.price_delta)
-      ORDER BY mo.id) FILTER (WHERE mo.id IS NOT NULL),'[]'::jsonb)
-      INTO v_item_price, v_options_snapshot
-      FROM (SELECT v_item.price AS base_price) b
-      LEFT JOIN public.modifier_options mo ON mo.restaurant_id = p_restaurant_id
-        AND mo.id IN (SELECT x::uuid FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x)
-      GROUP BY b.base_price;
     INSERT INTO public.order_items(order_id,restaurant_id,menu_item_id,item_name_ar,item_name_en,unit_price,
       quantity,selected_options,line_total)
-    VALUES(v_order_id,p_restaurant_id,v_item_id,v_item.name_ar,v_item.name_en,v_item_price,
-      v_qty,v_options_snapshot,v_item_price*v_qty);
+    VALUES(v_order_id,p_restaurant_id,v_item_ids[v_item_index],v_item_names_ar[v_item_index],v_item_names_en[v_item_index],
+      v_item_prices[v_item_index],v_item_quantities[v_item_index],v_item_snapshots[v_item_index],
+      v_item_prices[v_item_index]*v_item_quantities[v_item_index]);
   END LOOP;
   RETURN v_order_id;
 END;
