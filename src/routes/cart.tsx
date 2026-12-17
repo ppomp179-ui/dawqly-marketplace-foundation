@@ -80,15 +80,11 @@ function CartPage() {
             {isArabic ? "سلتك التجريبية" : "Your demo cart"}
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
-            {isArabic
-              ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ."
-              : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
+            {isArabic ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ." : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
           </p>
         </div>
         <Button asChild variant="outline">
-          <Link to="/restaurants">
-            {isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}
-          </Link>
+          <Link to="/restaurants">{isArabic ? "تابع استكشاف المطاعم" : "Explore restaurants"}</Link>
         </Button>
       </div>
       {lines.length === 0 ? (
