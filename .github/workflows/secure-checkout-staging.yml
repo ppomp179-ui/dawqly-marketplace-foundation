@@ -1,0 +1,56 @@
+name: Secure checkout SQL staging
+
+on:
+  pull_request:
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/secure-checkout-staging.yml"
+  push:
+    branches:
+      - "feat/secure-order-submission-schema"
+    paths:
+      - "db/migrations/**"
+      - "db/tests/**"
+      - ".github/workflows/secure-checkout-staging.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-local-supabase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact PR commit
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start disposable local Supabase stack
+        run: supabase start
+
+      - name: Confirm local database endpoint
+        run: |
+          supabase status
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -c "select version();"
+
+      - name: Apply synthetic foundation schema locally
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612160001_phase2_foundation.sql
+
+      - name: Apply secure checkout migration locally
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
+
+      - name: Verify schema, RLS, and RPC hardening
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
+
+      - name: Stop disposable stack
+        if: always()
+        run: supabase stop --no-backup
