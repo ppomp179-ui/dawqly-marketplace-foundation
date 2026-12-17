@@ -99,8 +99,19 @@ export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): C
   return cart.lines.filter((line) => {
     const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
     const item: MenuItem | undefined = restaurant?.menu.find((entry) => entry.id === line.itemId);
-    return Boolean(
-      item && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= MAX_QUANTITY,
+    if (
+      !item ||
+      !Number.isInteger(line.quantity) ||
+      line.quantity < 1 ||
+      line.quantity > MAX_QUANTITY ||
+      !Array.isArray(line.selectedModifiers)
+    ) {
+      return false;
+    }
+
+    const allowedModifiers = new Set(item.modifiers.map((modifier) => modifier.en));
+    return line.selectedModifiers.every(
+      (modifier) => typeof modifier === "string" && allowedModifiers.has(modifier),
     );
   });
 }
