@@ -105,7 +105,11 @@ function RestaurantDetailPage() {
   function saveCartDraft(item: MenuItem) {
     try {
       const raw = window.localStorage.getItem("dawqly-cart-draft");
-      const current: CartDraft = raw ? (JSON.parse(raw) as CartDraft) : emptyCart();
+      const parsed: unknown = raw ? JSON.parse(raw) : emptyCart();
+      const current: CartDraft =
+        parsed && typeof parsed === "object" && "lines" in parsed && Array.isArray(parsed.lines)
+          ? (parsed as CartDraft)
+          : emptyCart();
       const selected = [...selectedModifiers].flatMap((index) => {
         const modifier = item.modifiers[index];
         return modifier ? [modifier.en] : [];
