@@ -1,0 +1,106 @@
+import type { MenuItem, Restaurant } from "@/data/restaurants";
+
+/**
+ * A client-side order draft only. It is not a submitted order and must never
+ * be treated as trusted checkout data by a server.
+ */
+export type CartLine = {
+  restaurantSlug: string;
+  itemId: string;
+  quantity: number;
+  selectedModifiers: string[];
+};
+
+export type CartDraft = {
+  lines: CartLine[];
+};
+
+export type CartSummary = {
+  itemCount: number;
+  subtotal: number;
+  restaurantCount: number;
+};
+
+const MAX_QUANTITY = 99;
+
+function lineKey(line: Pick<CartLine, "restaurantSlug" | "itemId" | "selectedModifiers">) {
+  return [
+    line.restaurantSlug,
+    line.itemId,
+    [...line.selectedModifiers].sort().join("|"),
+  ].join("::");
+}
+
+export function emptyCart(): CartDraft {
+  return { lines: [] };
+}
+
+export function addToCart(
+  cart: CartDraft,
+  restaurantSlug: string,
+  itemId: string,
+  selectedModifiers: string[] = [],
+  quantity = 1,
+): CartDraft {
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return cart;
+
+  const incoming: CartLine = {
+    restaurantSlug,
+    itemId,
+    quantity,
+    selectedModifiers: [...new Set(selectedModifiers)].sort(),
+  };
+  const key = lineKey(incoming);
+  const existing = cart.lines.find((line) => lineKey(line) === key);
+
+  if (!existing) return { lines: [...cart.lines, incoming] };
+
+  return {
+    lines: cart.lines.map((line) =>
+      lineKey(line) === key
+        ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + quantity) }
+        : line,
+    ),
+  };
+}
+
+export function setCartQuantity(cart: CartDraft, key: string, quantity: number): CartDraft {
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) return cart;
+
+  return {
+    lines: cart.lines.flatMap((line) => {
+      if (lineKey(line) !== key) return [line];
+      return quantity === 0 ? [] : [{ ...line, quantity }];
+    }),
+  };
+}
+
+export function removeFromCart(cart: CartDraft, key: string): CartDraft {
+  return { lines: cart.lines.filter((line) => lineKey(line) !== key) };
+}
+
+export function getCartLineKey(line: CartLine): string {
+  return lineKey(line);
+}
+
+export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartSummary {
+  const itemCount = cart.lines.reduce((total, line) => total + line.quantity, 0);
+  const restaurantCount = new Set(cart.lines.map((line) => line.restaurantSlug)).size;
+
+  const subtotal = cart.lines.reduce((total, line) => {
+    const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
+    const item = restaurant?.menu.find((entry) => entry.id === line.itemId);
+    return total + (item ? item.price * line.quantity : 0);
+  }, 0);
+
+  return { itemCount, subtotal, restaurantCount };
+}
+
+/** Revalidates draft line references against the current catalog before use. */
+export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): CartLine[] {
+  return cart.lines.filter((line) => {
+    const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
+    const item: MenuItem | undefined = restaurant?.menu.find((entry) => entry.id === line.itemId);
+    return Boolean(item && Number.isInteger(line.quantity) && line.quantity > 0 && line.quantity <= MAX_QUANTITY);
+  });
+}
