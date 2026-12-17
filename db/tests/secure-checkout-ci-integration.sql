@@ -114,6 +114,78 @@ BEGIN
   END IF;
 END $$;
 
+
+-- Negative security/validation checks for the customer context (customer A).
+DO $
+DECLARE v_rejected boolean;
+BEGIN
+  -- Reusing a request UUID with a changed payload must be rejected, not silently replayed.
+  v_rejected := false;
+  BEGIN
+    PERFORM public.submit_order(
+      '20000000-0000-4000-8000-000000000001',
+      '30000000-0000-4000-8000-000000000001',
+      '60000000-0000-4000-8000-000000000001',
+      'Customer A','0500000001','Address A','Changed payload',
+      '[{"menu_item_id":"50000000-0000-4000-8000-000000000001","quantity":3}]'::jsonb,
+      '80000000-0000-4000-8000-000000000003');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Changed payload under reused request key must be rejected'; END IF;
+
+  -- A cart line from another restaurant must not be accepted in tenant A's checkout.
+  v_rejected := false;
+  BEGIN
+    PERFORM public.submit_order(
+      '20000000-0000-4000-8000-000000000001',
+      '30000000-0000-4000-8000-000000000001',
+      '60000000-0000-4000-8000-000000000001',
+      'Customer A','0500000001','Address A','Cross tenant item',
+      '[{"menu_item_id":"50000000-0000-4000-8000-000000000002","quantity":1}]'::jsonb,
+      '80000000-0000-4000-8000-000000000004');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Cross-tenant menu item must be rejected'; END IF;
+
+  -- A zero quantity must be rejected by the RPC validation.
+  v_rejected := false;
+  BEGIN
+    PERFORM public.submit_order(
+      '20000000-0000-4000-8000-000000000001',
+      '30000000-0000-4000-8000-000000000001',
+      '60000000-0000-4000-8000-000000000001',
+      'Customer A','0500000001','Address A','Invalid quantity',
+      '[{"menu_item_id":"50000000-0000-4000-8000-000000000001","quantity":0}]'::jsonb,
+      '80000000-0000-4000-8000-000000000005');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Zero quantity must be rejected'; END IF;
+
+  -- Customer must not be able to change order status through the staff-only RPC.
+  v_rejected := false;
+  BEGIN
+    PERFORM public.transition_order_status('70000000-0000-4000-8000-000000000001','accepted');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Customer must not transition restaurant order status'; END IF;
+END $;
+
+-- Direct client-side writes are denied at the SQL privilege layer, independent of RLS.
+DO $
+DECLARE v_rejected boolean := false;
+BEGIN
+  BEGIN
+    INSERT INTO public.orders(customer_id,restaurant_id,branch_id,delivery_zone_id,request_key,request_fingerprint,status,currency_code,
+      customer_name,customer_phone,delivery_address,subtotal,delivery_fee,total)
+    VALUES ('10000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
+      '30000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000001',
+      '80000000-0000-4000-8000-000000000006',md5('direct-write'),'pending','ILS',
+      'Customer A','0500000001','Address A',25,5,30);
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Authenticated direct order insert must be denied'; END IF;
+END $;
+
 RESET ROLE;
 ROLLBACK;
 SELECT 'RLS tenant isolation + secure submit RPC integration checks passed' AS result;
