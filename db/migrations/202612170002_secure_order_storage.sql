@@ -184,6 +184,16 @@ BEGIN
         AND mi.is_published AND mi.is_available AND c.is_published FOR SHARE OF mi, c;
     IF NOT FOUND THEN RAISE EXCEPTION 'Menu item unavailable' USING ERRCODE = '22023'; END IF;
 
+    IF v_order_item ? 'selected_option_ids'
+       AND jsonb_typeof(v_order_item->'selected_option_ids') IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Modifier selections must be an array' USING ERRCODE = '22023';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM jsonb_array_elements(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) opt
+      WHERE jsonb_typeof(opt) IS DISTINCT FROM 'string'
+    ) THEN
+      RAISE EXCEPTION 'Modifier option IDs must be strings' USING ERRCODE = '22023';
+    END IF;
     SELECT coalesce(array_agg(x::uuid), ARRAY[]::uuid[]) INTO v_option_ids
       FROM jsonb_array_elements_text(coalesce(v_order_item->'selected_option_ids','[]'::jsonb)) x;
     IF cardinality(v_option_ids) <> (SELECT count(DISTINCT x) FROM unnest(v_option_ids) x) THEN
@@ -242,6 +252,9 @@ BEGIN
       AND mo.id = ANY(v_option_ids) AND mo.is_published AND mo.is_available
     GROUP BY b.base_price;
 
+    IF v_item_price < 0 THEN
+      RAISE EXCEPTION 'Modifier-adjusted item price cannot be negative' USING ERRCODE = '22023';
+    END IF;
     v_line_total := v_item_price * v_qty;
     v_subtotal := v_subtotal + v_line_total;
   END LOOP;
