@@ -76,7 +76,9 @@ function CartPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">{isArabic ? "مسودة محلية فقط" : "Local draft only"}</p>
-          <h1 className="mt-3 text-3xl font-bold text-primary md:text-5xl">{isArabic ? "سلتك التجريبية" : "Your demo cart"}</h1>
+          <h1 className="mt-3 text-3xl font-bold text-primary md:text-5xl">
+            {isArabic ? "سلتك التجريبية" : "Your demo cart"}
+          </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-muted-foreground">
             {isArabic ? "هذه السلة محفوظة على هذا الجهاز فقط. لا يتم إرسال طلب إلى مطعم أو تحصيل أي مبلغ." : "This cart is stored on this device only. No restaurant receives an order and no payment is collected."}
           </p>
