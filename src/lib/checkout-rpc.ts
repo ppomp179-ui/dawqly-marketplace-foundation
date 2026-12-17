@@ -46,16 +46,19 @@ export class CheckoutError extends Error {
   }
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isLiveCheckoutEnabled(env: {
   VITE_DAWQLY_LIVE_CHECKOUT?: string;
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_ANON_KEY?: string;
 }): boolean {
-  return env.VITE_DAWQLY_LIVE_CHECKOUT === "true" &&
+  return (
+    env.VITE_DAWQLY_LIVE_CHECKOUT === "true" &&
     Boolean(env.VITE_SUPABASE_URL?.trim()) &&
-    Boolean(env.VITE_SUPABASE_ANON_KEY?.trim());
+    Boolean(env.VITE_SUPABASE_ANON_KEY?.trim())
+  );
 }
 
 export function validateCheckoutPayload(payload: CheckoutPayload): void {
@@ -65,29 +68,53 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
     ["delivery zone", payload.p_delivery_zone_id],
     ["request key", payload.p_request_key],
   ] as const) {
-    if (!UUID.test(value)) throw new CheckoutError(`Invalid ${label} UUID`, "invalid");
+    if (!UUID.test(value)) {
+      throw new CheckoutError(`Invalid ${label} UUID`, "invalid");
+    }
   }
   if (!payload.p_customer_name.trim() || payload.p_customer_name.length > 160) {
-    throw new CheckoutError("Customer name is required (maximum 160 characters)", "invalid");
+    throw new CheckoutError(
+      "Customer name is required (maximum 160 characters)",
+      "invalid",
+    );
   }
-  if (!/^[+0-9()\s-]{5,40}$/.test(payload.p_customer_phone)) {
+  if (!/^[+0-9()\\s-]{5,40}$/.test(payload.p_customer_phone)) {
     throw new CheckoutError("Enter a valid customer phone number", "invalid");
   }
-  if (payload.p_delivery_address.trim().length < 3 || payload.p_delivery_address.length > 500) {
-    throw new CheckoutError("Delivery address is required (3–500 characters)", "invalid");
+  if (
+    payload.p_delivery_address.trim().length < 3 ||
+    payload.p_delivery_address.length > 500
+  ) {
+    throw new CheckoutError(
+      "Delivery address is required (3–500 characters)",
+      "invalid",
+    );
   }
   if ((payload.p_customer_note ?? "").length > 1000) {
     throw new CheckoutError("Order note is too long", "invalid");
   }
-  if (!Array.isArray(payload.p_items) || payload.p_items.length < 1 || payload.p_items.length > 50) {
+  if (
+    !Array.isArray(payload.p_items) ||
+    payload.p_items.length < 1 ||
+    payload.p_items.length > 50
+  ) {
     throw new CheckoutError("Cart must contain 1–50 item lines", "invalid");
   }
   for (const item of payload.p_items) {
-    if (!UUID.test(item.menu_item_id) || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 50) {
+    if (
+      !UUID.test(item.menu_item_id) ||
+      !Number.isInteger(item.quantity) ||
+      item.quantity < 1 ||
+      item.quantity > 50
+    ) {
       throw new CheckoutError("Invalid menu item or quantity", "invalid");
     }
     const options = item.selected_option_ids ?? [];
-    if (!Array.isArray(options) || options.length > 40 || options.some((id) => !UUID.test(id))) {
+    if (
+      !Array.isArray(options) ||
+      options.length > 40 ||
+      options.some((id) => !UUID.test(id))
+    ) {
       throw new CheckoutError("Invalid modifier option IDs", "invalid");
     }
     if (new Set(options).size !== options.length) {
@@ -102,17 +129,23 @@ export async function submitCheckout(
   fetcher: typeof fetch = fetch,
 ): Promise<CheckoutResult> {
   if (!config.liveEnabled) {
-    throw new CheckoutError("Live checkout is disabled. This site is still in demo mode.", "disabled");
+    throw new CheckoutError(
+      "Live checkout is disabled. This site is still in demo mode.",
+      "disabled",
+    );
   }
   if (!config.supabaseUrl.trim() || !config.anonKey.trim()) {
-    throw new CheckoutError("Supabase URL and anon key are required", "disabled");
+    throw new CheckoutError(
+      "Supabase URL and anon key are required",
+      "disabled",
+    );
   }
   if (!config.accessToken.trim()) {
     throw new CheckoutError("Sign in before submitting an order", "auth");
   }
   validateCheckoutPayload(payload);
 
-  const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
+  const baseUrl = config.supabaseUrl.replace(/\\/+$/, "");
   let response: Response;
   try {
     response = await fetcher(`${baseUrl}/rest/v1/rpc/submit_order`, {
@@ -126,16 +159,24 @@ export async function submitCheckout(
       body: JSON.stringify(payload),
     });
   } catch {
-    throw new CheckoutError("Network error submitting order. Retry with the same request key.", "network");
+    throw new CheckoutError(
+      "Network error submitting order. Retry with the same request key.",
+      "network",
+    );
   }
 
   if (response.status === 401 || response.status === 403) {
-    throw new CheckoutError("Session expired or checkout permission denied. Sign in again.", "auth");
+    throw new CheckoutError(
+      "Session expired or checkout permission denied. Sign in again.",
+      "auth",
+    );
   }
   if (!response.ok) {
     const detail = await response.text().catch(() => "");
     throw new CheckoutError(
-      detail ? `Order was rejected by the server: ${detail.slice(0, 240)}` : "Order was rejected by the server",
+      detail
+        ? `Order was rejected by the server: ${detail.slice(0, 240)}`
+        : "Order was rejected by the server",
       "rpc",
     );
   }
@@ -143,7 +184,10 @@ export async function submitCheckout(
   const raw: unknown = await response.json().catch(() => null);
   const orderId = typeof raw === "string" ? raw : null;
   if (!orderId || !UUID.test(orderId)) {
-    throw new CheckoutError("Server response did not contain a valid order ID; do not show confirmation.", "rpc");
+    throw new CheckoutError(
+      "Server response did not contain a valid order ID; do not show confirmation.",
+      "rpc",
+    );
   }
   return { orderId, confirmed: true };
 }
