@@ -1,16 +1,59 @@
-# DAWQLY build tasks
+# DAWQLY execution roadmap — status 2026-12-17
 
-- [x] Document Phase 0 architecture and backend approval gates
-- [x] Create bilingual design system, localized shell, and sample data
-- [x] Build homepage, restaurant listing, menu detail, and explainer routes
-- [x] Add focused routing/data tests and validate them
-- [x] Inspect desktop/mobile RTL and LTR flows, overflow, images, and actions
-- [x] Commit the completed visual foundation without publishing
+## Phase 0–1 — architecture and visual marketplace foundation
+- [x] Document the free-first architecture and backend approval gates
+- [x] Build bilingual Arabic/English localized shell, sample catalog, homepage, restaurant listing, menu details and explainer routes
+- [x] Add routing/data tests and validate app behavior
+- [x] Review desktop/mobile RTL/LTR layouts and core UI actions
+- [x] Keep public deployment separate from production backend activation
 
-## Phase 2 — offline database foundation
+## Phase 2 — Supabase catalog foundation
+- [x] Create tenant-safe catalog, memberships, profiles and audit schema/rollback
+- [x] Apply approved catalog foundation migrations to DAWQLY production Supabase
+- [x] Add currency lookup/index migration
+- [x] Inspect production schema, FK/unique constraints and role-check helper metadata
+- [ ] Run catalog RLS/tenant-isolation tests with synthetic identities in disposable staging
+- [ ] Complete security advisor review and document the production rollback procedure
 
-- [ ] Create tenant-safe catalog, memberships, profiles, and audit migration plus rollback
-- [ ] Exercise SQL security rules in an isolated local PostgreSQL database
-- [ ] Document setup, permissions, exact currency handling, and live-database restrictions
-- [ ] Run available app validation and inspect Phase 1 regressions
-- [ ] Save changes and report repository/connection state and any branch/PR limitations
+## Phase 2A — frontend cart draft
+- [x] Add typed cart domain and unit tests
+- [x] Connect menu customizer to cart draft storage
+- [x] Add bilingual cart route, item quantity/removal/clear controls and subtotal summary
+- [x] Persist only a browser-local demo cart; revalidate line references against sample catalog
+- [x] Clearly label the cart as a demo: no real checkout, restaurant notification or payment
+- [x] Validate main branch with GitHub Actions Typecheck, Lint, Test and Build
+
+## Phase 3 — secure order backend (review branch; production unchanged)
+- [x] Draft tenant-linked orders and order-item snapshots with RLS
+- [x] Add server-side submit_order RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
+- [x] Add checkout request-key idempotency for retry/concurrent submission protection
+- [x] Add role-gated order status transition RPC and explicit status lifecycle
+- [x] Correct SQL function dollar-quote delimiter and add staging test plan
+- [ ] Execute migration in a disposable Supabase staging branch and verify SQL behavior
+- [ ] Run positive/negative checkout tests, RLS isolation matrix and concurrent idempotency tests
+- [ ] Inspect function ACL/search_path and run Supabase security advisor
+- [ ] Review and merge PR #9 only after staging gates pass
+- [ ] Apply migration to production only after review, successful staging tests and rollback plan
+
+## Phase 4 — real checkout and restaurant operations
+- [ ] Add authenticated customer profile/address flow and checkout form
+- [ ] Connect frontend to submit_order RPC with per-intent UUID request key
+- [ ] Add customer order history/status view and restaurant-side order queue
+- [ ] Connect order state transitions to a secure restaurant dashboard
+- [ ] Add notifications only after order data and role controls are verified
+- [ ] Test delivery fee/minimum order, currency precision, retries and tenant separation end-to-end
+
+## Phase 5 — release hardening
+- [ ] Set production secrets only in server-side Supabase/Vercel environment; never bundle service-role credentials
+- [ ] Add rate limits, abuse controls, privacy/data retention policy and monitoring
+- [ ] Complete accessibility, mobile browser and weak-network testing
+- [ ] Confirm deployment/preview URLs, operational owner and support procedure
+- [ ] Final production launch gate: CI green, staging SQL tests green, security review, rollback and backup checks
+
+## Verified environment
+- Repository: ppomp179-ui/dawqly-marketplace-foundation
+- Production Supabase: ryilcsjaeykbtkcdmncr (active/healthy)
+- Applied production migrations: 20261217130527 dawqly_phase2_initial_schema, 20261217130942 dawqly_currency_fk_index
+- No order/checkout migration has been applied to production.
+- Secure checkout SQL is in draft PR #9 and is not yet staged or production-ready.
+- A Supabase development branch was not created because the tool requires explicit confirmation of its hourly compute cost.
