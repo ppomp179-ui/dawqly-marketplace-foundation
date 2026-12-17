@@ -19,38 +19,43 @@ permissions:
   contents: read
 
 jobs:
-  disposable-local-supabase:
+  disposable-postgres:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - name: Checkout exact PR commit
         uses: actions/checkout@v4
 
-      - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Start disposable local Supabase stack
-        run: supabase start
-
-      - name: Confirm local database endpoint
+      - name: Start isolated PostgreSQL 17 container on non-default port
         run: |
-          supabase status
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -c "select version();"
+          docker run --detach --name dawqly-checkout-test-db \
+            --env POSTGRES_PASSWORD=postgres \
+            --env POSTGRES_DB=postgres \
+            --publish 127.0.0.1:55432:5432 \
+            postgres:17
+          for attempt in $(seq 1 40); do
+            if pg_isready -h 127.0.0.1 -p 55432 -U postgres; then exit 0; fi
+            sleep 2
+          done
+          docker logs dawqly-checkout-test-db
+          exit 1
 
-      - name: Apply synthetic foundation schema locally
+      - name: Bootstrap minimal Supabase auth roles in disposable DB
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612160001_phase2_foundation.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/local-auth-bootstrap.sql
 
-      - name: Apply secure checkout migration locally
+      - name: Apply synthetic foundation schema
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612160001_phase2_foundation.sql
+
+      - name: Apply secure checkout migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
 
       - name: Verify schema, RLS, and RPC hardening
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
 
-      - name: Stop disposable stack
+      - name: Stop and remove disposable PostgreSQL container
         if: always()
-        run: supabase stop --no-backup
+        run: docker rm --force dawqly-checkout-test-db || true
