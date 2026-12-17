@@ -35,7 +35,7 @@ describe("DAWQLY demo data", () => {
     expect(
       filterRestaurants(restaurants, { query: "oat milk" }).map((restaurant) => restaurant.slug),
     ).toEqual(["raseef-seven"]);
-    expect(filterRestaurants(restaurants, { query: "ليمون", category: "healthy" })).toHaveLength(1);
+    expect(filterRestaurants(restaurants, { query: "ليمون", category: "healthy" })).toHaveLength(1);\n    expect(filterRestaurants(restaurants, { query: "اطباق مشوية" })).toHaveLength(1);\n    expect(filterRestaurants(restaurants, { query: "أَطْبَاق مشوية" })).toHaveLength(1);
     expect(filterRestaurants(restaurants, { category: "pizza" })).toHaveLength(1);
   });
 
