@@ -109,6 +109,13 @@ DECLARE
   v_total numeric(19,4);
   v_options_snapshot jsonb;
   v_units smallint;
+  v_item_prices numeric(19,4)[] := ARRAY[]::numeric(19,4)[];
+  v_item_snapshots jsonb[] := ARRAY[]::jsonb[];
+  v_item_ids uuid[] := ARRAY[]::uuid[];
+  v_item_names_ar text[] := ARRAY[]::text[];
+  v_item_names_en text[] := ARRAY[]::text[];
+  v_item_quantities integer[] := ARRAY[]::integer[];
+  v_item_index integer;
 BEGIN
   IF v_customer IS NULL THEN
     RAISE EXCEPTION 'Sign in required' USING ERRCODE = '42501';
