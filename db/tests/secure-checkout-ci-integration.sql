@@ -47,7 +47,7 @@ VALUES
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-DO $negative$$
+DO $negative$
 BEGIN
   IF (SELECT count(*) FROM public.orders) <> 1 THEN RAISE EXCEPTION 'Customer A RLS expected exactly one order'; END IF;
   IF (SELECT count(*) FROM public.order_items) <> 1 THEN RAISE EXCEPTION 'Customer A RLS expected exactly one item snapshot'; END IF;
@@ -56,7 +56,7 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
-DO $negative$$
+DO $negative$
 BEGIN
   IF (SELECT count(*) FROM public.orders) <> 1 THEN RAISE EXCEPTION 'Restaurant A owner RLS expected exactly one tenant order'; END IF;
   IF (SELECT count(*) FROM public.order_items) <> 1 THEN RAISE EXCEPTION 'Restaurant A owner RLS expected exactly one tenant item snapshot'; END IF;
@@ -65,7 +65,7 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
-DO $negative$$
+DO $negative$
 BEGIN
   IF (SELECT count(*) FROM public.orders) <> 1 THEN RAISE EXCEPTION 'Restaurant B owner RLS expected exactly one tenant order'; END IF;
   IF (SELECT count(*) FROM public.order_items) <> 1 THEN RAISE EXCEPTION 'Restaurant B owner RLS expected exactly one tenant item snapshot'; END IF;
@@ -74,7 +74,7 @@ END $$;
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-DO $negative$$
+DO $negative$
 BEGIN
   IF (SELECT count(*) FROM public.orders) <> 1 THEN RAISE EXCEPTION 'Customer B RLS expected exactly one order'; END IF;
   IF (SELECT count(*) FROM public.order_items) <> 1 THEN RAISE EXCEPTION 'Customer B RLS expected exactly one item snapshot'; END IF;
@@ -84,7 +84,7 @@ RESET ROLE;
 -- Authenticated customer A submits through the actual RPC; prices and delivery fee are server sourced.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-DO $negative$$
+DO $negative$
 DECLARE v_order uuid;
 BEGIN
   v_order := public.submit_order(
