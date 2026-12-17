@@ -29,6 +29,7 @@ CREATE TABLE public.orders (
 CREATE INDEX orders_customer_recent ON public.orders(customer_id, created_at DESC);
 CREATE INDEX orders_restaurant_status_recent ON public.orders(restaurant_id, status, created_at DESC);
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.orders FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.orders TO authenticated;
 GRANT ALL ON public.orders TO service_role;
 CREATE POLICY customer_reads_own_orders ON public.orders FOR SELECT TO authenticated
@@ -52,6 +53,7 @@ CREATE TABLE public.order_items (
 );
 CREATE INDEX order_items_order_lookup ON public.order_items(order_id);
 ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.order_items FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.order_items TO authenticated;
 GRANT ALL ON public.order_items TO service_role;
 CREATE POLICY customer_reads_own_order_items ON public.order_items FOR SELECT TO authenticated
