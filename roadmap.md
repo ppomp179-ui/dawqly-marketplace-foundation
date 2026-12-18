@@ -1,6 +1,7 @@
 # DAWQLY execution roadmap — status 2026-12-17
 
 ## Phase 0–1 — architecture and visual marketplace foundation
+
 - [x] Document the free-first architecture and backend approval gates
 - [x] Build bilingual Arabic/English localized shell, sample catalog, homepage, restaurant listing, menu details and explainer routes
 - [x] Add routing/data tests and validate app behavior
@@ -8,6 +9,7 @@
 - [x] Keep public deployment separate from production backend activation
 
 ## Phase 2 — Supabase catalog foundation
+
 - [x] Create tenant-safe catalog, memberships, profiles and audit schema/rollback
 - [x] Apply approved catalog foundation migrations to DAWQLY production Supabase
 - [x] Add currency lookup/index migration
@@ -16,6 +18,7 @@
 - [ ] Complete security advisor review and document the production rollback procedure
 
 ## Phase 2A — frontend cart draft
+
 - [x] Add typed cart domain and unit tests
 - [x] Connect menu customizer to cart draft storage
 - [x] Add bilingual cart route, item quantity/removal/clear controls and subtotal summary
@@ -24,6 +27,7 @@
 - [x] Validate main branch with GitHub Actions Typecheck, Lint, Test and Build
 
 ## Phase 3 — secure order backend (review branch; production unchanged)
+
 - [x] Draft tenant-linked orders and order-item snapshots with RLS
 - [x] Add server-side submit_order RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
 - [x] Add checkout request-key idempotency for retry/concurrent submission protection
@@ -36,6 +40,7 @@
 - [ ] Apply migration to production only after review, successful staging tests and rollback plan
 
 ## Phase 4 — real checkout and restaurant operations
+
 - [ ] Add authenticated customer profile/address flow and checkout form
 - [ ] Connect frontend to submit_order RPC with per-intent UUID request key
 - [ ] Add customer order history/status view and restaurant-side order queue
@@ -44,6 +49,7 @@
 - [ ] Test delivery fee/minimum order, currency precision, retries and tenant separation end-to-end
 
 ## Phase 5 — release hardening
+
 - [ ] Set production secrets only in server-side Supabase/Vercel environment; never bundle service-role credentials
 - [ ] Add rate limits, abuse controls, privacy/data retention policy and monitoring
 - [ ] Complete accessibility, mobile browser and weak-network testing
@@ -51,6 +57,7 @@
 - [ ] Final production launch gate: CI green, staging SQL tests green, security review, rollback and backup checks
 
 ## Verified environment
+
 - Repository: ppomp179-ui/dawqly-marketplace-foundation
 - Production Supabase: ryilcsjaeykbtkcdmncr (active/healthy)
 - Applied production migrations: 20261217130527 dawqly_phase2_initial_schema, 20261217130942 dawqly_currency_fk_index
