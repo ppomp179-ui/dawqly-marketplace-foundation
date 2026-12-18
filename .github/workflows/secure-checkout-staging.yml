@@ -58,9 +58,17 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170003_harden_checkout_and_currency.sql
 
+      - name: Apply function ACL and search_path hardening migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612180004_harden_function_acl.sql
+
       - name: Verify schema, RLS, and RPC hardening
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
+
+      - name: Verify function ACLs, search_path and direct-write denial
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-function-acl.sql
 
       - name: Run synthetic tenant RLS and secure checkout RPC integration tests
         run: |
@@ -69,6 +77,10 @@ jobs:
       - name: Run negative, tenant isolation, catalog policy and lifecycle tests
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-negative.sql
+
+      - name: Verify definer RPC privilege boundaries and tenant isolation
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-definer-rpc.sql
 
       - name: Verify simultaneous retries create exactly one order
         run: |
@@ -95,6 +107,7 @@ jobs:
       - name: Verify reverse migrations apply cleanly
         run: |
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612180004_harden_function_acl.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170003_harden_checkout_and_currency.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170002_secure_order_storage.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612160001_phase2_foundation.sql

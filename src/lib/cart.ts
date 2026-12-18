@@ -1,4 +1,5 @@
 import type { MenuItem, Restaurant } from "@/data/restaurants";
+import type { CurrencyCode, Locale } from "@/lib/i18n";
 
 /**
  * A client-side order draft only. It is not a submitted order and must never
@@ -15,9 +16,16 @@ export type CartDraft = {
   lines: CartLine[];
 };
 
+export type CartCurrencyTotal = {
+  currency: CurrencyCode;
+  subtotal: number;
+};
+
 export type CartSummary = {
   itemCount: number;
-  subtotal: number;
+  // One subtotal per currency. Amounts in different currencies are never added together.
+  totals: CartCurrencyTotal[];
+  hasMixedCurrencies: boolean;
   restaurantCount: number;
 };
 
@@ -82,17 +90,47 @@ export function getCartLineKey(line: CartLine): string {
   return lineKey(line);
 }
 
+/**
+ * Cart lines store the stable English modifier key so the same draft merges across
+ * languages. Convert that key to the active locale only for display.
+ */
+export function localizeSelectedModifiers(
+  item: Pick<MenuItem, "modifiers">,
+  selectedModifiers: string[],
+  locale: Locale,
+): string[] {
+  return selectedModifiers.map(
+    (selected) => item.modifiers.find((modifier) => modifier.en === selected)?.[locale] ?? selected,
+  );
+}
+
+function roundMoney(value: number): number {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
 export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartSummary {
   const itemCount = cart.lines.reduce((total, line) => total + line.quantity, 0);
   const restaurantCount = new Set(cart.lines.map((line) => line.restaurantSlug)).size;
+  const subtotalByCurrency = new Map<CurrencyCode, number>();
 
-  const subtotal = cart.lines.reduce((total, line) => {
+  for (const line of cart.lines) {
     const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
     const item = restaurant?.menu.find((entry) => entry.id === line.itemId);
-    return total + (item ? item.price * line.quantity : 0);
-  }, 0);
+    if (!restaurant || !item) continue;
+    const current = subtotalByCurrency.get(restaurant.currency) ?? 0;
+    subtotalByCurrency.set(restaurant.currency, current + item.price * line.quantity);
+  }
 
-  return { itemCount, subtotal, restaurantCount };
+  const totals = [...subtotalByCurrency.entries()]
+    .map(([currency, subtotal]) => ({ currency, subtotal: roundMoney(subtotal) }))
+    .sort((left, right) => left.currency.localeCompare(right.currency));
+
+  return {
+    itemCount,
+    totals,
+    hasMixedCurrencies: totals.length > 1,
+    restaurantCount,
+  };
 }
 
 /** Revalidates draft line references against the current catalog before use. */
