@@ -27,8 +27,8 @@ type SupabasePublicConfig = {
 };
 
 function readConfig(): SupabasePublicConfig | null {
-  const url = import.meta.env.VITE_SUPABASE_URL?.trim();
-  const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+  const url = import.meta.env["VITE_SUPABASE_URL"]?.trim();
+  const publishableKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim();
 
   if (!url || !publishableKey) return null;
 
@@ -90,7 +90,7 @@ export async function fetchPublishedRestaurants(options?: {
       Accept: "application/json",
       Range: `${from}-${to}`,
     },
-    signal: options?.signal,
+    signal: options?.signal ?? null,
   });
 
   if (!response.ok) {
@@ -112,13 +112,13 @@ function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantReco
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
   return (
-    typeof record.id === "string" &&
-    typeof record.slug === "string" &&
-    typeof record.name_ar === "string" &&
-    typeof record.name_en === "string" &&
-    typeof record.description_ar === "string" &&
-    typeof record.description_en === "string" &&
-    typeof record.currency_code === "string" &&
-    record.is_published === true
+    typeof record["id"] === "string" &&
+    typeof record["slug"] === "string" &&
+    typeof record["name_ar"] === "string" &&
+    typeof record["name_en"] === "string" &&
+    typeof record["description_ar"] === "string" &&
+    typeof record["description_en"] === "string" &&
+    typeof record["currency_code"] === "string" &&
+    record["is_published"] === true
   );
 }

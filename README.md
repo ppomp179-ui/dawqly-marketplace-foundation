@@ -3,6 +3,7 @@
 Build the first working foundation of a commercial multi-restaurant marketplace named DAWQLY (ذوقلي). This is a serious product, not a generic landing-page template.
 
 IMPORTANT SCOPE FOR THIS FIRST BUILD:
+
 - Create Phase 0 foundation and Phase 1 customer-facing visual prototype only.
 - Do not connect, create, migrate, or modify any external database yet.
 - Do not request or invent API keys, phone numbers, payment credentials, or provider credentials.
@@ -14,6 +15,7 @@ PRODUCT:
 DAWQLY / ذوقلي is a multi-restaurant marketplace launching in Gaza, Palestine, designed for later expansion across Arab markets. Customers can browse without registration, discover restaurants, explore menus, customize meals and ingredients, choose delivery or dine-in, place orders, track orders, and communicate with restaurants. Each restaurant manages its own delivery. Later capabilities include restaurant dashboards, a platform admin dashboard, and an AI call center for phone + WhatsApp (only after provider eligibility and credentials are configured).
 
 BRAND:
+
 - Product name: DAWQLY
 - Arabic name: ذوقلي
 - Tagline: “Discover. Customize. Order.”
@@ -25,6 +27,7 @@ BRAND:
 - Strong mobile-first layout, clear hierarchy, accessible contrast, restrained motion, fast loading, generous whitespace, crisp typography, consistent spacing and reusable components.
 
 FIRST SCREEN / HOMEPAGE:
+
 1. Header: DAWQLY logo, navigation, language toggle (AR/EN), location selector initially set to Gaza (editable), account entry as a non-functional demo link clearly marked.
 2. Hero: concise Arabic-first value proposition, search input for restaurants/dishes (visual only), primary CTA “استكشف المطاعم”, secondary CTA “كيف يعمل ذوقلي؟”.
 3. Category chips/cards: burgers, pizza, grills, sweets, coffee, healthy food. These are demo categories.
@@ -35,14 +38,16 @@ FIRST SCREEN / HOMEPAGE:
 8. Footer with links and contact placeholders; no invented phone, email, address, or social links.
 
 ROUTES / PAGE SHELL:
+
 - / (homepage)
 - /restaurants (demo listing page)
 - /restaurants/[slug] (demo restaurant detail/menu page with sample products)
 - /how-it-works
-Create only enough page structure and sample interactions to make navigation demonstrable. Do not implement checkout or real orders yet.
+  Create only enough page structure and sample interactions to make navigation demonstrable. Do not implement checkout or real orders yet.
 
 PHASE 0 ARCHITECTURE DELIVERABLE:
 Before implementing, provide a concise architecture note in the project explaining:
+
 - chosen frontend/runtime stack actually supported by this Lovable project,
 - component and route structure,
 - proposed future backend integration with Supabase (but do not connect it yet),
@@ -50,9 +55,10 @@ Before implementing, provide a concise architecture note in the project explaini
 - integration boundaries for future phone/WhatsApp AI call center,
 - phased roadmap and acceptance test plan,
 - list of decisions that need approval before backend implementation.
-Do not claim Next.js if the project runtime is not Next.js. Prefer the simplest stack natively supported by Lovable and keep code modular and exportable.
+  Do not claim Next.js if the project runtime is not Next.js. Prefer the simplest stack natively supported by Lovable and keep code modular and exportable.
 
 QUALITY GATES:
+
 - Inspect the rendered homepage at desktop and mobile widths.
 - Ensure RTL layout is correct, navigation works, no overflow, no broken images, and all visible buttons have a meaningful demo action or are clearly disabled/labeled as demo.
 - Use reusable components and centralized design tokens.

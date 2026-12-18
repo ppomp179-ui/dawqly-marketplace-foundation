@@ -3,6 +3,7 @@
 This is an execution checklist, not a claim that the app is production-ready.
 
 ## Verified current state (2026-12-17)
+
 - GitHub repo: `ppomp179-ui/dawqly-marketplace-foundation`, default branch `main`.
 - Lovable prototype uses React 19 + TypeScript + TanStack Start/Router + Vite + Tailwind v4 and demo data. It is not connected to the Supabase project.
 - Lovable workspace plan: Free. Latest DAWQLY project status: `needs_attention / out_of_credits`. The workspace credit usage endpoint requires Business/Enterprise, so exact remaining credits cannot be queried from this connector.
@@ -12,6 +13,7 @@ This is an execution checklist, not a claim that the app is production-ready.
 - A documentation branch was created and this checklist is on it. No frontend code changes, app deployment, or store submission are included.
 
 ## Architecture direction
+
 1. Keep the current frontend framework; avoid costly migration.
 2. Website + PWA first, then Capacitor Android/iOS packaging from the same app after pilot stability.
 3. Supabase Postgres/Auth/RLS/Storage as initial backend, with typed client and generated database types.
@@ -24,6 +26,7 @@ This is an execution checklist, not a claim that the app is production-ready.
 10. Avoid premature microservices, queues, AI voice, paid SMS/WhatsApp, maps, and payment gateways until there is a tested need and clear cost/eligibility.
 
 ## Free-first rules
+
 - Free tiers are limited and change; do not promise unlimited traffic or zero downtime.
 - Track database size, storage, egress, API latency/errors, uptime, image delivery, and provider usage.
 - Use provider subdomains initially; custom domain is optional later.
@@ -32,29 +35,35 @@ This is an execution checklist, not a claim that the app is production-ready.
 - Typical store enrollment fees: Google Play one-time USD 25; Apple Developer USD 99/year. Verify current conditions before applying.
 
 ## Release gates
+
 ### Catalog MVP
+
 - Connect frontend to live public catalog; remove/clearly label demo content.
 - Loading, empty, error, retry, and offline states.
 - Search/filter pagination; mobile, desktop, slow-network, Arabic RTL and English LTR checks.
 
 ### Tenant security
+
 - Restaurant A cannot read/change/delete Restaurant B data through direct queries, routes, or RPCs.
 - Staff cannot assign owner/admin roles or use owner-only actions.
 - Anonymous access is restricted to public published catalog.
 - Explicit positive and negative tests for SECURITY DEFINER functions.
 
 ### Orders
+
 - Server recomputes total and availability.
 - Transaction-safe, idempotent order submission; retries cannot create duplicates.
 - Historical order snapshots survive menu edits.
 - Restaurant delivery responsibility and status transitions are explicit.
 
 ### Load/reliability
+
 - Test with realistic records and agreed concurrent pilot target, not empty database.
 - Measure p95 latency, errors, DB utilization/connections, egress, image loading, duplicate order risk.
 - Document rollback, data export, backup/recovery, and support plan.
 
 ## Next sequence
+
 1. Verify branch CI and inspect the actual source.
 2. Add Supabase client/env/types as a small reviewable change.
 3. Connect public catalog only; keep checkout disabled.

@@ -6,6 +6,7 @@
 ## Product targets
 
 DAWQLY (ذوقلي) launches as a Gaza-first multi-restaurant marketplace and should provide:
+
 - fast, accessible mobile-first web UX and desktop support;
 - Arabic RTL by default and English LTR;
 - browse-first customer experience without forcing account creation;
@@ -18,6 +19,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 ## Architecture decisions
 
 ### Frontend
+
 - Preserve the current React 19 + TypeScript + TanStack Start/Router + Vite + Tailwind v4 stack. Do not migrate frameworks without measurable benefit.
 - Keep routes and components modular; lazy-load large route sections and optional dashboards.
 - Build an installable PWA: manifest, proper icon set, service worker, offline fallback, install UX, and versioned cache strategy.
@@ -26,6 +28,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 - Later use Capacitor to package the same web app for Android/iOS, adding native plugins only for proven needs. Native app builds/store release are a later stage, not a claim of current availability.
 
 ### Backend and data
+
 - Supabase Postgres + Auth + RLS + Storage for the first operational backend.
 - Use a generated typed database contract and one centralized client configuration.
 - Public queries return only approved published restaurant, branch, category, and available menu data.
@@ -36,6 +39,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 - Add background jobs/queues only when notification, reconciliation, or AI workloads require them; avoid premature microservices.
 
 ### Performance and resilience
+
 - Index real filter/sort/join fields, confirm query plans with representative data, and avoid unbounded select-all queries.
 - Use cursor or page-based pagination and predictable query limits.
 - Cache public catalog responses with bounded TTL and controlled invalidation.
@@ -58,28 +62,33 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 ## Release stages
 
 ### Stage 0 — prototype (current)
+
 - Visual pages and sample data only.
 - No real checkout, live availability, payment, order tracking, or AI calls.
 - Never present sample restaurants as signed partners.
 
 ### Stage 1 — live public catalog
+
 - Connect only published restaurants/categories/menu items.
 - Loading/error/empty/offline states and search/filter pagination.
 - Test desktop, Android browser, iOS browser, slow network, RTL/LTR, accessibility, and route handling.
 - Deploy as website and PWA; keep customer order flow disabled until Stage 2.
 
 ### Stage 2 — restaurant onboarding and secure dashboards
+
 - Auth, email/phone verification policy, restaurant ownership, staff roles, moderation and audit logs.
 - Cross-tenant RLS tests for read/write/delete and RPC paths.
 - Owner/admin role escalation tests; staff permission boundaries.
 - Safe onboarding and support/recovery procedures.
 
 ### Stage 3 — order lifecycle
+
 - Approved order schema, server-authoritative pricing, customization validation, transaction-safe/idempotent order creation, cancellation rules, restaurant-managed delivery status.
 - Pilot with a small group of real restaurants before wider marketing.
 - Payment provider is optional; start with a clearly documented manual/cash flow if legally and operationally appropriate.
 
 ### Stage 4 — scale and app stores
+
 - Representative seed data and controlled load test.
 - P95 response-time, error-rate, duplicate-order, DB saturation, and quota tests.
 - Android/iOS Capacitor packaging, accessibility review, privacy disclosures, store assets, account deletion/privacy flows as required.
@@ -88,6 +97,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 ## Launch acceptance gates
 
 ### Security
+
 - Anonymous user can read only published public catalog records.
 - Restaurant A cannot access Restaurant B's private data via direct query, URL tampering, RPC, or dashboard route.
 - Staff cannot grant roles or use owner-only functions.
@@ -96,6 +106,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 - Security-definer functions have fixed safe search paths, explicit grants, and negative tests for unauthorized calls.
 
 ### Reliability
+
 - All route loading, empty, error, retry and offline states are tested.
 - No unbounded query or uncontrolled realtime stream.
 - Order creation is idempotent and total is recomputed server-side.
@@ -103,6 +114,7 @@ No architecture can promise zero defects, unlimited free traffic, or uninterrupt
 - Rollback and recovery are documented and tested.
 
 ### Performance
+
 - Agree pilot load target and test with representative records, not empty tables.
 - Measure p50/p95 latency, errors, database utilization, egress and image load.
 - Mobile experience remains usable on slower connections and lower-end devices.
