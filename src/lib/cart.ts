@@ -21,7 +21,8 @@ export type CartSummary = {
   restaurantCount: number;
 };
 
-const MAX_QUANTITY = 99;
+// Must match the secure submit_order RPC limit so a draft can never exceed what checkout accepts.
+export const MAX_CART_QUANTITY = 50;
 
 function lineKey(line: Pick<CartLine, "restaurantSlug" | "itemId" | "selectedModifiers">) {
   return [line.restaurantSlug, line.itemId, [...line.selectedModifiers].sort().join("|")].join(
@@ -40,7 +41,7 @@ export function addToCart(
   selectedModifiers: string[] = [],
   quantity = 1,
 ): CartDraft {
-  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) return cart;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CART_QUANTITY) return cart;
 
   const incoming: CartLine = {
     restaurantSlug,
@@ -56,14 +57,14 @@ export function addToCart(
   return {
     lines: cart.lines.map((line) =>
       lineKey(line) === key
-        ? { ...line, quantity: Math.min(MAX_QUANTITY, line.quantity + quantity) }
+        ? { ...line, quantity: Math.min(MAX_CART_QUANTITY, line.quantity + quantity) }
         : line,
     ),
   };
 }
 
 export function setCartQuantity(cart: CartDraft, key: string, quantity: number): CartDraft {
-  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_QUANTITY) return cart;
+  if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_CART_QUANTITY) return cart;
 
   return {
     lines: cart.lines.flatMap((line) => {
@@ -98,14 +99,14 @@ export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartS
 export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): CartLine[] {
   if (!cart || !Array.isArray(cart.lines)) return [];
 
-  return cart.lines.filter((line) => {
+  return cart.lines.flatMap((line) => {
     if (
       !line ||
       typeof line !== "object" ||
       typeof line.restaurantSlug !== "string" ||
       typeof line.itemId !== "string"
     ) {
-      return false;
+      return [];
     }
 
     const restaurant = restaurants.find((entry) => entry.slug === line.restaurantSlug);
@@ -114,15 +115,28 @@ export function getValidCartLines(cart: CartDraft, restaurants: Restaurant[]): C
       !item ||
       !Number.isInteger(line.quantity) ||
       line.quantity < 1 ||
-      line.quantity > MAX_QUANTITY ||
+      line.quantity > MAX_CART_QUANTITY ||
       !Array.isArray(line.selectedModifiers)
     ) {
-      return false;
+      return [];
     }
 
     const allowedModifiers = new Set(item.modifiers.map((modifier) => modifier.en));
-    return line.selectedModifiers.every(
-      (modifier) => typeof modifier === "string" && allowedModifiers.has(modifier),
-    );
+    if (
+      !line.selectedModifiers.every(
+        (modifier) => typeof modifier === "string" && allowedModifiers.has(modifier),
+      )
+    ) {
+      return [];
+    }
+
+    return [
+      {
+        restaurantSlug: line.restaurantSlug,
+        itemId: line.itemId,
+        quantity: line.quantity,
+        selectedModifiers: [...new Set(line.selectedModifiers)].sort(),
+      },
+    ];
   });
 }

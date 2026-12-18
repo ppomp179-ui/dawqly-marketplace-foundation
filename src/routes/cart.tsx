@@ -125,6 +125,7 @@ function CartPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      aria-label={`${isArabic ? "تقليل كمية" : "Decrease quantity of"} ${localize(item.name)}`}
                       onClick={() => update(setCartQuantity(cart, key, line.quantity - 1))}
                     >
                       −
@@ -135,6 +136,7 @@ function CartPage() {
                     <Button
                       size="sm"
                       variant="outline"
+                      aria-label={`${isArabic ? "زيادة كمية" : "Increase quantity of"} ${localize(item.name)}`}
                       onClick={() => update(setCartQuantity(cart, key, line.quantity + 1))}
                     >
                       +
@@ -142,6 +144,7 @@ function CartPage() {
                     <Button
                       size="sm"
                       variant="ghost"
+                      aria-label={`${isArabic ? "حذف" : "Remove"} ${localize(item.name)}`}
                       onClick={() => update(removeFromCart(cart, key))}
                     >
                       {isArabic ? "حذف" : "Remove"}

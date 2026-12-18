@@ -53,6 +53,7 @@ function RestaurantDetailPage() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [selectedModifiers, setSelectedModifiers] = useState<Set<number>>(new Set());
   const [previewSaved, setPreviewSaved] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
@@ -96,6 +97,7 @@ function RestaurantDetailPage() {
     setSelectedItem(item);
     setSelectedModifiers(new Set());
     setPreviewSaved(false);
+    setSaveFailed(false);
   }
 
   function toggleModifier(index: number) {
@@ -103,13 +105,23 @@ function RestaurantDetailPage() {
   }
 
   function saveCartDraft(item: MenuItem) {
+    let current: CartDraft = emptyCart();
     try {
       const raw = window.localStorage.getItem("dawqly-cart-draft");
       const parsed: unknown = raw ? JSON.parse(raw) : emptyCart();
-      const current: CartDraft =
-        parsed && typeof parsed === "object" && "lines" in parsed && Array.isArray(parsed.lines)
-          ? (parsed as CartDraft)
-          : emptyCart();
+      if (
+        parsed &&
+        typeof parsed === "object" &&
+        "lines" in parsed &&
+        Array.isArray(parsed.lines)
+      ) {
+        current = parsed as CartDraft;
+      }
+    } catch {
+      // Corrupt or unreadable draft: start a fresh cart instead of failing the save.
+      current = emptyCart();
+    }
+    try {
       const selected = [...selectedModifiers].flatMap((index) => {
         const modifier = item.modifiers[index];
         return modifier ? [modifier.en] : [];
@@ -118,8 +130,9 @@ function RestaurantDetailPage() {
       window.localStorage.setItem("dawqly-cart-draft", JSON.stringify(next));
       setSelectedItem(null);
       setPreviewSaved(true);
+      setSaveFailed(false);
     } catch {
-      setSelectedItem(null);
+      setSaveFailed(true);
       setPreviewSaved(false);
     }
   }
@@ -291,6 +304,14 @@ function RestaurantDetailPage() {
               </p>
             </div>
             <p className="mt-5 text-xs leading-6 text-muted-foreground">{t.customizeBody}</p>
+            {saveFailed ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs font-semibold text-destructive"
+              >
+                {t.saveFailed}
+              </p>
+            ) : null}
             <fieldset className="mt-6">
               <legend className="text-sm font-bold">{t.options}</legend>
               <div className="mt-3 space-y-2">

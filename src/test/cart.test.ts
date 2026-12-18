@@ -7,6 +7,7 @@ import {
   type CartDraft,
   getCartLineKey,
   getValidCartLines,
+  MAX_CART_QUANTITY,
   removeFromCart,
   setCartQuantity,
   summarizeCart,
@@ -32,6 +33,35 @@ describe("client cart draft domain", () => {
     expect(addToCart(cart, "ajeena", "garden-pizza", [], 0)).toBe(cart);
     expect(addToCart(cart, "ajeena", "garden-pizza", [], 1.5)).toBe(cart);
     expect(addToCart(cart, "ajeena", "garden-pizza", [], 100)).toBe(cart);
+  });
+
+  it("uses the same maximum quantity as the secure submit_order RPC (50)", () => {
+    expect(MAX_CART_QUANTITY).toBe(50);
+    const cart = addToCart(emptyCart(), "ajeena", "garden-pizza", [], 50);
+    expect(cart.lines[0]?.quantity).toBe(50);
+    expect(addToCart(emptyCart(), "ajeena", "garden-pizza", [], 51).lines).toHaveLength(0);
+    const key = getCartLineKey(cart.lines[0]!);
+    expect(setCartQuantity(cart, key, 51)).toBe(cart);
+    expect(
+      getValidCartLines({ lines: [{ ...cart.lines[0]!, quantity: 51 }] }, restaurants),
+    ).toHaveLength(0);
+  });
+
+  it("normalizes stored modifier selections by removing duplicates and sorting", () => {
+    const valid = getValidCartLines(
+      {
+        lines: [
+          {
+            restaurantSlug: "ajeena",
+            itemId: "garden-pizza",
+            quantity: 1,
+            selectedModifiers: ["Spicy", "Extra cheese", "Spicy"],
+          },
+        ],
+      },
+      restaurants,
+    );
+    expect(valid[0]?.selectedModifiers).toEqual(["Extra cheese", "Spicy"]);
   });
 
   it("calculates item count and subtotal from the catalog, not client line prices", () => {

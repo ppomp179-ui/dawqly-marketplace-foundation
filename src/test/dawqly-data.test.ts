@@ -46,6 +46,21 @@ describe("DAWQLY demo data", () => {
     expect(formatPrice(34, "ILS", "en")).toContain("₪");
   });
 
+  it("formats fractional currency amounts without rounding away minor units", () => {
+    const printed = formatPrice(34.5, "ILS", "en");
+    expect(printed).toContain("34.5");
+    expect(formatPrice(34.25, "ILS", "en")).toContain("34.25");
+  });
+
+  it("labels the customizer as saving to the local demo cart in both languages", () => {
+    for (const locale of ["ar", "en"] as const) {
+      const t = getTranslation(locale);
+      expect(t.selectionSaved.length).toBeGreaterThan(10);
+      expect(t.saveFailed.length).toBeGreaterThan(10);
+      expect(t.customizeBody.length).toBeGreaterThan(10);
+    }
+  });
+
   it("toggles demo customization selections without mutating the original set", () => {
     const original = new Set([1]);
     const selected = toggleSelection(original, 2);
