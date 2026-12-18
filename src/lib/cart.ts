@@ -1,4 +1,5 @@
 import type { MenuItem, Restaurant } from "@/data/restaurants";
+import type { Locale } from "@/lib/i18n";
 
 /**
  * A client-side order draft only. It is not a submitted order and must never
@@ -80,6 +81,20 @@ export function removeFromCart(cart: CartDraft, key: string): CartDraft {
 
 export function getCartLineKey(line: CartLine): string {
   return lineKey(line);
+}
+
+/**
+ * Cart lines store the stable English modifier key so the same draft merges across
+ * languages. Convert that key to the active locale only for display.
+ */
+export function localizeSelectedModifiers(
+  item: Pick<MenuItem, "modifiers">,
+  selectedModifiers: string[],
+  locale: Locale,
+): string[] {
+  return selectedModifiers.map(
+    (selected) => item.modifiers.find((modifier) => modifier.en === selected)?.[locale] ?? selected,
+  );
 }
 
 export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartSummary {

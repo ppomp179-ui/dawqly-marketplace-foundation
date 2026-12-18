@@ -7,6 +7,7 @@ import {
   type CartDraft,
   getCartLineKey,
   getValidCartLines,
+  localizeSelectedModifiers,
   MAX_CART_QUANTITY,
   removeFromCart,
   setCartQuantity,
@@ -115,6 +116,20 @@ describe("client cart draft domain", () => {
     expect(
       getValidCartLines({ lines: "invalid" } as unknown as CartDraft, restaurants),
     ).toHaveLength(0);
+  });
+
+  it("shows stored modifier keys in the active locale without changing draft keys", () => {
+    const item = restaurants.find((entry) => entry.slug === "dukan-burger")!.menu[0]!;
+    const stored = ["Extra cheese", "No onion"];
+    expect(localizeSelectedModifiers(item, stored, "en")).toEqual(["Extra cheese", "No onion"]);
+    const arabic = localizeSelectedModifiers(item, stored, "ar");
+    expect(arabic).toEqual(["جبنة إضافية", "بدون بصل"]);
+    expect(stored).toEqual(["Extra cheese", "No onion"]);
+  });
+
+  it("falls back to the stored key when a modifier label is not found", () => {
+    const item = restaurants.find((entry) => entry.slug === "dukan-burger")!.menu[0]!;
+    expect(localizeSelectedModifiers(item, ["Future option"], "ar")).toEqual(["Future option"]);
   });
 
   it("filters cart lines whose restaurant or menu item is missing", () => {

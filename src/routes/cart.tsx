@@ -9,6 +9,7 @@ import {
   emptyCart,
   getCartLineKey,
   getValidCartLines,
+  localizeSelectedModifiers,
   removeFromCart,
   setCartQuantity,
   summarizeCart,
@@ -114,7 +115,9 @@ function CartPage() {
                       </p>
                       <h2 className="mt-1 text-lg font-bold">{localize(item.name)}</h2>
                       <p className="mt-2 text-sm text-muted-foreground">
-                        {line.selectedModifiers.join(" · ")}
+                        {localizeSelectedModifiers(item, line.selectedModifiers, locale).join(
+                          " · ",
+                        )}
                       </p>
                     </div>
                     <p className="font-bold" dir="ltr">
