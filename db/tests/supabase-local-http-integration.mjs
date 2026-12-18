@@ -41,6 +41,8 @@ function pass(name, detail = "") {
 }
 function fail(name, detail) {
   console.error(`FAIL: ${name}: ${detail}`);
+  // Also emit a GitHub annotation so CI exposes the first failure without raw logs.
+  console.error(`::error::${`${name}: ${detail}`.replace(/\r?\n/g, " ").slice(0, 800)}`);
   process.exitCode = 1;
   throw new Error(`${name}: ${detail}`);
 }

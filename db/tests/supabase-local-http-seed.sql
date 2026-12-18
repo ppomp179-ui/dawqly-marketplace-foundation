@@ -30,7 +30,7 @@ WHERE restaurant_id IN (
   'b1000000-0000-4000-8000-000000000001',
   'c1000000-0000-4000-8000-000000000001'
 );
-DELETE FROM public.user_roles WHERE user_id = :admin_id;
+DELETE FROM public.user_roles WHERE user_id = :'admin_id';
 DELETE FROM public.menu_item_modifier_groups
 WHERE restaurant_id IN (
   'a1000000-0000-4000-8000-000000000001',
