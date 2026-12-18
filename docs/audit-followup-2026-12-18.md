@@ -162,11 +162,12 @@ The browser flow passed **52 checks**:
 - Fix: add `localizeSelectedModifiers` in `src/lib/cart.ts` and use it in `src/routes/cart.tsx`. Draft keys stay unchanged for storage compatibility and cross-language merging.
 - Proof: new unit tests in `src/test/cart.test.ts`, plus the browser check "Arabic cart shows selected modifier in Arabic, not English key".
 
-## 5. Remaining open items
+## 5. Remaining open items (updated 2026-12-18)
 
-- **F16 Production schema:** Blocked. See section 2.
-- **F20 Security headers/CSP:** Open. No hosting/deployment configuration was changed in this follow-up; this needs an approved hosting target and headers policy.
-- **F21 Multi-currency cart:** Open. The demo catalog is ILS-only. A mixed-currency cart rule (for example, split carts per restaurant currency) is a product decision; the checkout adapter and RPC accept one restaurant per order.
+- **F16 Production schema:** Blocked. No read-only credential or schema dump is available. See sections 2 and 18.
+- **F20 Security headers/CSP:** Fixed in PR #14 (`fix/security-headers-csp`, commit `582c36c`). See section 16.
+- **F21 Multi-currency cart:** Fixed in PR #13 (commit `da52af5`). Subtotals are kept per currency and never added across currencies. See section 15.
+- **Checkout adapter / environment name:** PR #2 and PR #11 agree on `VITE_SUPABASE_PUBLISHABLE_KEY`; live checkout stays disabled and unwired.
 
 ## 6. Production safety
 
@@ -316,3 +317,152 @@ The `DAWQLY Project Master Blueprint AR.pdf` file is not present in this workspa
 4. PR #11 → `main` last, after PR #13 so the shared config/seed/workflow files exist once.
 
 No PR was merged and production was not touched.
+
+## 15. Multi-currency cart fix (F21) — commit `da52af5` (PR #13)
+
+Problem found in the old code:
+
+- `summarizeCart` added all item prices into one number without looking at currency.
+- `src/routes/cart.tsx` formatted that number with `restaurants[0]?.currency`, so a cart with a restaurant in USD next to the first catalog restaurant in ILS showed a wrong symbol and a misleading sum.
+- `CurrencyCode` only allowed `ILS`, while the foundation migration seeds 14 ISO currencies.
+
+Fix:
+
+- `CurrencyCode` now matches the 14 seeded currencies: ILS, USD, EUR, GBP, JOD, AED, SAR, EGP, QAR, KWD, BHD, OMR, JPY, CLF.
+- `summarizeCart` returns `totals: { currency, subtotal }[]` and `hasMixedCurrencies`. It groups by restaurant currency, rounds each subtotal to 2 decimals, sorts by currency, and ignores unknown lines. Different currencies are never added.
+- The cart page shows one subtotal row per currency with its ISO code. When more than one currency exists, it shows a note in Arabic and English that currencies are not combined.
+- Four new tests in `src/test/cart.test.ts`: mixed ILS/USD cart keeps two subtotals and never prints the combined sum; two restaurants with the same currency merge into one subtotal; unknown lines are ignored and fractional sums round; existing single-currency tests updated to `totals`.
+
+Result: 15 cart tests pass. The ILS-only demo catalog still shows one ILS subtotal. The checkout adapter and RPC accept one restaurant per order, which matches this rule.
+
+## 16. Security headers and CSP (F20) — PR #14, commit `582c36c`
+
+New PR: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/14
+Branch `fix/security-headers-csp`, based on `feature/freebuff-full-audit` (PR #12) so the diff is independent of PR #13.
+
+Added:
+
+- `src/lib/security-headers.ts` builds CSP and baseline headers and returns a new `Response` with headers set.
+- `src/server.ts` applies the headers to every SSR response, including 404 and the 200/500 error paths.
+- `public/_headers` gives the same headers to static assets on Cloudflare hosting.
+- `src/test/security-headers.test.ts` has 5 tests for the production policy, baseline headers, dev policy, response preservation and error responses.
+
+Production CSP:
+`default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data: https://images.unsplash.com; font-src 'self' https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self'`
+
+Other headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()` (payment stays disabled), and HSTS `max-age=63072000; includeSubDomains` in production only.
+
+Dev mode relaxes only `script-src` (adds `'unsafe-eval'`) and `connect-src` (adds `ws: wss:`) for Vite HMR, and omits HSTS.
+
+Limits and notes:
+
+- `script-src` keeps `'unsafe-inline'` because TanStack Start emits inline hydration scripts without a nonce. Production CSP still blocks eval.
+- Local dev server responses were checked with curl: headers are present on `/` (200) and `/nope` (404).
+- The production worker output is a Cloudflare target. Local `vite preview` and direct `node .output/server/index.mjs` do not serve it in this sandbox, so the production header path was checked by unit tests and build output inspection, not by a live production-like server. Verify the headers after the first hosting preview/deploy.
+
+## 17. SECURITY DEFINER / RPC / RLS privilege tests — commit `8ac8652` (PR #13)
+
+Reviewed functions: `create_restaurant`, `set_restaurant_member`, `submit_order`, `transition_order_status`, and private helpers `has_restaurant_role`, `is_platform_admin`. All set `search_path = ''`, revoke `PUBLIC`/`anon`, and grant only the intended roles.
+
+New test file `db/tests/secure-checkout-ci-definer-rpc.sql`, wired into `.github/workflows/secure-checkout-staging.yml`. It runs in one rolled-back transaction and proves:
+
+- `create_restaurant` has no user-id argument; the owner is always `auth.uid()`; missing auth subject is rejected.
+- A created restaurant is unpublished and has exactly one owner membership; direct INSERT into `restaurants` or `restaurant_memberships` is denied for `authenticated`.
+- Outsider cannot call `set_restaurant_member` to make itself owner; editor cannot promote itself or add members; owner A cannot assign the owner role, cannot demote/remove an existing owner, and cannot manage tenant B memberships.
+- Owner A can add, update and remove non-owner members in tenant A only.
+- RLS hides tenant B memberships and unpublished restaurants from outsiders, new owners and anon; anon cannot read `restaurant_memberships`.
+
+Local SQL run: all five SQL test files (smoke, function ACL, integration, negative, new definer RPC) passed on the disposable local PostgreSQL 19.0 database. The concurrency check and rollback chain run in CI on PostgreSQL 17. Local PostgreSQL 17 was not available because the sandbox has no Docker; this difference is recorded, not hidden.
+
+## 18. Production schema-only comparison (item 1) — still blocked
+
+Tried again before this report:
+
+- No Supabase credential, read-only URL, CLI session, integration or schema dump exists in this environment. Environment variables have no Supabase values. The only connected app is GitHub.
+- Production was not contacted, no migration was applied, and no Production data was read or changed.
+
+To execute item 1, provide one of:
+
+1. A read-only connection string or temporary read-only role for Production, handled by the owner (then run read-only catalog queries or `pg_dump --schema-only --no-owner --no-privileges`).
+2. A `schema-only` dump file from Production. Then compare tables, columns, constraints, indexes, RLS policies, functions, grants and migration history with `db/migrations/` and record the diff.
+
+Known mismatch: Production migration names `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index` do not match `db/migrations/202612160001_phase2_foundation.sql`; history reconciliation is required before any Production apply.
+
+## 19. Re-review of PR #13, #12, #2 and #11
+
+GitHub state (2026-12-18):
+
+- PR #13 head `8ac8652`, base `feature/freebuff-full-audit`: open, mergeable clean. CI, SQL staging and Supabase HTTP integration are green.
+- PR #12 head `68d36d2`, base `main`: open, mergeable clean. CI and SQL staging are green.
+- PR #2 head `6802b77`, base `main`: open, mergeable clean. CI green. It adds docs plus `src/lib/supabase-public.ts`; 27 tests pass; typecheck, lint and Prettier pass; no `service_role` use.
+- PR #11 head `cc577eb`, base `main`: open, mergeable clean. CI and SQL staging green. Duplicate workflows are gone from the remote branch (only `ci.yml` and `secure-checkout-staging.yml` remain). Typecheck, lint and 27 tests pass. `npx prettier --check .` fails only on `roadmap.md`, which the branch leaves exactly as on `main`; PR #12/PR #13 already format that file. PR #11's CI has no format-check step. No conflict with PR #13/PR #12 on `roadmap.md`.
+- PR #14 head `582c36c`, base `feature/freebuff-full-audit`: open, mergeable clean. CI green.
+
+Workflow duplicate check by branch:
+
+- `main`: `ci.yml`, `secure-checkout-staging.yml`.
+- PR #12: same two.
+- PR #13: adds `supabase-local-http.yml` only.
+- PR #14: same two.
+- PR #2: `ci.yml` only.
+- PR #11: `ci.yml`, `secure-checkout-staging.yml` only.
+
+Conflict simulation with merged refs: all pairwise `git merge-tree` checks are clean, and a temporary merge of PR #12 branch + PR #13 + PR #14 + PR #2 + PR #11 completed with no conflicts. No PR was merged.
+
+## 20. Test runs for this round
+
+Local (Bun 1.4.5), PR #13 head `8ac8652`:
+
+- `bun run typecheck` — PASS
+- `bun run lint` — PASS
+- `bun run format:check` — PASS
+- `bun run test` — PASS, 34 tests in 4 files
+- `bun run build` — PASS
+- SQL test files on disposable local PostgreSQL 19.0: smoke, function ACL, integration, negative, new definer RPC — PASS
+- Real local GoTrue + PostgREST HTTP integration — PASS, 64 assertions
+- Playwright Chromium 161 browser flow against dev server — PASS, 52 checks, 0 failed; no live checkout or Supabase requests
+
+Local (Bun 1.4.5), PR #14 head `582c36c`:
+
+- typecheck, lint, format:check — PASS
+- tests — PASS, 34 tests in 5 files
+- build — PASS (`.output/public/_headers` includes the new policy)
+- dev server header check: 200 and 404 responses include CSP and hardening headers
+
+Local review checks:
+
+- PR #2 head `6802b77`: typecheck, lint, `npx prettier --check .` and 27 tests — PASS.
+- PR #11 head `cc577eb`: typecheck, lint and 27 tests — PASS; `npx prettier --check .` fails on unchanged `roadmap.md` only.
+
+GitHub Actions on code commits:
+
+- PR #13 `8ac8652`: CI https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50354499395 · SQL staging https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50354499485 · Supabase local HTTP https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50354499559
+- PR #14 `582c36c`: CI https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50354610996
+- PR #2 `6802b77`: CI https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50346979711
+- PR #11 `cc577eb`: CI https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50347720849 · SQL staging https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50347720982
+- PR #12 `68d36d2`: CI https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50300482691 · SQL staging https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50300482710
+
+Not run or blocked:
+
+- Production schema-only comparison: blocked by missing read-only credential (section 18).
+- Live production-like CSP response: production worker preview is not runnable locally; checked by unit tests and dev response headers.
+- PostgreSQL 17 local SQL: no Docker in sandbox; CI ran PostgreSQL 17. Local SQL ran on PostgreSQL 19.0.
+- No PR merge, no Production change, no deployment, no live checkout, no paid service.
+
+## 21. Updated merge order and approval list
+
+Recommended order (all need explicit owner approval; nothing merged here):
+
+1. PR #13 → `feature/freebuff-full-audit`.
+2. PR #14 → `feature/freebuff-full-audit`.
+3. PR #12 → `main` (now includes #13 and #14).
+4. PR #2 → `main`.
+5. PR #11 → `main` last.
+
+Owner approvals needed before action:
+
+- Approve the merge order above and each merge.
+- Provide read-only Production access or a schema-only dump to close F16 and reconcile migration history.
+- Approve a Production migration and rollback window separately; never apply migrations from this round.
+- Confirm the hosting target for CSP/headers and check headers after the first preview deployment.
+- Approve enabling any checkout or payment work; both remain disabled.
