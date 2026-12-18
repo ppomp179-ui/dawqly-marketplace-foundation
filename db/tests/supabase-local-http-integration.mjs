@@ -1,0 +1,728 @@
+#!/usr/bin/env node
+// Real local Supabase-equivalent HTTP integration test.
+// Uses real GoTrue signup/token JWTs, real PostgREST RPC/REST calls, and a
+// disposable PostgreSQL database seeded with synthetic tenants only.
+// Required env: SUPABASE_URL, SUPABASE_ANON_KEY, DB_URL.
+// Optional env: PSQL (default "psql"), RUN_ID (for unique synthetic emails).
+// Never run against production. No tokens are printed.
+
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const API_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+const ANON_KEY = process.env.SUPABASE_ANON_KEY || "";
+const DB_URL = process.env.DB_URL || "";
+const PSQL = process.env.PSQL || "psql";
+const RUN_ID = process.env.RUN_ID || `${Date.now()}`;
+const SEED_SQL = join(dirname(fileURLToPath(import.meta.url)), "supabase-local-http-seed.sql");
+
+if (!API_URL || !ANON_KEY || !DB_URL) {
+  console.error("Missing SUPABASE_URL, SUPABASE_ANON_KEY or DB_URL.");
+  process.exit(2);
+}
+
+const IDS = {
+  restaurantA: "a1000000-0000-4000-8000-000000000001",
+  branchA: "a2000000-0000-4000-8000-000000000001",
+  zoneA: "a4000000-0000-4000-8000-000000000001",
+  itemA: "a5000000-0000-4000-8000-000000000001",
+  optionA: "a7000000-0000-4000-8000-000000000001",
+  restaurantB: "b1000000-0000-4000-8000-000000000001",
+  branchB: "b2000000-0000-4000-8000-000000000001",
+  zoneB: "b4000000-0000-4000-8000-000000000001",
+  itemB: "b5000000-0000-4000-8000-000000000001",
+};
+
+let passed = 0;
+function pass(name, detail = "") {
+  passed += 1;
+  console.log(`PASS ${passed}: ${name}${detail ? ` (${detail})` : ""}`);
+}
+function fail(name, detail) {
+  console.error(`FAIL: ${name}: ${detail}`);
+  process.exitCode = 1;
+  throw new Error(`${name}: ${detail}`);
+}
+function assert(condition, name, detail = "") {
+  if (!condition) fail(name, detail || "assertion failed");
+  pass(name, detail);
+}
+
+function psql(sql, extraArgs = []) {
+  const r = spawnSync(
+    PSQL,
+    [DB_URL, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", ...extraArgs, "-c", sql],
+    {
+      encoding: "utf8",
+    },
+  );
+  if (r.status !== 0) {
+    fail("psql query", (r.stderr || r.stdout || "psql failed").trim());
+  }
+  return (r.stdout || "").trim();
+}
+
+function seed(vars) {
+  const args = [DB_URL, "-X", "-v", "ON_ERROR_STOP=1"];
+  for (const [k, v] of Object.entries(vars)) args.push("-v", `${k}=${v}`);
+  args.push("-f", SEED_SQL);
+  const r = spawnSync(PSQL, args, { encoding: "utf8" });
+  if (r.status !== 0) fail("seed SQL", (r.stderr || r.stdout || "seed failed").trim());
+  pass("synthetic seed applied through psql");
+}
+
+async function http(path, { method = "GET", token, body, headers = {} } = {}) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method,
+    headers: {
+      apikey: ANON_KEY,
+      Authorization: `Bearer ${token || ANON_KEY}`,
+      Accept: "application/json",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+      ...headers,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await response.text();
+  let json = null;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    // Non-JSON error body.
+  }
+  return { status: response.status, text, json };
+}
+
+function rpc(name, token, payload) {
+  return http(`/rest/v1/rpc/${name}`, { method: "POST", token, body: payload });
+}
+
+async function signupAndLogin(label) {
+  const email = `http-${label}-${RUN_ID}@example.invalid`;
+  const password = `Synthetic-${RUN_ID}-${label}-pass`;
+  const signup = await http("/auth/v1/signup", {
+    method: "POST",
+    token: ANON_KEY,
+    body: { email, password },
+  });
+  if (signup.status >= 400 || !signup.json?.user?.id) {
+    fail(
+      `signup ${label}`,
+      `status ${signup.status} ${signup.json?.error_code || ""} ${signup.json?.msg || ""}`.trim(),
+    );
+  }
+  let accessToken = signup.json.access_token;
+  if (!accessToken) {
+    const login = await http("/auth/v1/token?grant_type=password", {
+      method: "POST",
+      token: ANON_KEY,
+      body: { email, password },
+    });
+    if (login.status >= 400 || !login.json?.access_token) {
+      fail(`token ${label}`, `status ${login.status}`);
+    }
+    accessToken = login.json.access_token;
+  }
+  const claims = JSON.parse(Buffer.from(accessToken.split(".")[1], "base64url").toString("utf8"));
+  if (claims.role !== "authenticated" || claims.sub !== signup.json.user.id) {
+    fail(`JWT claims ${label}`, `role=${claims.role} sub=${claims.sub}`);
+  }
+  return { email, userId: signup.json.user.id, token: accessToken };
+}
+
+const payloadA = (overrides = {}) => ({
+  p_restaurant_id: IDS.restaurantA,
+  p_branch_id: IDS.branchA,
+  p_delivery_zone_id: IDS.zoneA,
+  p_customer_name: "HTTP Customer",
+  p_customer_phone: "0500000000",
+  p_delivery_address: "HTTP Test Address",
+  p_customer_note: "Local HTTP integration",
+  p_items: [{ menu_item_id: IDS.itemA, quantity: 2, selected_option_ids: [IDS.optionA] }],
+  p_request_key: "a8000000-0000-4000-8000-000000000001",
+  ...overrides,
+});
+
+const payloadB = {
+  p_restaurant_id: IDS.restaurantB,
+  p_branch_id: IDS.branchB,
+  p_delivery_zone_id: IDS.zoneB,
+  p_customer_name: "HTTP Customer B",
+  p_customer_phone: "0500000001",
+  p_delivery_address: "HTTP Tenant B Address",
+  p_customer_note: "",
+  p_items: [{ menu_item_id: IDS.itemB, quantity: 1 }],
+  p_request_key: "b8000000-0000-4000-8000-000000000001",
+};
+
+const users = {};
+for (const label of ["customer", "customer2", "ownerA", "managerA", "editorA", "ownerB", "admin"]) {
+  users[label] = await signupAndLogin(label);
+}
+pass("7 synthetic users signed up through real GoTrue and received real JWTs");
+
+seed({
+  customer_id: users.customer.userId,
+  customer2_id: users.customer2.userId,
+  owner_a_id: users.ownerA.userId,
+  manager_a_id: users.managerA.userId,
+  editor_a_id: users.editorA.userId,
+  owner_b_id: users.ownerB.userId,
+  admin_id: users.admin.userId,
+});
+
+// --- Public catalog RLS -----------------------------------------------------------
+{
+  const r = await http("/rest/v1/restaurants?select=id,slug,is_published&order=slug.asc");
+  const slugs = Array.isArray(r.json) ? r.json.map((x) => x.slug) : [];
+  assert(
+    r.status === 200 && slugs.includes("http-tenant-a") && slugs.includes("http-tenant-b"),
+    "anonymous catalog returns published tenants",
+  );
+  assert(!slugs.includes("http-tenant-c-draft"), "anonymous catalog hides unpublished tenant");
+  const memberships = await http("/rest/v1/restaurant_memberships?select=user_id");
+  assert(
+    memberships.status >= 400 || (Array.isArray(memberships.json) && memberships.json.length === 0),
+    "anonymous cannot read memberships",
+    `HTTP ${memberships.status}`,
+  );
+}
+
+// --- Unauthorized / anonymous roles -----------------------------------------------
+{
+  const anonOrder = await rpc(
+    "submit_order",
+    ANON_KEY,
+    payloadA({ p_request_key: "a8000000-0000-4000-8000-000000000099" }),
+  );
+  assert(anonOrder.status >= 400, "anonymous submit_order is rejected", `HTTP ${anonOrder.status}`);
+  const anonTransition = await rpc("transition_order_status", ANON_KEY, {
+    p_order_id: IDS.restaurantA,
+    p_next_status: "accepted",
+  });
+  assert(
+    anonTransition.status >= 400,
+    "anonymous transition_order_status is rejected",
+    `HTTP ${anonTransition.status}`,
+  );
+  const anonOrders = await http("/rest/v1/orders?select=id");
+  assert(
+    anonOrders.status >= 400 || (Array.isArray(anonOrders.json) && anonOrders.json.length === 0),
+    "anonymous cannot read orders",
+    `HTTP ${anonOrders.status}`,
+  );
+  assert(
+    psql("SELECT count(*) FROM public.orders") === "0",
+    "no order rows exist after anonymous attempts",
+  );
+}
+
+// --- Happy path with modifier and server-side totals ------------------------------
+let orderA1;
+{
+  const r = await rpc("submit_order", users.customer.token, payloadA());
+  assert(
+    r.status === 200 && typeof r.json === "string" && /^[0-9a-f-]{36}$/i.test(r.json),
+    "customer submit_order happy path returns real order UUID",
+    `HTTP ${r.status}`,
+  );
+  orderA1 = r.json;
+  const row = psql(
+    `SELECT subtotal::text || '|' || delivery_fee::text || '|' || total::text || '|' || status FROM public.orders WHERE id='${orderA1}'`,
+  );
+  assert(
+    row === "55.0000|5.0000|60.0000|pending",
+    "database stored server-calculated subtotal, delivery fee and total",
+    row,
+  );
+  const item = psql(
+    `SELECT unit_price::text || '|' || quantity || '|' || line_total::text || '|' || (selected_options->0->>'name_en') || '|' || item_name_en FROM public.order_items WHERE order_id='${orderA1}'`,
+  );
+  assert(
+    item === "27.5000|2|55.0000|Option A1|Meal A",
+    "order item snapshot stores price, option label and line total",
+    item,
+  );
+  const own = await http(`/rest/v1/orders?select=id,total,status&id=eq.${orderA1}`, {
+    token: users.customer.token,
+  });
+  assert(
+    own.status === 200 && own.json.length === 1 && own.json[0].status === "pending",
+    "customer reads own order through PostgREST RLS",
+    `HTTP ${own.status}`,
+  );
+  const ownItems = await http(
+    `/rest/v1/order_items?select=id,quantity,line_total&order_id=eq.${orderA1}`,
+    { token: users.customer.token },
+  );
+  assert(
+    ownItems.status === 200 && ownItems.json.length === 1,
+    "customer reads own order items through PostgREST RLS",
+    `HTTP ${ownItems.status}`,
+  );
+}
+
+// --- Price tampering --------------------------------------------------------------
+{
+  const unknownArg = await rpc("submit_order", users.customer.token, {
+    ...payloadA({ p_request_key: "a8000000-0000-4000-8000-000000000002" }),
+    p_total: "0.01",
+  });
+  assert(
+    unknownArg.status >= 400 && unknownArg.status < 500,
+    "client-supplied total argument is rejected by PostgREST RPC signature",
+    `HTTP ${unknownArg.status}`,
+  );
+  const tampered = await rpc(
+    "submit_order",
+    users.customer.token,
+    payloadA({
+      p_request_key: "a8000000-0000-4000-8000-000000000003",
+      p_items: [
+        {
+          menu_item_id: IDS.itemA,
+          quantity: 2,
+          selected_option_ids: [IDS.optionA],
+          price: "0.01",
+          unit_price: "0.01",
+          line_total: "0.01",
+        },
+      ],
+    }),
+  );
+  assert(
+    tampered.status === 200 && typeof tampered.json === "string",
+    "tampered item price fields are ignored and RPC still returns server order UUID",
+    `HTTP ${tampered.status}`,
+  );
+  const total = psql(`SELECT total::text FROM public.orders WHERE id='${tampered.json}'`);
+  assert(total === "60.0000", "tampered client prices do not change stored server total", total);
+  const count = psql(
+    "SELECT count(*) FROM public.orders WHERE request_key IN ('a8000000-0000-4000-8000-000000000002','a8000000-0000-4000-8000-000000000003')",
+  );
+  assert(count === "1", "rejected total-parameter request wrote no order row", `rows=${count}`);
+}
+
+// --- Cross-restaurant item, branch and zone rejection ------------------------------
+{
+  const crossItem = await rpc(
+    "submit_order",
+    users.customer.token,
+    payloadA({
+      p_request_key: "a8000000-0000-4000-8000-000000000004",
+      p_items: [{ menu_item_id: IDS.itemB, quantity: 1 }],
+    }),
+  );
+  assert(
+    crossItem.status >= 400 &&
+      crossItem.status < 500 &&
+      /Menu item unavailable/i.test(crossItem.text),
+    "cross-restaurant menu item is rejected",
+    `HTTP ${crossItem.status}`,
+  );
+  const crossBranch = await rpc(
+    "submit_order",
+    users.customer.token,
+    payloadA({ p_request_key: "a8000000-0000-4000-8000-000000000005", p_branch_id: IDS.branchB }),
+  );
+  assert(
+    crossBranch.status >= 400 && /Branch unavailable/i.test(crossBranch.text),
+    "cross-restaurant branch is rejected",
+    `HTTP ${crossBranch.status}`,
+  );
+  const crossZone = await rpc(
+    "submit_order",
+    users.customer.token,
+    payloadA({
+      p_request_key: "a8000000-0000-4000-8000-000000000006",
+      p_delivery_zone_id: IDS.zoneB,
+    }),
+  );
+  assert(
+    crossZone.status >= 400 && /Delivery zone unavailable/i.test(crossZone.text),
+    "cross-restaurant delivery zone is rejected",
+    `HTTP ${crossZone.status}`,
+  );
+  const count = psql(
+    "SELECT count(*) FROM public.orders WHERE request_key IN ('a8000000-0000-4000-8000-000000000004','a8000000-0000-4000-8000-000000000005','a8000000-0000-4000-8000-000000000006')",
+  );
+  assert(count === "0", "failed cross-tenant RPC calls wrote no orders", `rows=${count}`);
+}
+
+// --- Second tenant order for isolation checks --------------------------------------
+let orderB1;
+{
+  const r = await rpc("submit_order", users.customer2.token, payloadB);
+  assert(
+    r.status === 200 && typeof r.json === "string",
+    "second tenant customer creates own order",
+    `HTTP ${r.status}`,
+  );
+  orderB1 = r.json;
+  const total = psql(`SELECT total::text FROM public.orders WHERE id='${orderB1}'`);
+  assert(total === "36.0000", "second tenant order total is server-calculated", total);
+}
+
+// --- Idempotency (same key) --------------------------------------------------------
+{
+  const again = await rpc("submit_order", users.customer.token, payloadA());
+  assert(
+    again.status === 200 && again.json === orderA1,
+    "same key and payload returns the same order UUID",
+    `HTTP ${again.status}`,
+  );
+  const conflict = await rpc(
+    "submit_order",
+    users.customer.token,
+    payloadA({
+      p_customer_name: "Different Payload",
+      p_request_key: "a8000000-0000-4000-8000-000000000001",
+    }),
+  );
+  assert(
+    conflict.status >= 400 && /different payload/i.test(conflict.text),
+    "same key with different payload is rejected",
+    `HTTP ${conflict.status}`,
+  );
+  const count = psql(
+    "SELECT count(*) FROM public.orders WHERE request_key='a8000000-0000-4000-8000-000000000001'",
+  );
+  assert(count === "1", "idempotent retries stored exactly one order", `rows=${count}`);
+}
+
+// --- Concurrent retry through PostgREST --------------------------------------------
+{
+  const payload = payloadA({
+    p_request_key: "a8000000-0000-4000-8000-000000000007",
+    p_customer_note: "Concurrent HTTP retry",
+  });
+  const results = await Promise.all(
+    [0, 1, 2, 3].map(() => rpc("submit_order", users.customer.token, payload)),
+  );
+  const ids = new Set(results.map((r) => r.json));
+  assert(
+    results.every((r) => r.status === 200) &&
+      ids.size === 1 &&
+      /^[0-9a-f-]{36}$/i.test([...ids][0]),
+    "4 concurrent HTTP retries all return one order UUID",
+    `HTTP ${results.map((r) => r.status).join(",")}`,
+  );
+  const count = psql(
+    "SELECT count(*) FROM public.orders WHERE request_key='a8000000-0000-4000-8000-000000000007'",
+  );
+  const items = psql(`SELECT count(*) FROM public.order_items WHERE order_id='${[...ids][0]}'`);
+  assert(
+    count === "1" && items === "1",
+    "concurrent retries created exactly one order and one item line",
+    `orders=${count} items=${items}`,
+  );
+}
+
+// --- RLS tenant isolation ----------------------------------------------------------
+{
+  const idsOf = (r) => (Array.isArray(r.json) ? r.json.map((x) => x.id) : []);
+  const cust1 = await http("/rest/v1/orders?select=id", { token: users.customer.token });
+  const cust1Ids = idsOf(cust1);
+  assert(
+    cust1.status === 200 && cust1Ids.includes(orderA1) && !cust1Ids.includes(orderB1),
+    "customer sees only own orders, not other customer orders",
+  );
+  const cust2 = await http("/rest/v1/orders?select=id", { token: users.customer2.token });
+  const cust2Ids = idsOf(cust2);
+  assert(
+    cust2.status === 200 && cust2Ids.length === 1 && cust2Ids[0] === orderB1,
+    "second customer sees only own tenant B order",
+  );
+  const ownerA = await http("/rest/v1/orders?select=id", { token: users.ownerA.token });
+  const ownerAIds = idsOf(ownerA);
+  assert(
+    ownerA.status === 200 && ownerAIds.includes(orderA1) && !ownerAIds.includes(orderB1),
+    "tenant A owner reads tenant A orders only",
+  );
+  const ownerB = await http("/rest/v1/orders?select=id", { token: users.ownerB.token });
+  const ownerBIds = idsOf(ownerB);
+  assert(
+    ownerB.status === 200 && ownerBIds.length === 1 && ownerBIds[0] === orderB1,
+    "tenant B owner reads tenant B orders only",
+  );
+  const editorA = await http("/rest/v1/orders?select=id", { token: users.editorA.token });
+  assert(
+    editorA.status === 200 && idsOf(editorA).includes(orderA1) && !idsOf(editorA).includes(orderB1),
+    "tenant A editor reads tenant A orders only",
+  );
+  const admin = await http("/rest/v1/orders?select=id", { token: users.admin.token });
+  assert(
+    admin.status === 200 && idsOf(admin).length === 0,
+    "platform admin without membership reads no order rows through RLS",
+    `rows=${idsOf(admin).length}`,
+  );
+
+  const itemsB = await http("/rest/v1/order_items?select=order_id", { token: users.ownerB.token });
+  const itemsBIds = (itemsB.json || []).map((x) => x.order_id);
+  assert(
+    itemsB.status === 200 && itemsBIds.includes(orderB1) && !itemsBIds.includes(orderA1),
+    "tenant B staff cannot read tenant A order items",
+  );
+  const itemsA = await http("/rest/v1/order_items?select=order_id", {
+    token: users.customer.token,
+  });
+  const itemsAIds = (itemsA.json || []).map((x) => x.order_id);
+  assert(
+    itemsA.status === 200 && itemsAIds.includes(orderA1) && !itemsAIds.includes(orderB1),
+    "customer sees own order items only",
+  );
+}
+
+// --- Direct table writes blocked ---------------------------------------------------
+{
+  const forbiddenCodes = new Set([401, 403]);
+  const attempts = [
+    [
+      "customer insert orders",
+      await http("/rest/v1/orders", {
+        method: "POST",
+        token: users.customer.token,
+        body: {
+          customer_id: users.customer.userId,
+          restaurant_id: IDS.restaurantA,
+          branch_id: IDS.branchA,
+          request_key: "a8000000-0000-4000-8000-000000000008",
+          request_fingerprint: "0".repeat(32),
+          currency_code: "ILS",
+          customer_name: "X",
+          customer_phone: "12345",
+          delivery_address: "Addr",
+          subtotal: 0,
+          delivery_fee: 0,
+          total: 0,
+        },
+      }),
+    ],
+    [
+      "owner update orders status",
+      await http(`/rest/v1/orders?id=eq.${orderA1}`, {
+        method: "PATCH",
+        token: users.ownerA.token,
+        body: { status: "completed" },
+      }),
+    ],
+    [
+      "customer delete orders",
+      await http(`/rest/v1/orders?id=eq.${orderA1}`, {
+        method: "DELETE",
+        token: users.customer.token,
+      }),
+    ],
+    [
+      "customer insert order_items",
+      await http("/rest/v1/order_items", {
+        method: "POST",
+        token: users.customer.token,
+        body: {
+          order_id: orderA1,
+          restaurant_id: IDS.restaurantA,
+          item_name_ar: "x",
+          item_name_en: "x",
+          unit_price: 0,
+          quantity: 1,
+          line_total: 0,
+        },
+      }),
+    ],
+    [
+      "owner update order_items",
+      await http(`/rest/v1/order_items?order_id=eq.${orderA1}`, {
+        method: "PATCH",
+        token: users.ownerA.token,
+        body: { quantity: 9 },
+      }),
+    ],
+    [
+      "customer delete order_items",
+      await http(`/rest/v1/order_items?order_id=eq.${orderA1}`, {
+        method: "DELETE",
+        token: users.customer.token,
+      }),
+    ],
+  ];
+  for (const [name, r] of attempts) {
+    assert(forbiddenCodes.has(r.status), `direct table write blocked: ${name}`, `HTTP ${r.status}`);
+  }
+  const status = psql(
+    `SELECT status || '|' || (SELECT count(*) FROM public.order_items WHERE order_id='${orderA1}' AND quantity=2) FROM public.orders WHERE id='${orderA1}'`,
+  );
+  assert(status === "pending|1", "order and items unchanged after blocked direct writes", status);
+}
+
+// --- Status transition rules and role checks --------------------------------------
+{
+  const moved = await rpc("transition_order_status", users.customer.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(moved.status >= 400, "customer cannot transition order status", `HTTP ${moved.status}`);
+  const editor = await rpc("transition_order_status", users.editorA.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(
+    editor.status >= 400,
+    "restaurant editor cannot transition order status",
+    `HTTP ${editor.status}`,
+  );
+  const admin = await rpc("transition_order_status", users.admin.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(
+    admin.status >= 400,
+    "platform admin is not tenant staff and cannot transition order status",
+    `HTTP ${admin.status}`,
+  );
+  const otherTenant = await rpc("transition_order_status", users.ownerB.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(
+    otherTenant.status >= 400,
+    "second tenant owner cannot transition tenant A order",
+    `HTTP ${otherTenant.status}`,
+  );
+
+  const skip = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "ready",
+  });
+  assert(
+    skip.status >= 400 && /Invalid order status transition/i.test(skip.text),
+    "pending -> ready transition is rejected",
+    `HTTP ${skip.status}`,
+  );
+  assert(
+    psql(`SELECT status FROM public.orders WHERE id='${orderA1}'`) === "pending",
+    "status stays pending after rejected skip",
+  );
+
+  const accepted = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(
+    accepted.status === 204,
+    "owner pending -> accepted is allowed",
+    `HTTP ${accepted.status}`,
+  );
+  const preparing = await rpc("transition_order_status", users.managerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "preparing",
+  });
+  assert(
+    preparing.status === 204,
+    "manager accepted -> preparing is allowed",
+    `HTTP ${preparing.status}`,
+  );
+  const ready = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "ready",
+  });
+  assert(ready.status === 204, "owner preparing -> ready is allowed", `HTTP ${ready.status}`);
+  const cancelReady = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "cancelled",
+  });
+  assert(
+    cancelReady.status >= 400,
+    "ready -> cancelled transition is rejected",
+    `HTTP ${cancelReady.status}`,
+  );
+  const completed = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "completed",
+  });
+  assert(
+    completed.status === 204,
+    "owner ready -> completed is allowed",
+    `HTTP ${completed.status}`,
+  );
+  const afterDone = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "accepted",
+  });
+  assert(
+    afterDone.status >= 400,
+    "completed -> accepted transition is rejected",
+    `HTTP ${afterDone.status}`,
+  );
+
+  const cancel = await rpc("transition_order_status", users.managerA.token, {
+    p_order_id: orderB1,
+    p_next_status: "accepted",
+  });
+  assert(
+    cancel.status >= 400,
+    "tenant A manager cannot transition tenant B order",
+    `HTTP ${cancel.status}`,
+  );
+  const cancelOwn = await rpc("transition_order_status", users.ownerB.token, {
+    p_order_id: orderB1,
+    p_next_status: "cancelled",
+  });
+  assert(
+    cancelOwn.status === 204,
+    "tenant B owner pending -> cancelled is allowed",
+    `HTTP ${cancelOwn.status}`,
+  );
+  const reopen = await rpc("transition_order_status", users.ownerB.token, {
+    p_order_id: orderB1,
+    p_next_status: "accepted",
+  });
+  assert(
+    reopen.status >= 400,
+    "cancelled -> accepted transition is rejected",
+    `HTTP ${reopen.status}`,
+  );
+  assert(
+    psql(`SELECT status FROM public.orders WHERE id='${orderA1}'`) === "completed" &&
+      psql(`SELECT status FROM public.orders WHERE id='${orderB1}'`) === "cancelled",
+    "final stored statuses match transition history",
+  );
+}
+
+// --- Currency lock through real PostgREST restaurant update -----------------------
+{
+  const patch = await http(`/rest/v1/restaurants?id=eq.${IDS.restaurantA}`, {
+    method: "PATCH",
+    token: users.ownerA.token,
+    body: { currency_code: "USD" },
+  });
+  assert(
+    patch.status >= 400,
+    "restaurant owner cannot change currency while priced catalog and orders exist",
+    `HTTP ${patch.status}`,
+  );
+  const currency = psql(
+    `SELECT currency_code FROM public.restaurants WHERE id='${IDS.restaurantA}'`,
+  );
+  assert(currency === "ILS", "restaurant currency remains unchanged", currency);
+  const ownerB = await http(`/rest/v1/restaurants?id=eq.${IDS.restaurantA}`, {
+    method: "PATCH",
+    token: users.ownerB.token,
+    body: { name_en: "Hijacked" },
+  });
+  assert(
+    ownerB.status === 204 || ownerB.status === 200 || ownerB.status >= 400,
+    "cross-tenant owner update returns without changing tenant A",
+    `HTTP ${ownerB.status}`,
+  );
+  assert(
+    psql(`SELECT name_en FROM public.restaurants WHERE id='${IDS.restaurantA}'`) === "Tenant A",
+    "tenant B owner cannot change tenant A restaurant",
+  );
+}
+
+if (process.exitCode) {
+  console.error("Integration test failed.");
+} else {
+  console.log(`ALL LOCAL SUPABASE HTTP INTEGRATION CHECKS PASSED (${passed} assertions)`);
+}
