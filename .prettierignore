@@ -1,3 +1,4 @@
+.github/workflows/secure-checkout-staging.yml
 node_modules
 dist
 .output
