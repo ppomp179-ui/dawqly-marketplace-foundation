@@ -52,6 +52,8 @@
 - [x] GitHub Actions on `4420d93`: CI, SQL staging and Supabase local HTTP integration all passed
 - [x] Reviewed PR #2 and PR #11 read-only; recorded conflicts, cleanup, merge order and owner decisions in `docs/audit-followup-2026-12-18.md`
 - [x] Ran a headless Chromium review of the ordering flow (desktop and mobile, Arabic RTL and English LTR) and fixed Arabic cart modifier localization
+- [x] Added review-only function ACL and search_path hardening migration `db/migrations/202612180004_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
+- [x] Reviewed the two Production Security Advisor warnings (`create_restaurant`, `set_restaurant_member`): grants are functionally required, search_path fixed and PUBLIC/anon revoked; residual abuse risk documented
 - [ ] Production schema comparison (F16) — blocked: no read-only production access or schema dump is available
 - [ ] Security headers/CSP (F20) and multi-currency cart display rule (F21) remain open
 - [ ] Owner decisions: public env variable name, PR #2/#11 cleanup permission, F16 schema dump, F20 headers policy, F21 currency rule and merge approval

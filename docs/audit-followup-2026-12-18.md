@@ -233,3 +233,86 @@ Do not merge PR #2 or PR #11 as-is. Do not merge anything to `main` until the ow
 5. **F20 security headers/CSP:** choose the hosting target and headers policy.
 6. **F21 multi-currency cart:** choose the mixed-currency cart rule.
 7. **Merge approval:** approve PR #13 into `feature/freebuff-full-audit` and the later PR #12 merge into `main`.
+
+## 10. Follow-up cleanup applied to PR #2 and PR #11
+
+### PR #2 (`chore/scale-readiness-and-free-first`)
+
+- Fixed strict TypeScript and Prettier in `src/lib/supabase-public.ts`.
+- Hardened the public catalog client: URL protocol validation, trailing-slash normalization, and rejection of a `service_role` JWT placed in the browser key variable.
+- Added `src/lib/supabase-public.test.ts` with 15 tests: missing configuration, incomplete configuration, service-role key rejection, legacy anon-role JWT acceptance, invalid URLs, endpoint and headers, trailing slashes, abort signal forwarding, page-size clamping (1..50), negative/fractional pages, HTTP 401/429/503 errors, non-array payloads, invalid JSON and malformed rows.
+- PR description corrected to describe the code and tests, not documentation only.
+
+### PR #11 (`docs/frontend-checkout-integration-gate`)
+
+- Kept `src/lib/checkout-rpc.ts` and its tests; the adapter remains disabled by default and is not wired into the UI.
+- Public env variable unified on `VITE_SUPABASE_PUBLISHABLE_KEY`; legacy `VITE_SUPABASE_ANON_KEY` is accepted only as a fallback.
+- Removed duplicate files now owned by PR #13: `.github/workflows/supabase-local-checkout.yml`, `supabase/config.toml`, `db/tests/supabase-local-checkout-seed.sql`.
+- Removed duplicate frontend workflows: `.github/workflows/frontend-checkout-contract.yml` and `.github/workflows/full-repository-quality-audit.yml`; `.github/workflows/ci.yml` already runs install, audit, typecheck, lint, format, tests and build.
+- Updated the two docs to match the cleanup and the passing local Supabase HTTP workflow on PR #13.
+- PR description corrected.
+
+## 11. Deep security review (Phase 4)
+
+### What was reviewed from the migration source
+
+- Foundation migration: 16 public tables, RLS enabled on all 16, 60 policies, 14 ISO currencies with minor-unit checks.
+- `SECURITY DEFINER` functions: `create_restaurant`, `set_restaurant_member`, `submit_order`, `transition_order_status`, plus private helpers `has_restaurant_role` and `is_platform_admin`. Every one sets `search_path = ''` and uses schema-qualified names.
+- Grants: `PUBLIC` and `anon` are revoked on every RPC; `authenticated` has EXECUTE only on the intended RPCs; `service_role` is server-only.
+- Direct table writes: `orders` and `order_items` have SELECT-only grants for `authenticated`; `restaurant_memberships`, `user_roles`, `audit_events` and similar privileged tables have no client write grants or policies.
+- RLS and tenant isolation: existing negative tests cover cross-tenant reads/writes, membership escalation, direct writes, order status transitions, idempotency, concurrency, price tampering and currency locking. The local Supabase HTTP suite proves the same through real GoTrue JWTs and PostgREST.
+
+### Production Security Advisor warnings
+
+The two warnings are for `create_restaurant` and `set_restaurant_member`.
+
+- Functional verdict: the grants are correct. Both functions must run as `SECURITY DEFINER` because `authenticated` has no direct INSERT privilege on `public.restaurants` or `public.restaurant_memberships`, and both are meant to be called by signed-in users.
+- Security verdict: `search_path` is fixed and `PUBLIC`/`anon` execution is revoked. `create_restaurant` derives the owner from `auth.uid()` and creates an unpublished restaurant. `set_restaurant_member` locks the tenant row, requires the caller to be an owner of that tenant, and cannot assign or change an owner membership.
+- Residual risk: any authenticated user can create a restaurant (spam/abuse) and warnings about authenticated execution of a definer function are expected. Add rate limiting and moderation before public onboarding.
+- Safe experimental fix: `db/migrations/202612180004_harden_function_acl.sql` re-asserts `search_path = ''` and the exact least-privilege ACLs for the six definer RPC/helpers. It changes no behavior or data and is not applied to production. `db/tests/secure-checkout-ci-function-acl.sql` checks search_path, function ACLs and direct-write denial. `db/rollback/202612180004_harden_function_acl.sql` is an intentional no-op because the migration only re-asserts existing protections.
+
+## 12. Production schema review (Phase 5) — blocked, no connection made
+
+- No Supabase credential, CLI login, MCP tool or schema dump exists in this environment. Production was not contacted.
+- Known production migration history: `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`. These names do not match `db/migrations/202612160001_phase2_foundation.sql` or a currency-index migration, so history reconciliation is required before any apply.
+- Production is missing the review-only order migrations `202612170002`, `202612170003` and `202612180004` (not applied by design).
+- Risks if applied blindly: migration history mismatch, function ACL/search_path drift, missing indexes or constraints from the foundation, and untested checkout migration against real data.
+- Safe apply plan: obtain a read-only schema-only dump or read-only role; diff tables, columns, constraints, indexes, RLS policies, functions, grants and migration history; approve a baseline migration; apply on a disposable PostgreSQL 17 database and a Supabase staging branch; run all SQL and HTTP suites; then apply to production only with an explicit owner approval and adb backup/restore plan.
+- Rollback plan: keep the three reverse migrations in `db/rollback/`; verify them on a disposable database before production. A production rollback must use the Supabase backup or a reviewed reverse migration after confirming data compatibility.
+
+## 13. Master Blueprint alignment (Phase 7)
+
+The `DAWQLY Project Master Blueprint AR.pdf` file is not present in this workspace or in the attachments available to this session. The table below uses `docs/MASTER_BLUEPRINT_EXECUTION_REGISTER.md` from branch `docs/master-blueprint-current-state-2026-12-17` and code/CI evidence. Upload the PDF for an exact line-by-line check.
+
+| Feature                   | Status                           | Evidence and gap                                                                                                                                                                      |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer browsing         | Prototype only                   | Bilingual home, restaurant list/detail and menu use local sample data. Public REST client exists in PR #2 but is not wired.                                                           |
+| Restaurants and branches  | Partially implemented            | Schema, RLS and tenant FKs exist in review migrations; frontend is demo data. Production schema is not compared (F16).                                                                |
+| Menu and customization    | Partially implemented            | Catalog schema, modifier groups/options and local cart customizer exist; live catalog and server-backed menu UI are not wired.                                                        |
+| Customer accounts         | Not started (UI)                 | Profiles and auth FKs exist; no sign-in/sign-up UI and sign-in button is disabled.                                                                                                    |
+| Restaurant staff accounts | Partially implemented (backend)  | Membership roles, helpers, provisioning and member management RPCs with tests; no restaurant dashboard UI.                                                                            |
+| Platform administration   | Partially implemented (backend)  | `app_role admin`, `user_roles`, `is_platform_admin`; no admin dashboard or audited operator flow.                                                                                     |
+| Orders                    | Partially implemented (backend)  | Review-only order schema, `submit_order`, status transitions, idempotency and concurrency tests pass; checkout adapter is feature-gated and not wired; production not migrated.       |
+| Currencies                | Partially implemented            | 14 ISO currencies, minor-unit triggers and currency lock; frontend demo is ILS-only; mixed-currency cart rule F21 is open.                                                            |
+| Delivery                  | Partially implemented (backend)  | Branch, delivery zone, fee and minimum-order schema exists; no drivers, tracking or delivery UI.                                                                                      |
+| Order status tracking     | Partially implemented (backend)  | Role-gated transition RPC and lifecycle tests exist; no customer or restaurant tracking UI.                                                                                           |
+| Notifications             | Not started                      | No notification schema, queue or provider integration.                                                                                                                                |
+| AI Call Center            | Not started                      | Architecture boundary only; no code, provider or credentials.                                                                                                                         |
+| WhatsApp                  | Not started                      | Architecture boundary only; no code, provider or credentials.                                                                                                                         |
+| Security                  | Partially implemented            | RLS, fixed search_path, narrow grants and negative tests pass locally and in disposable PostgreSQL/Supabase local HTTP CI. Hosted staging and production schema diff are outstanding. |
+| Performance               | Partially implemented            | Bounded pagination client and useful indexes exist; no load test or p95 measurement.                                                                                                  |
+| Scalability               | Not started                      | Free-first plan docs only; no load, quota or failover testing.                                                                                                                        |
+| PWA                       | Not started                      | No manifest, service worker or offline cache in `public/`.                                                                                                                            |
+| Android / iOS             | Not started                      | Capacitor is only a documented future step.                                                                                                                                           |
+| Admin dashboard           | Not started                      | No admin UI or operator workflow.                                                                                                                                                     |
+| Payments                  | Not started (disabled by policy) | No payment provider, checkout page or live checkout.                                                                                                                                  |
+| Live checkout             | Disabled                         | Adapter is gated and not imported by any route; cart remains browser-local demo.                                                                                                      |
+
+## 14. Merge order after this cleanup
+
+1. PR #13 → `feature/freebuff-full-audit` after the new migration/ACL workflow run is green.
+2. PR #12 → `main` after owner review and explicit approval.
+3. PR #2 → `main` after PR #12.
+4. PR #11 → `main` last, after PR #13 so the shared config/seed/workflow files exist once.
+
+No PR was merged and production was not touched.
