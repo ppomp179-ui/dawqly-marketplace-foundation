@@ -29,6 +29,18 @@ const payload: CheckoutPayload = {
 
 const validItem: CheckoutItemInput = payload.p_items[0]!;
 
+function encodeBase64Url(value: unknown): string {
+  return globalThis
+    .btoa(JSON.stringify(value))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function makeJwt(payload: Record<string, unknown>): string {
+  return `${encodeBase64Url({ alg: "HS256", typ: "JWT" })}.${encodeBase64Url(payload)}.signature`;
+}
+
 const config = {
   supabaseUrl: "http://127.0.0.1:55431/",
   anonKey: "local-anon-key",
@@ -59,6 +71,30 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
         VITE_SUPABASE_ANON_KEY: "legacy-anon-key",
       }),
     ).toBe(true);
+    expect(
+      isLiveCheckoutEnabled({
+        VITE_DAWQLY_LIVE_CHECKOUT: "true",
+        VITE_SUPABASE_URL: "https://example.supabase.co",
+        VITE_SUPABASE_PUBLISHABLE_KEY: "sb_secret_test_key",
+      }),
+    ).toBe(false);
+    expect(
+      isLiveCheckoutEnabled({
+        VITE_DAWQLY_LIVE_CHECKOUT: "true",
+        VITE_SUPABASE_URL: "https://example.supabase.co",
+        VITE_SUPABASE_PUBLISHABLE_KEY: makeJwt({ role: "service_role" }),
+      }),
+    ).toBe(false);
+  });
+
+  it("refuses to send a privileged key from the browser", async () => {
+    const fetcher = vi.fn();
+    for (const key of ["sb_secret_test_key", makeJwt({ role: "service_role" })]) {
+      await expect(
+        submitCheckout({ ...config, anonKey: key }, payload, fetcher),
+      ).rejects.toMatchObject({ code: "disabled" });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("refuses to submit when live checkout is disabled", async () => {

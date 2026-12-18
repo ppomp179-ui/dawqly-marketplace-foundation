@@ -48,6 +48,29 @@ export class CheckoutError extends Error {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function decodeBase64Url(value: string): string {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
+  return globalThis.atob(padded);
+}
+
+function isPrivilegedKey(key: string): boolean {
+  const trimmed = key.trim();
+  // Never allow a privileged key in a browser bundle, including non-JWT secret keys.
+  if (trimmed.startsWith("sb_secret_")) return true;
+  const parts = trimmed.split(".");
+  if (parts.length !== 3) return false;
+  const payload = parts[1];
+  if (!payload) return false;
+  try {
+    const parsed: unknown = JSON.parse(decodeBase64Url(payload));
+    if (parsed === null || typeof parsed !== "object") return false;
+    return (parsed as Record<string, unknown>)["role"] === "service_role";
+  } catch {
+    return false;
+  }
+}
+
 export function isLiveCheckoutEnabled(env: {
   VITE_DAWQLY_LIVE_CHECKOUT?: string;
   VITE_SUPABASE_URL?: string;
@@ -59,7 +82,8 @@ export function isLiveCheckoutEnabled(env: {
   return (
     env.VITE_DAWQLY_LIVE_CHECKOUT === "true" &&
     Boolean(env.VITE_SUPABASE_URL?.trim()) &&
-    Boolean(publicKey)
+    Boolean(publicKey) &&
+    !isPrivilegedKey(publicKey ?? "")
   );
 }
 
@@ -125,6 +149,12 @@ export async function submitCheckout(
   }
   if (!config.supabaseUrl.trim() || !config.anonKey.trim()) {
     throw new CheckoutError("Supabase URL and publishable key are required", "disabled");
+  }
+  if (isPrivilegedKey(config.anonKey)) {
+    throw new CheckoutError(
+      "Privileged Supabase keys cannot be used in the browser; use a publishable key.",
+      "disabled",
+    );
   }
   if (!config.accessToken.trim()) {
     throw new CheckoutError("Sign in before submitting an order", "auth");
