@@ -55,6 +55,7 @@ INSERT INTO public.modifier_groups(id,restaurant_id,name_ar,name_en,min_selectio
 INSERT INTO public.modifier_options(id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta,is_available,is_published) VALUES
  ('a2000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','خيار أ١','Option A1',2.50,true,true),
  ('a2000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','خيار أ٢','Option A2',0.50,true,true),
+ ('a2000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000001','خيار غير متوفر','Unavailable Option',0.50,false,true),
  ('a2000000-0000-4000-8000-000000000003','20000000-0000-4000-8000-000000000002','a1000000-0000-4000-8000-000000000002','خيار ب','Option B',1,true,true),
  ('a2000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000001','a1000000-0000-4000-8000-000000000003','خيار من مجموعة أخرى','Option From Unlinked Group',1,true,true);
 
@@ -179,13 +180,67 @@ BEGIN
     RAISE EXCEPTION 'Cross-tenant modifier option must be rejected';
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
   END;
-  -- Below the delivery-zone minimum order (plain meal price 30? use low-price item not seeded; use zone minimum by inserting low priced? simpler: no low item; skip below-min via subtest below).
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note','[{"menu_item_id":"50000000-0000-4000-8000-000000000001","quantity":1,"selected_option_ids":["a2000000-0000-4000-8000-000000000005"]}]'::jsonb,'80000000-0000-4000-8000-000000000127');
+    RAISE EXCEPTION 'Unavailable modifier option must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  -- Malformed cart shapes are rejected without partial writes.
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note','[{"menu_item_id":"50000000-0000-4000-8000-000000000002","quantity":"2"}]'::jsonb,'80000000-0000-4000-8000-000000000122');
+    RAISE EXCEPTION 'String quantity must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note','[{"menu_item_id":"not-a-uuid","quantity":1}]'::jsonb,'80000000-0000-4000-8000-000000000123');
+    RAISE EXCEPTION 'Malformed menu item UUID must be rejected';
+  EXCEPTION WHEN SQLSTATE '22P02' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note','[{"menu_item_id":"50000000-0000-4000-8000-000000000001","quantity":1,"selected_option_ids":{"a":"b"}}]'::jsonb,'80000000-0000-4000-8000-000000000124');
+    RAISE EXCEPTION 'Object option selection must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note','[{"menu_item_id":"50000000-0000-4000-8000-000000000001","quantity":1,"selected_option_ids":[42]}]'::jsonb,'80000000-0000-4000-8000-000000000125');
+    RAISE EXCEPTION 'Non-string option ID must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.submit_order(v_rest::uuid,v_branch::uuid,v_zone::uuid,'Name','0500000001','Address','note',jsonb_build_array(jsonb_build_object(
+      'menu_item_id','50000000-0000-4000-8000-000000000001',
+      'quantity',1,
+      'selected_option_ids',(SELECT jsonb_agg((md5('opt-'||i))::uuid::text) FROM generate_series(1,41) i)
+    )),'80000000-0000-4000-8000-000000000126');
+    RAISE EXCEPTION 'More than 40 option IDs must be rejected';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  -- Below-minimum order is checked below after a cheap item is seeded.
 END $$;
 
 -- Below-minimum order test needs a cheap published item; create it as migration owner later.
 RESET ROLE;
 INSERT INTO public.menu_items(id,restaurant_id,category_id,name_ar,name_en,price,is_available,is_published) VALUES
  ('50000000-0000-4000-8000-000000000006','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','صوص','Cheap Sauce',2,true,true);
+DO $$
+DECLARE v_rejected boolean := false;
+BEGIN
+  BEGIN
+    INSERT INTO public.menu_items(id,restaurant_id,category_id,name_ar,name_en,price)
+    VALUES ('50000000-0000-4000-8000-000000000099','20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000001','دقة','Precision',1.999);
+    RAISE EXCEPTION 'Three decimal digits in ILS must be rejected';
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Money precision trigger did not reject 1.999 ILS'; END IF;
+  v_rejected := false;
+  BEGIN
+    INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone)
+    VALUES ('30000000-0000-4000-8000-000000000099','20000000-0000-4000-8000-000000000001','x','x','Mars/Olympus');
+    RAISE EXCEPTION 'Invalid timezone must be rejected';
+  EXCEPTION WHEN SQLSTATE '23514' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Timezone validation trigger did not reject invalid timezone'; END IF;
+END $$;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 DO $$

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "db/migrations/**"
+      - "db/rollback/**"
       - "db/tests/**"
       - ".github/workflows/secure-checkout-staging.yml"
   push:
@@ -11,6 +12,7 @@ on:
       - "feat/secure-order-submission-schema"
     paths:
       - "db/migrations/**"
+      - "db/rollback/**"
       - "db/tests/**"
       - ".github/workflows/secure-checkout-staging.yml"
   workflow_dispatch:
