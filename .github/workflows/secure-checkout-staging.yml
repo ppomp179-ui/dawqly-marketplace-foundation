@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "db/migrations/**"
+      - "db/rollback/**"
       - "db/tests/**"
       - ".github/workflows/secure-checkout-staging.yml"
   push:
@@ -11,6 +12,7 @@ on:
       - "feat/secure-order-submission-schema"
     paths:
       - "db/migrations/**"
+      - "db/rollback/**"
       - "db/tests/**"
       - ".github/workflows/secure-checkout-staging.yml"
   workflow_dispatch:
@@ -52,6 +54,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
 
+      - name: Apply checkout hardening migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170003_harden_checkout_and_currency.sql
+
       - name: Verify schema, RLS, and RPC hardening
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
@@ -59,6 +65,10 @@ jobs:
       - name: Run synthetic tenant RLS and secure checkout RPC integration tests
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-integration.sql
+
+      - name: Run negative, tenant isolation, catalog policy and lifecycle tests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-negative.sql
 
       - name: Verify simultaneous retries create exactly one order
         run: |
@@ -81,6 +91,13 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Verify reverse migrations apply cleanly
+        run: |
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170003_harden_checkout_and_currency.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170002_secure_order_storage.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612160001_phase2_foundation.sql
 
       - name: Stop and remove disposable PostgreSQL container
         if: always()
