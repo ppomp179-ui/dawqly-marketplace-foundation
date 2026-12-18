@@ -1,4 +1,4 @@
-# DAWQLY execution roadmap — status 2026-12-17
+# DAWQLY execution roadmap — status 2026-12-18
 
 ## Phase 0–1 — architecture and visual marketplace foundation
 - [x] Document the free-first architecture and backend approval gates
@@ -9,11 +9,11 @@
 
 ## Phase 2 — Supabase catalog foundation
 - [x] Create tenant-safe catalog, memberships, profiles and audit schema/rollback
-- [x] Apply approved catalog foundation migrations to DAWQLY production Supabase
+- [x] Record the earlier approved catalog foundation migrations applied outside this local audit
 - [x] Add currency lookup/index migration
-- [x] Inspect production schema, FK/unique constraints and role-check helper metadata
-- [ ] Run catalog RLS/tenant-isolation tests with synthetic identities in disposable staging
-- [ ] Complete security advisor review and document the production rollback procedure
+- [x] Record the earlier production schema, FK/unique constraint and role-check helper inspection
+- [ ] Run catalog RLS/tenant-isolation tests with synthetic identities in disposable Supabase staging
+- [ ] Complete hosted Supabase security advisor review and document the production rollback procedure
 
 ## Phase 2A — frontend cart draft
 - [x] Add typed cart domain and unit tests
@@ -21,39 +21,48 @@
 - [x] Add bilingual cart route, item quantity/removal/clear controls and subtotal summary
 - [x] Persist only a browser-local demo cart; revalidate line references against sample catalog
 - [x] Clearly label the cart as a demo: no real checkout, restaurant notification or payment
-- [x] Validate main branch with GitHub Actions Typecheck, Lint, Test and Build
+- [x] Validate `main` with GitHub Actions Typecheck, Lint, Test and Build
 
-## Phase 3 — secure order backend (review branch; production unchanged)
+## Phase 3 — secure order backend (`main`; production unchanged by this audit)
 - [x] Draft tenant-linked orders and order-item snapshots with RLS
-- [x] Add server-side submit_order RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
+- [x] Add server-side `submit_order` RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
 - [x] Add checkout request-key idempotency for retry/concurrent submission protection
 - [x] Add role-gated order status transition RPC and explicit status lifecycle
 - [x] Correct SQL function dollar-quote delimiter and add staging test plan
-- [ ] Execute migration in a disposable Supabase staging branch and verify SQL behavior
-- [ ] Run positive/negative checkout tests, RLS isolation matrix and concurrent idempotency tests
-- [ ] Inspect function ACL/search_path and run Supabase security advisor
-- [ ] Review and merge PR #9 only after staging gates pass
-- [ ] Apply migration to production only after review, successful staging tests and rollback plan
+- [x] Merge PR #9 after its recorded PostgreSQL 17 CI run; merge commit `8bc42b09a7a08319be4b77c969d72319c0d240d7`
+- [x] Re-run `main` schema/ACL smoke, synthetic RLS/RPC integration and two-client concurrent idempotency checks on disposable PostgreSQL 18.7 with no TCP listener
+- [x] Add `scripts/verify-checkout-local.sh` for repeatable isolated local verification and automatic cleanup
+- [ ] Execute the complete hardened migration chain in disposable Supabase staging and verify real JWT/PostgREST behavior on the exact candidate for merge
+- [ ] Merge the expanded negative test matrix, rollback chain and catalog-race coverage from the reviewed audit branch after human approval
+- [ ] Run the hosted Supabase security advisor on the exact staged migration chain
+- [ ] Apply any order migration to production only after schema reconciliation, successful staging tests, human approval and a verified rollback/backup plan
 
 ## Phase 4 — real checkout and restaurant operations
 - [ ] Add authenticated customer profile/address flow and checkout form
-- [ ] Connect frontend to submit_order RPC with per-intent UUID request key
+- [ ] Connect frontend to `submit_order` RPC with a per-intent UUID request key
 - [ ] Add customer order history/status view and restaurant-side order queue
 - [ ] Connect order state transitions to a secure restaurant dashboard
 - [ ] Add notifications only after order data and role controls are verified
 - [ ] Test delivery fee/minimum order, currency precision, retries and tenant separation end-to-end
 
 ## Phase 5 — release hardening
-- [ ] Set production secrets only in server-side Supabase/Vercel environment; never bundle service-role credentials
-- [ ] Add rate limits, abuse controls, privacy/data retention policy and monitoring
-- [ ] Complete accessibility, mobile browser and weak-network testing
+- [ ] Review and test PR #14 CSP/security headers in an embedded Lovable preview and on the actual hosting target before merge; `main` currently sends no CSP
+- [ ] Set production secrets only in approved server-side hosting environments; never bundle service-role credentials
+- [ ] Add abuse controls, privacy/data retention policy and monitoring
+- [ ] Complete accessibility, tablet/mobile browser and weak-network testing
 - [ ] Confirm deployment/preview URLs, operational owner and support procedure
-- [ ] Final production launch gate: CI green, staging SQL tests green, security review, rollback and backup checks
+- [ ] Final production launch gate: CI green, staging SQL/HTTP tests green, security review, rollback and backup checks
 
-## Verified environment
-- Repository: ppomp179-ui/dawqly-marketplace-foundation
-- Production Supabase: ryilcsjaeykbtkcdmncr (active/healthy)
-- Applied production migrations: 20261217130527 dawqly_phase2_initial_schema, 20261217130942 dawqly_currency_fk_index
-- No order/checkout migration has been applied to production.
-- Secure checkout SQL is in draft PR #9 and is not yet staged or production-ready.
-- A Supabase development branch was not created because the tool requires explicit confirmation of its hourly compute cost.
+## Open GitHub review state (read-only API inspection; none merged here)
+- PR #12 `68d36d2be23dc3d274deded948690ad42b482288`: audit fixes and expanded SQL tests; open, mergeable, CI and PostgreSQL staging green, no submitted reviews.
+- PR #13 `8d4088c1e5e857d210fd59132295cb065f2bbb14`: real local Supabase Auth/PostgREST HTTP test workflow and follow-up fixes; open, mergeable, all three workflows green, no submitted reviews.
+- PR #14 `582c36c5fbc898b16e9558b9be97c324af617fb0`: CSP/security headers based on PR #12; open, mergeable, CI green, no submitted reviews. Five focused tests were also run locally in an isolated temporary directory.
+- PR #15 `8e56419d9737503be19d91b35d8b7ec511faebe0`: tablet navigation fix; open, mergeable, CI green, no submitted reviews.
+- PR #11 remains the unmerged frontend checkout adapter/gate work. The UI on `main` is not connected to it.
+
+## Verified environment and evidence boundaries
+- Local baseline: `main` at `c96b0c01282222a0a8dc762568d9f81d7f0c1085`; GitHub `main` matched that SHA when inspected.
+- `main` CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50142940264 — success.
+- Latest local commands, browser results and PR-specific evidence: `docs/local-verification-2026-12-18.md`.
+- Earlier production history and health statements come from `docs/secure-order-ci-verification.md`; production was not contacted or re-queried during this audit.
+- No order/checkout migration was applied by this audit. No deployment, publish, PR merge, secret change or live checkout activation occurred.

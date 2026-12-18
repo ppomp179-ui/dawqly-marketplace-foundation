@@ -21,6 +21,7 @@ src/
     index.tsx                  /
     restaurants.index.tsx      /restaurants
     restaurants.$slug.tsx      /restaurants/:slug
+    cart.tsx                   /cart (browser-local demo draft only)
     how-it-works.tsx           /how-it-works
     __root.tsx                 shared document shell and metadata defaults
 ```
@@ -39,12 +40,12 @@ Proposed bounded modules:
 - **Operations:** restaurant memberships, admin roles, restaurant-owned delivery zones and drivers.
 - **Integrations:** encrypted provider configuration references, webhook receipts, idempotency keys, audit logs.
 
-No schema or migration is created in this phase.
+No schema or migration was created during Phase 0. Later review-only SQL now lives in `db/migrations/` with local disposable tests; it is not connected to the frontend and must not be applied to production without the staging and approval gates in `roadmap.md`.
 
 ## 4. Multi-tenant ownership and RLS principles
 
 - Every tenant-owned row carries an immutable `restaurant_id`; ownership is derived server-side, never trusted from client input.
-- Public catalog policies permit only explicitly published restaurants and available menu content. Draft menus and operational data stay private.
+- Public catalog policies permit only explicitly published restaurants and catalog content. Published items/options remain readable when temporarily unavailable; `is_available` is exposed separately and checkout must reject unavailable selections. Draft menus and operational data stay private.
 - Customers can read and mutate only their own carts, orders, conversations, and profile rows.
 - Restaurant staff access is authorized through a membership table mapping `user_id` to `restaurant_id` and an approved role; JWT role claims alone are not sufficient.
 - Platform administration uses a separately audited role model and narrowly scoped server functions. Service-role access is never exposed to the browser.

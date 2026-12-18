@@ -36,6 +36,6 @@ use the editor.
 ## Phase 2 offline database boundaries
 
 - Keep review-only SQL in `db/migrations/` and matching reversals in `db/rollback/`; do not connect Cloud or touch managed migrations until separately approved, so Phase 1 remains independent.
-- Run database verification only through the disposable local PostgreSQL harness with mock Supabase auth roles; never infer production Supabase verification from these tests.
+- Run database verification only through `scripts/verify-checkout-local.sh`, which creates a private Unix-socket PostgreSQL cluster with mock Supabase auth roles and deletes it afterward; never infer production Supabase verification from these tests.
 - Authorize tenant access via private, fixed-search-path membership helpers and composite tenant foreign keys; direct membership/admin writes are privileged-only to prevent escalation.
 - Keep catalog monetary values as exact PostgreSQL numeric values with reference-table ISO currencies; future browser contracts must carry money as decimal strings, not floating-point totals.
