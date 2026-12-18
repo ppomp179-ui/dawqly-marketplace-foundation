@@ -11,7 +11,7 @@ Follow the DAWQLY Project Master Blueprint (17 Dec 2026), especially its princip
 - The cart is a client-side draft; it is untrusted and not an order.
 - Secure submit_order is implemented in SQL and passed isolated PostgreSQL 17 smoke, integration, tenant-isolation, ACL, idempotency, and concurrent-request checks.
 - Production Supabase has not received the checkout migration.
-- A live Supabase/PostgREST staging check is still outstanding; the project’s current Supabase Free plan blocked creation of a separate staging branch.
+- A free local Supabase Auth/PostgREST HTTP test is implemented on the PR #13 follow-up branch (real GoTrue JWTs, PostgREST RPC/REST, RLS, idempotency and concurrency). A hosted Supabase staging branch is still outstanding; the Supabase Free plan blocked creating a separate branch without cost approval.
 - No payment gateway, capture/refund, restaurant notification, or delivery tracking is integrated.
 
 ## Proposed initial frontend checkout
@@ -55,12 +55,12 @@ Implement a typed checkout RPC adapter and isolated checkout form against this c
 
 - `src/lib/checkout-rpc.ts` now provides a typed `submit_order` adapter matching the reviewed SQL RPC signature. It sends restaurant/branch/zone/item/modifier UUIDs, quantities and customer details only; no client-side price or total is sent.
 - The adapter validates payload shape and UUIDs, requires a signed-in access token, sends the token as Bearer auth, maps network/auth/server failures, and returns a confirmed order only if the RPC responds with a valid order UUID.
-- `isLiveCheckoutEnabled` requires `VITE_DAWQLY_LIVE_CHECKOUT=true`, a Supabase URL and `VITE_SUPABASE_PUBLISHABLE_KEY` (legacy `VITE_SUPABASE_ANON_KEY` is still accepted). There is no UI call site and the demo cart remains local-only. The flag must remain false until local Supabase HTTP integration and frontend CI pass.
+- `isLiveCheckoutEnabled` requires `VITE_DAWQLY_LIVE_CHECKOUT=true`, a Supabase URL and `VITE_SUPABASE_PUBLISHABLE_KEY` (legacy `VITE_SUPABASE_ANON_KEY` is still accepted). There is no UI call site and the demo cart remains local-only. The flag must remain false until hosted staging verification and final release approval.
 - `src/lib/checkout-rpc.test.ts` covers disabled gate, validation, authenticated request headers/body, confirmation response validation, auth failure and network failure.
-- `.github/workflows/frontend-checkout-contract.yml` runs frozen Bun install, the adapter tests, TypeScript typecheck and a build with checkout disabled.
+- `.github/workflows/ci.yml` runs frozen Bun install, dependency audit, TypeScript typecheck, ESLint, Prettier check, all Vitest tests (including the adapter tests) and the production build with checkout disabled. The duplicate contract and quality-audit workflows were removed from this PR.
 
 ## Actual CI feedback
 
-- First local Supabase run reached CLI startup and failed fast because Supabase CLI 3.7.0 rejects deprecated `[inbucket]` configuration. The config was corrected to `[local_smtp]`; rerun is pending.
-- Do not label the local Supabase Auth/PostgREST suite passed until a later Actions run completes all steps successfully.
+- The local Supabase HTTP integration workflow now lives on the PR #13 follow-up branch (`.github/workflows/supabase-local-http.yml`). It uses pinned CLI 3.7.0 and passed on PR #13 head `0ef98de`.
+- The duplicate local Supabase workflow, seed, config, contract workflow and quality-audit workflow were removed from this PR.
 - No checkout page, live cart submission, payment flow, or production credentials have been wired into the UI.
