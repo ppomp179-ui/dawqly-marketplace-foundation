@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { restaurants } from "@/data/restaurants";
+import { restaurants, type Restaurant } from "@/data/restaurants";
+import type { CurrencyCode } from "@/lib/i18n";
 import {
   addToCart,
   emptyCart,
@@ -69,8 +70,60 @@ describe("client cart draft domain", () => {
     const cart = addToCart(emptyCart(), "ajeena", "garden-pizza", [], 2);
     const summary = summarizeCart(cart, restaurants);
     expect(summary.itemCount).toBe(2);
-    expect(summary.subtotal).toBe(76);
+    expect(summary.totals).toEqual([{ currency: "ILS", subtotal: 76 }]);
+    expect(summary.hasMixedCurrencies).toBe(false);
     expect(summary.restaurantCount).toBe(1);
+  });
+
+  it("keeps a separate subtotal for each currency instead of adding mixed currencies", () => {
+    const usdRestaurant: Restaurant = {
+      ...restaurants.find((entry) => entry.slug === "ajeena")!,
+      slug: "usd-pizza",
+      currency: "USD",
+    };
+    const mixedCatalog = [...restaurants, usdRestaurant];
+    let cart = addToCart(emptyCart(), "sofrat-al-balad", "mixed-grill", [], 1);
+    cart = addToCart(cart, "usd-pizza", "garden-pizza", [], 2);
+    const summary = summarizeCart(cart, mixedCatalog);
+
+    expect(summary.itemCount).toBe(3);
+    expect(summary.restaurantCount).toBe(2);
+    expect(summary.hasMixedCurrencies).toBe(true);
+    expect(summary.totals).toEqual([
+      { currency: "ILS", subtotal: 68 },
+      { currency: "USD", subtotal: 76 },
+    ]);
+    expect(JSON.stringify(summary)).not.toContain("144");
+  });
+
+  it("merges subtotals when different restaurants use the same currency", () => {
+    const secondIlsRestaurant: Restaurant = {
+      ...restaurants.find((entry) => entry.slug === "ajeena")!,
+      slug: "ajeena-branch",
+    };
+    const catalog = [...restaurants, secondIlsRestaurant];
+    let cart = addToCart(emptyCart(), "sofrat-al-balad", "mixed-grill", [], 1);
+    cart = addToCart(cart, "ajeena-branch", "garden-pizza", [], 1);
+    const summary = summarizeCart(cart, catalog);
+
+    expect(summary.hasMixedCurrencies).toBe(false);
+    expect(summary.totals).toEqual([{ currency: "ILS", subtotal: 106 }]);
+  });
+
+  it("does not mix unknown lines into currency totals and rounds fractional sums", () => {
+    const tinyRestaurant: Restaurant = {
+      ...restaurants[0]!,
+      slug: "tiny-price",
+      currency: "EUR" as CurrencyCode,
+      menu: [{ ...restaurants[0]!.menu[0]!, id: "tiny-item", price: 0.1 }],
+    };
+    let cart = addToCart(emptyCart(), "tiny-price", "tiny-item", [], 3);
+    cart = addToCart(cart, "missing-slug", "missing-item", [], 1);
+    const summary = summarizeCart(cart, [...restaurants, tinyRestaurant]);
+
+    expect(summary.totals).toEqual([{ currency: "EUR", subtotal: 0.3 }]);
+    expect(summary.hasMixedCurrencies).toBe(false);
+    expect(summary.itemCount).toBe(4);
   });
 
   it("supports quantity updates and removing a line", () => {

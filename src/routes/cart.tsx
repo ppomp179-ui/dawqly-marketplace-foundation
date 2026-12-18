@@ -66,7 +66,6 @@ function CartPage() {
 
   const lines = getValidCartLines(cart, restaurants);
   const summary = summarizeCart({ lines }, restaurants);
-  const currency = restaurants[0]?.currency ?? "ILS";
 
   function update(next: CartDraft) {
     setCart({ lines: getValidCartLines(next, restaurants) });
@@ -167,9 +166,33 @@ function CartPage() {
               <span>{isArabic ? "مطاعم" : "Restaurants"}</span>
               <span dir="ltr">{summary.restaurantCount}</span>
             </div>
-            <div className="mt-5 flex justify-between border-t border-border pt-4 font-bold">
-              <span>{isArabic ? "المجموع التوضيحي" : "Sample subtotal"}</span>
-              <span dir="ltr">{formatPrice(summary.subtotal, currency, locale)}</span>
+            <div className="mt-5 border-t border-border pt-4">
+              <div className="flex justify-between font-bold">
+                <span>
+                  {summary.hasMixedCurrencies
+                    ? isArabic
+                      ? "المجموع حسب العملة"
+                      : "Subtotal by currency"
+                    : isArabic
+                      ? "المجموع التوضيحي"
+                      : "Sample subtotal"}
+                </span>
+              </div>
+              <ul className="mt-3 space-y-2 text-sm">
+                {summary.totals.map((total) => (
+                  <li key={total.currency} className="flex justify-between font-semibold">
+                    <span dir="ltr">{total.currency}</span>
+                    <span dir="ltr">{formatPrice(total.subtotal, total.currency, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+              {summary.hasMixedCurrencies ? (
+                <p role="note" className="mt-3 text-xs leading-6 text-muted-foreground">
+                  {isArabic
+                    ? "المطاعم في سلتك تستخدم عملات مختلفة. يُعرض المجموع لكل عملة على حدة ولا تُجمع العملات المختلفة معًا."
+                    : "Restaurants in your cart use different currencies. Each currency has its own subtotal, and different currencies are not added together."}
+                </p>
+              ) : null}
             </div>
             <p className="mt-4 text-xs leading-6 text-muted-foreground">
               {isArabic

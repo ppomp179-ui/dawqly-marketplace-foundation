@@ -1,5 +1,20 @@
 export type Locale = "ar" | "en";
-export type CurrencyCode = "ILS";
+// Must match the ISO currency codes seeded in db/migrations/202612160001_phase2_foundation.sql.
+export type CurrencyCode =
+  | "ILS"
+  | "USD"
+  | "EUR"
+  | "GBP"
+  | "JOD"
+  | "AED"
+  | "SAR"
+  | "EGP"
+  | "QAR"
+  | "KWD"
+  | "BHD"
+  | "OMR"
+  | "JPY"
+  | "CLF";
 
 export type LocalizedText = {
   ar: string;
