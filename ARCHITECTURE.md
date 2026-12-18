@@ -2,7 +2,7 @@
 
 ## 1. Supported application stack
 
-DAWQLY uses the stack native to this Lovable project: **React 19, TypeScript, TanStack Start v1 / TanStack Router, TanStack Query, Vite, and Tailwind CSS v4**. It is not Next.js. The current phase is a client-renderable visual prototype with server-side rendering supplied by TanStack Start. All restaurant, menu, category, location, and preparation-time content is fictional sample data held in typed local modules. There is no database connection, checkout, order submission, live availability, payment, AI request, or delivery tracking.
+DAWQLY uses the stack native to this Lovable project: **React 19, TypeScript, TanStack Start v1 / TanStack Router, TanStack Query, Vite, and Tailwind CSS v4**. It is not Next.js. The current phase is a client-renderable visual prototype with server-side rendering supplied by TanStack Start. All restaurant, menu, category, location, and preparation-time content is fictional sample data held in typed local modules. There is no database connection, checkout, order submission, live availability, payment, AI request, or delivery tracking. The `/cart` page is a browser-local demo draft with no server submission.
 
 The design system lives in `src/styles.css`. Reusable layout and commerce components live in `src/components/`; translations and sample content are centralized in `src/lib/` and `src/data/`.
 
@@ -21,6 +21,7 @@ src/
     index.tsx                  /
     restaurants.index.tsx      /restaurants
     restaurants.$slug.tsx      /restaurants/:slug
+    cart.tsx                   /cart (local demo cart draft)
     how-it-works.tsx           /how-it-works
     __root.tsx                 shared document shell and metadata defaults
 ```

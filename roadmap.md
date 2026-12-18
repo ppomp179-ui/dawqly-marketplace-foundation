@@ -26,7 +26,7 @@
 - [x] Clearly label the cart as a demo: no real checkout, restaurant notification or payment
 - [x] Validate main branch with GitHub Actions Typecheck, Lint, Test and Build
 
-## Phase 3 — secure order backend (review branch; production unchanged)
+## Phase 3 — secure order backend (merged to main; production unchanged)
 
 - [x] Draft tenant-linked orders and order-item snapshots with RLS
 - [x] Add server-side submit_order RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
@@ -34,10 +34,16 @@
 - [x] Add role-gated order status transition RPC and explicit status lifecycle
 - [x] Correct SQL function dollar-quote delimiter and add staging test plan
 - [ ] Execute migration in a disposable Supabase staging branch and verify SQL behavior
-- [ ] Run positive/negative checkout tests, RLS isolation matrix and concurrent idempotency tests
+- [ ] Run positive/negative checkout tests, RLS isolation matrix and concurrent idempotency tests in a Supabase staging branch
 - [ ] Inspect function ACL/search_path and run Supabase security advisor
-- [ ] Review and merge PR #9 only after staging gates pass
+- [x] PR #9 merged into main (merge commit 8bc42b0); production unchanged
 - [ ] Apply migration to production only after review, successful staging tests and rollback plan
+
+### Audit follow-up (branch feature/freebuff-full-audit, not merged yet)
+
+- Added disposable PostgreSQL negative, tenant-isolation, catalog-policy, money-precision and status-lifecycle tests in `db/tests/secure-checkout-ci-negative.sql`
+- Added hardening migration `db/migrations/202612170003_harden_checkout_and_currency.sql` (NULL customer validation, currency change blocked while orders exist)
+- Added reverse migrations in `db/rollback/` for the secure order storage and hardening migrations
 
 ## Phase 4 — real checkout and restaurant operations
 
@@ -62,5 +68,6 @@
 - Production Supabase: ryilcsjaeykbtkcdmncr (active/healthy)
 - Applied production migrations: 20261217130527 dawqly_phase2_initial_schema, 20261217130942 dawqly_currency_fk_index
 - No order/checkout migration has been applied to production.
-- Secure checkout SQL is in draft PR #9 and is not yet staged or production-ready.
+- Secure checkout SQL is merged into main (PR #9, merge commit `8bc42b09a7a08319be4b77c969d72319c0d240d7`) but is not applied to a Supabase staging branch or to production.
+- Local disposable PostgreSQL test harness passes the foundation, secure order, hardening, smoke, integration and negative SQL checks. GitHub Actions runs the same files in a disposable PostgreSQL 17 container.
 - A Supabase development branch was not created because the tool requires explicit confirmation of its hourly compute cost.
