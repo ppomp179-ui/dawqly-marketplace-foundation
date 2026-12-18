@@ -14,9 +14,9 @@ import { useEffect, useRef, useState } from "react";
 import { DemoBadge } from "@/components/marketplace/demo-badge";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
-import { getCategory, getRestaurant, type MenuItem } from "@/data/restaurants";
+import { getCategory, getRestaurant, restaurants, type MenuItem } from "@/data/restaurants";
 import { formatPrice } from "@/lib/i18n";
-import { addToCart, emptyCart, type CartDraft } from "@/lib/cart";
+import { addToCart, emptyCart, getValidCartLines, type CartDraft } from "@/lib/cart";
 import { toggleSelection } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -115,7 +115,7 @@ function RestaurantDetailPage() {
         "lines" in parsed &&
         Array.isArray(parsed.lines)
       ) {
-        current = parsed as CartDraft;
+        current = { lines: getValidCartLines(parsed as CartDraft, restaurants) };
       }
     } catch {
       // Corrupt or unreadable draft: start a fresh cart instead of failing the save.
