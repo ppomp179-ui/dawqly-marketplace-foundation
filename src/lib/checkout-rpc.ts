@@ -3,7 +3,7 @@
  *
  * This module is intentionally not wired into the demo cart or UI. It is safe to
  * import in production builds because the live gate is disabled unless explicitly
- * enabled at build time and configured with a Supabase URL + anon key.
+ * enabled at build time and configured with a Supabase URL + publishable key.
  * Never send client-calculated prices or display labels as trusted order inputs.
  */
 export type CheckoutItemInput = {
@@ -46,18 +46,20 @@ export class CheckoutError extends Error {
   }
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function isLiveCheckoutEnabled(env: {
   VITE_DAWQLY_LIVE_CHECKOUT?: string;
   VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  /** Legacy name kept for compatibility with older local env files. */
   VITE_SUPABASE_ANON_KEY?: string;
 }): boolean {
+  const publicKey = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim();
   return (
     env.VITE_DAWQLY_LIVE_CHECKOUT === "true" &&
     Boolean(env.VITE_SUPABASE_URL?.trim()) &&
-    Boolean(env.VITE_SUPABASE_ANON_KEY?.trim())
+    Boolean(publicKey)
   );
 }
 
@@ -73,22 +75,13 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
     }
   }
   if (!payload.p_customer_name.trim() || payload.p_customer_name.length > 160) {
-    throw new CheckoutError(
-      "Customer name is required (maximum 160 characters)",
-      "invalid",
-    );
+    throw new CheckoutError("Customer name is required (maximum 160 characters)", "invalid");
   }
   if (!/^[+0-9()\s-]{5,40}$/.test(payload.p_customer_phone)) {
     throw new CheckoutError("Enter a valid customer phone number", "invalid");
   }
-  if (
-    payload.p_delivery_address.trim().length < 3 ||
-    payload.p_delivery_address.length > 500
-  ) {
-    throw new CheckoutError(
-      "Delivery address is required (3–500 characters)",
-      "invalid",
-    );
+  if (payload.p_delivery_address.trim().length < 3 || payload.p_delivery_address.length > 500) {
+    throw new CheckoutError("Delivery address is required (3–500 characters)", "invalid");
   }
   if ((payload.p_customer_note ?? "").length > 1000) {
     throw new CheckoutError("Order note is too long", "invalid");
@@ -110,11 +103,7 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
       throw new CheckoutError("Invalid menu item or quantity", "invalid");
     }
     const options = item.selected_option_ids ?? [];
-    if (
-      !Array.isArray(options) ||
-      options.length > 40 ||
-      options.some((id) => !UUID.test(id))
-    ) {
+    if (!Array.isArray(options) || options.length > 40 || options.some((id) => !UUID.test(id))) {
       throw new CheckoutError("Invalid modifier option IDs", "invalid");
     }
     if (new Set(options).size !== options.length) {
@@ -135,10 +124,7 @@ export async function submitCheckout(
     );
   }
   if (!config.supabaseUrl.trim() || !config.anonKey.trim()) {
-    throw new CheckoutError(
-      "Supabase URL and anon key are required",
-      "disabled",
-    );
+    throw new CheckoutError("Supabase URL and publishable key are required", "disabled");
   }
   if (!config.accessToken.trim()) {
     throw new CheckoutError("Sign in before submitting an order", "auth");

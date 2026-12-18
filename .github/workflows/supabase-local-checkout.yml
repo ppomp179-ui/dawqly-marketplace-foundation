@@ -26,7 +26,7 @@ jobs:
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
 
       - name: Verify and stage repository migrations for Supabase CLI
         shell: bash
@@ -35,8 +35,7 @@ jobs:
           test -s db/migrations/202612160001_phase2_foundation.sql
           test -s db/migrations/202612170002_secure_order_storage.sql
           mkdir -p supabase/migrations
-          cp db/migrations/202612160001_phase2_foundation.sql supabase/migrations/202612160001_phase2_foundation.sql
-          cp db/migrations/202612170002_secure_order_storage.sql supabase/migrations/202612170002_secure_order_storage.sql
+          cp db/migrations/*.sql supabase/migrations/
           supabase --version
 
       - name: Start disposable local Supabase Docker stack
@@ -99,7 +98,7 @@ jobs:
         run: |
           set -euo pipefail
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -v customer_id="$CUSTOMER_ID" -f db/tests/supabase-local-http-seed.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -v customer_id="$CUSTOMER_ID" -f db/tests/supabase-local-checkout-seed.sql
 
           payload=$(jq -n \
             --arg restaurant "a1000000-0000-4000-8000-000000000001" \

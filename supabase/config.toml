@@ -1,9 +1,14 @@
-project_id = "dawqly-local-ci"
+# Local-only Supabase CLI configuration for disposable CI and local testing.
+# No production project reference, URL, key or secret belongs in this file.
+# Repository SQL lives in db/migrations/ and is copied into supabase/migrations/
+# inside the disposable CI job only. Do not commit generated migrations here.
+
+project_id = "dawqly-local-http-ci"
 
 [api]
 enabled = true
 port = 55431
-schemas = ["public", "graphql_public"]
+schemas = ["public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
@@ -31,5 +36,5 @@ jwt_expiry = 3600
 enable_signup = true
 
 [auth.email]
-enable_signup = true
+enabled = true
 enable_confirmations = false

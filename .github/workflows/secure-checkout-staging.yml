@@ -60,7 +60,6 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-integration.sql
 
-
       - name: Verify simultaneous retries create exactly one order
         run: |
           set -euo pipefail

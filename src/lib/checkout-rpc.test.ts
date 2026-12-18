@@ -49,7 +49,14 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       isLiveCheckoutEnabled({
         VITE_DAWQLY_LIVE_CHECKOUT: "true",
         VITE_SUPABASE_URL: "https://example.supabase.co",
-        VITE_SUPABASE_ANON_KEY: "public-anon-key",
+        VITE_SUPABASE_PUBLISHABLE_KEY: "public-publishable-key",
+      }),
+    ).toBe(true);
+    expect(
+      isLiveCheckoutEnabled({
+        VITE_DAWQLY_LIVE_CHECKOUT: "true",
+        VITE_SUPABASE_URL: "https://example.supabase.co",
+        VITE_SUPABASE_ANON_KEY: "legacy-anon-key",
       }),
     ).toBe(true);
   });
@@ -64,12 +71,12 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
 
   it("validates UUIDs, customer fields, quantities and modifier IDs before network", () => {
     expect(() => validateCheckoutPayload(payload)).not.toThrow();
-    expect(() =>
-      validateCheckoutPayload({ ...payload, p_restaurant_id: "slug-not-uuid" }),
-    ).toThrow(CheckoutError);
-    expect(() =>
-      validateCheckoutPayload({ ...payload, p_customer_name: " " }),
-    ).toThrow(CheckoutError);
+    expect(() => validateCheckoutPayload({ ...payload, p_restaurant_id: "slug-not-uuid" })).toThrow(
+      CheckoutError,
+    );
+    expect(() => validateCheckoutPayload({ ...payload, p_customer_name: " " })).toThrow(
+      CheckoutError,
+    );
     expect(() =>
       validateCheckoutPayload({
         ...payload,
@@ -100,14 +107,12 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
 
   it("sends only IDs and quantities with the authenticated JWT; confirms only on valid server order UUID", async () => {
     const orderId = "a7000000-0000-4000-8000-000000000001";
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        new Response(JSON.stringify(orderId), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(orderId), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
 
     const result = await submitCheckout(config, payload, fetcher);
     expect(result).toEqual({ orderId, confirmed: true });
@@ -125,14 +130,12 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
   });
 
   it("does not report confirmation if the RPC response is not a valid UUID", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        new Response(JSON.stringify("not-an-order-id"), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify("not-an-order-id"), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
     await expect(submitCheckout(config, payload, fetcher)).rejects.toMatchObject({
       code: "rpc",
     });
