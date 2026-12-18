@@ -45,6 +45,15 @@
 - Added hardening migration `db/migrations/202612170003_harden_checkout_and_currency.sql` (NULL customer validation, currency change blocked while orders exist)
 - Added reverse migrations in `db/rollback/` for the secure order storage and hardening migrations
 
+### Audit follow-up 2 (branch feature/freebuff-audit-followup, based on 68d36d2)
+
+- [x] Added real local Auth, PostgREST and RPC HTTP integration test `db/tests/supabase-local-http-integration.mjs` (real GoTrue JWTs, real PostgREST RPC/REST, disposable PostgreSQL; 64 assertions locally)
+- [x] Added free GitHub Actions workflow `.github/workflows/supabase-local-http.yml` using the Supabase CLI local Docker stack and all three migrations
+- [x] Reviewed PR #2 and PR #11 read-only; recorded split and cleanup recommendations in `docs/audit-followup-2026-12-18.md`
+- [x] Ran a headless Chromium review of the ordering flow (desktop and mobile, Arabic RTL and English LTR) and fixed Arabic cart modifier localization
+- [ ] Production schema comparison (F16) — blocked: no read-only production access or schema dump is available
+- [ ] Security headers/CSP (F20) and multi-currency cart display rule (F21) remain open
+
 ## Phase 4 — real checkout and restaurant operations
 
 - [ ] Add authenticated customer profile/address flow and checkout form

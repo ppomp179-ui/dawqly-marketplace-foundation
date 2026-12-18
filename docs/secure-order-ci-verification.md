@@ -51,6 +51,6 @@ Code review found these are authenticated business RPCs: restaurant creation ass
 
 - Real frontend checkout is not connected to `submit_order`.
 - No payment provider, payment capture/refund, restaurant notification, or delivery tracking is integrated.
-- No live Supabase JWT/PostgREST staging call has been exercised.
+- A real local Auth + PostgREST HTTP call has been exercised on a disposable stack (see `docs/audit-followup-2026-12-18.md`); a hosted Supabase staging project has not been exercised.
 - Catalog price/availability edits racing checkout have row-lock design coverage but not a dedicated two-session CI race test.
 - Production migration remains gated until a disposable Supabase staging project, live API integration tests, final advisor review, and a rollback plan are available.
