@@ -35,8 +35,11 @@ function decodeBase64Url(value: string): string {
   return globalThis.atob(padded);
 }
 
-function isServiceRoleJwt(key: string): boolean {
-  const parts = key.split(".");
+function isPrivilegedKey(key: string): boolean {
+  const trimmed = key.trim();
+  // Supabase's newer secret keys are not JWTs, so reject their prefix explicitly.
+  if (trimmed.startsWith("sb_secret_")) return true;
+  const parts = trimmed.split(".");
   if (parts.length !== 3) return false;
   const payload = parts[1];
   if (!payload) return false;
@@ -54,7 +57,7 @@ function readConfig(): SupabasePublicConfig | null {
   const publishableKey = import.meta.env[PUBLIC_KEY_ENV]?.trim();
 
   if (!rawUrl || !publishableKey) return null;
-  if (isServiceRoleJwt(publishableKey)) return null;
+  if (isPrivilegedKey(publishableKey)) return null;
 
   let parsedUrl: URL;
   try {

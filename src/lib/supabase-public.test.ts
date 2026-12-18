@@ -88,6 +88,16 @@ describe("public catalog client", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
+    it("rejects a Supabase secret key even when it is not a JWT", async () => {
+      vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", "sb_secret_test_key");
+
+      expect(isPublicCatalogConfigured()).toBe(false);
+      await expect(fetchPublishedRestaurants()).rejects.toMatchObject({
+        name: "PublicCatalogError",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("accepts an anon-role JWT as a legacy publishable key", () => {
       const anonKey = makeJwt({ role: "anon" });
       vi.stubEnv("VITE_SUPABASE_PUBLISHABLE_KEY", anonKey);
