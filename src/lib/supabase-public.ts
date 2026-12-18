@@ -26,14 +26,46 @@ type SupabasePublicConfig = {
   publishableKey: string;
 };
 
-function readConfig(): SupabasePublicConfig | null {
-  const url = import.meta.env["VITE_SUPABASE_URL"]?.trim();
-  const publishableKey = import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim();
+const PUBLIC_KEY_ENV = "VITE_SUPABASE_PUBLISHABLE_KEY";
+const PUBLIC_URL_ENV = "VITE_SUPABASE_URL";
 
-  if (!url || !publishableKey) return null;
+function decodeBase64Url(value: string): string {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
+  return globalThis.atob(padded);
+}
+
+function isServiceRoleJwt(key: string): boolean {
+  const parts = key.split(".");
+  if (parts.length !== 3) return false;
+  const payload = parts[1];
+  if (!payload) return false;
+  try {
+    const parsed: unknown = JSON.parse(decodeBase64Url(payload));
+    if (parsed === null || typeof parsed !== "object") return false;
+    return (parsed as Record<string, unknown>)["role"] === "service_role";
+  } catch {
+    return false;
+  }
+}
+
+function readConfig(): SupabasePublicConfig | null {
+  const rawUrl = import.meta.env[PUBLIC_URL_ENV]?.trim();
+  const publishableKey = import.meta.env[PUBLIC_KEY_ENV]?.trim();
+
+  if (!rawUrl || !publishableKey) return null;
+  if (isServiceRoleJwt(publishableKey)) return null;
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") return null;
 
   return {
-    url: url.replace(/\/$/, ""),
+    url: rawUrl.replace(/\/+$/, ""),
     publishableKey,
   };
 }

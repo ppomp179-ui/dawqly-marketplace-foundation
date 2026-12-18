@@ -26,7 +26,7 @@ Published catalog reads are constrained by the database's anonymous SELECT polic
 2. Add public categories and menu-item read methods with explicit fields, bounded pagination, and publication/availability filters.
 3. Add route loader/query integration, cancellation, retry/backoff, and localized loading/error/empty/offline UI.
 4. Keep sample data behind an explicit preview/demo mode. Never silently fall back to demo restaurants when a live request fails.
-5. Add tests for missing configuration, HTTP errors, malformed payloads, pagination bounds, and RLS behavior against a disposable test database.
+5. Unit tests in `src/lib/supabase-public.test.ts` cover missing configuration, service-role key rejection, HTTP errors, malformed payloads, pagination bounds, URL handling and abort signals. RLS behavior still needs a disposable test database.
 6. Confirm published restaurant/category/menu records are seeded and have no private fields in public responses.
 7. Generate and commit Supabase database types from the deployed schema, then replace manual DTO types where appropriate.
 
