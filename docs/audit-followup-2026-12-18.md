@@ -36,9 +36,17 @@ The run used synthetic data only. No tokens were printed.
 ### CI job
 
 `.github/workflows/supabase-local-http.yml` runs the same script on a free GitHub-hosted `ubuntu-latest` runner.
-It uses `supabase/setup-cli@v1`, starts the disposable local Docker stack with `supabase start`, applies all three repository migrations (including `202612170003`), and runs `db/tests/supabase-local-http-integration.mjs`.
-`supabase/config.toml` is local-only and contains no production URL, key or secret.
+It uses `supabase/setup-cli@v1` pinned to CLI `3.7.0`, starts the disposable local Docker stack with `supabase start`, applies all three repository migrations (including `202612170003`), and runs `db/tests/supabase-local-http-integration.mjs`.
+`supabase/config.toml` is local-only and contains no production URL, key or secret. It uses `[auth.email] enabled = true`; the deprecated `enable_signup` key was removed after the first CI run.
 The workflow copies `db/migrations/*.sql` into `supabase/migrations/` only inside the CI job; it does not commit files under `supabase/migrations/`.
+
+All three workflows passed on commit `4420d93`:
+
+- CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50316849327
+- Secure checkout SQL staging: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50316848929
+- Supabase local Auth and PostgREST HTTP integration: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50316848829
+
+The first Supabase CI run failed because two seed variables were unquoted for real `psql`. Commit `4420d93` fixed the quoting and the rerun passed. The final follow-up commit pins the CLI version and removes the config warning; it reruns the same workflows and its links are recorded in PR #13.
 
 ## 2. Production schema read-only review (F16)
 
@@ -168,3 +176,60 @@ The browser flow passed **52 checks**:
 - Live checkout: disabled by default and not wired into the UI.
 - Paid services: none used. Local tests ran on free local binaries; CI uses free GitHub-hosted runners.
 - Secrets: none added, logged or committed.
+
+## 7. PR #2 and PR #11 conflicts and required cleanup
+
+### File conflicts
+
+- `db/tests/supabase-local-http-seed.sql`: **add/add conflict**. PR #11 adds a small one-user fixture; PR #13 adds the full 7-user, 3-tenant fixture used by the 64-assertion HTTP suite. Keep the PR #13 fixture and drop the PR #11 seed file.
+- `supabase/config.toml`: **add/add conflict**. Both files are local-only and use the same local ports. PR #13 disables Studio and local SMTP, uses only the `public` schema, and adds protective comments. Keep one file, preferably the PR #13 version, and drop the PR #11 duplicate.
+- `.github/workflows/supabase-local-checkout.yml` (PR #11) and `.github/workflows/supabase-local-http.yml` (PR #13): no text conflict, but duplicate purpose. PR #13 covers all three migrations, real Auth JWTs, RLS, RPC lifecycle, idempotency and concurrency, uses a pinned CLI, and does not write a local `service_role` output. Drop the PR #11 workflow and keep the PR #13 workflow.
+- No file conflict between PR #2 and PR #12/PR #13. PR #2 adds `.env.example`, three docs, and `src/lib/supabase-public.ts`; none of those paths overlap PR #12, PR #13 or PR #11.
+
+### Semantic conflict
+
+- PR #2 uses `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.example` and `src/lib/supabase-public.ts`. PR #11 uses `VITE_SUPABASE_ANON_KEY` in `src/lib/checkout-rpc.ts` and its tests. The two PRs must use one public env variable name before either client is wired. This is an owner decision (section 9).
+
+### Required cleanup before PR #2 can merge
+
+1. Fix `src/lib/supabase-public.ts` TypeScript errors: bracket access for `import.meta.env` and record fields (`TS4111`), and conditional `signal` spread (`TS2769`).
+2. Format the new doc and code files with Prettier.
+3. Correct the PR body: it says documentation-only, but the PR adds code. Either split docs and code or update the description.
+4. Add focused unit tests for missing config, HTTP errors, malformed payloads, pagination bounds and URL handling.
+5. Apply the owner decision on the public env variable name.
+
+### Required cleanup before PR #11 can merge
+
+1. Fix Prettier in `src/lib/checkout-rpc.ts` and `src/lib/checkout-rpc.test.ts` so `bun run lint` passes.
+2. Drop `.github/workflows/frontend-checkout-contract.yml` and `.github/workflows/full-repository-quality-audit.yml`; `ci.yml` already runs the full suite, lint, typecheck, format check, audit and build.
+3. Drop `.github/workflows/supabase-local-checkout.yml`; PR #13 has the fuller workflow.
+4. Drop `db/tests/supabase-local-http-seed.sql` and `supabase/config.toml` from PR #11; PR #13 provides both.
+5. Keep `src/lib/checkout-rpc.ts` and its tests, but apply the owner decision on the env variable name.
+6. Update the two docs to remove stale claims that the local Supabase rerun is pending; PR #13 now has a passing local Supabase HTTP CI run.
+7. Correct the PR description if it still calls the change documentation-only.
+
+### PR #11 status detail
+
+- `checkout-contract` and `local-supabase-http` checks passed on PR #11 head `7bb70fe`.
+- `validate` and `quality` failed at `bun run lint` because of 20 Prettier errors in the two checkout adapter files.
+- The adapter is not wired to the UI and stays disabled unless `VITE_DAWQLY_LIVE_CHECKOUT === "true"`.
+
+## 8. Safe merge order
+
+1. **PR #13 → `feature/freebuff-full-audit`**: merge first after the final commit is green. It only adds tests, CI, docs and the F22 cart locale fix. No production impact.
+2. **PR #12 → `main`**: merge after PR #13 is included and the owner accepts the release gates. F16 production schema comparison remains blocked; production migration stays gated.
+3. **PR #2 → `main`**: merge after PR #12 only if the owner chooses to keep its docs and code together. Fix TypeScript, Prettier, PR description and add tests first. No file conflicts with PR #12 or PR #13.
+4. **PR #11 → `main`**: merge last, after PR #2 and the env-name decision, and only after the cleanup in section 7. It overlaps PR #13 seed/config paths, so merging PR #13 first avoids add/add conflicts.
+5. PR #3, #4 and #7 were not part of this review. Keep them separate and review them before any merge.
+
+Do not merge PR #2 or PR #11 as-is. Do not merge anything to `main` until the owner approves the order above.
+
+## 9. Decisions needed from the owner
+
+1. **Public env variable name:** choose `VITE_SUPABASE_PUBLISHABLE_KEY` (PR #2) or `VITE_SUPABASE_ANON_KEY` (PR #11). One name must be used by both clients and `.env.example`.
+2. **PR #2 shape:** keep docs and code in one PR after fixes, or split into a docs PR and a code PR.
+3. **PR #2/#11 cleanup permission:** allow direct commits to those branches, or ask for clean replacement PRs. They were reviewed read-only and were not edited.
+4. **F16 production schema:** provide a read-only schema-only dump or a read-only role, or explicitly defer production migration.
+5. **F20 security headers/CSP:** choose the hosting target and headers policy.
+6. **F21 multi-currency cart:** choose the mixed-currency cart rule.
+7. **Merge approval:** approve PR #13 into `feature/freebuff-full-audit` and the later PR #12 merge into `main`.
