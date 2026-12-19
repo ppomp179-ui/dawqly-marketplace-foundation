@@ -1,6 +1,11 @@
--- Restores the function definitions from 202612160001 and 202612170002 without dropping data.
--- Use only on a disposable database to reverse 202612170003_harden_checkout_and_currency.sql.
+-- DAWQLY hardening addendum for review-only secure checkout SQL.
+-- Apply only after 20261217130527_dawqly_phase2_initial_schema.sql and 20261217131000_secure_order_storage.sql.
+-- Never run against production before staged validation and rollback review.
 BEGIN;
+
+-- 1. Reject NULL customer fields with a clear validation error before touching any row.
+--    The previous range check evaluated to NULL for NULL input, so rejection happened later
+--    at the NOT NULL constraint instead of the documented 22023 validation path.
 CREATE OR REPLACE FUNCTION public.submit_order(
   p_restaurant_id uuid,
   p_branch_id uuid,
@@ -75,7 +80,8 @@ BEGIN
   IF jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
     RAISE EXCEPTION 'Cart must contain between 1 and 50 item lines' USING ERRCODE = '22023';
   END IF;
-  IF length(btrim(p_customer_name)) NOT BETWEEN 1 AND 160
+  IF p_customer_name IS NULL OR p_customer_phone IS NULL OR p_delivery_address IS NULL
+     OR length(btrim(p_customer_name)) NOT BETWEEN 1 AND 160
      OR length(btrim(p_customer_phone)) NOT BETWEEN 5 AND 40
      OR length(btrim(p_delivery_address)) NOT BETWEEN 3 AND 500
      OR length(coalesce(p_customer_note,'')) > 1000 THEN
@@ -240,6 +246,9 @@ $$;
 REVOKE ALL ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid) TO authenticated;
 
+-- 2. Currency changes must also be blocked while orders exist. Orders store their own
+--    currency_code snapshot, so changing the restaurant currency after orders exist would
+--    make old and new orders use different currencies for the same tenant.
 CREATE OR REPLACE FUNCTION dawqly_private.protect_restaurant()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
@@ -247,11 +256,13 @@ BEGIN
   IF NEW.currency_code IS DISTINCT FROM OLD.currency_code AND
     (EXISTS (SELECT 1 FROM public.menu_items WHERE restaurant_id = OLD.id)
     OR EXISTS (SELECT 1 FROM public.modifier_options WHERE restaurant_id = OLD.id)
-    OR EXISTS (SELECT 1 FROM public.delivery_zones WHERE restaurant_id = OLD.id)) THEN
-    RAISE EXCEPTION 'Currency cannot change while priced catalog rows exist' USING ERRCODE = '23514';
+    OR EXISTS (SELECT 1 FROM public.delivery_zones WHERE restaurant_id = OLD.id)
+    OR EXISTS (SELECT 1 FROM public.orders WHERE restaurant_id = OLD.id)) THEN
+    RAISE EXCEPTION 'Currency cannot change while priced catalog rows or orders exist' USING ERRCODE = '23514';
   END IF;
   NEW.created_at := OLD.created_at; NEW.updated_at := now(); RETURN NEW;
 END;
 $$;
 REVOKE ALL ON FUNCTION dawqly_private.protect_restaurant() FROM PUBLIC, anon, authenticated;
+
 COMMIT;

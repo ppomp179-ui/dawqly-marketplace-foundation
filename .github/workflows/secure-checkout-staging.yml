@@ -48,11 +48,11 @@ jobs:
 
       - name: Apply synthetic foundation schema
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612160001_phase2_foundation.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217130527_dawqly_phase2_initial_schema.sql
 
       - name: Reconcile Production foundation currency index
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612190006_reconcile_restaurant_currency_fk_index.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217130942_dawqly_currency_fk_index.sql
 
       - name: Compare foundation catalog with read-only Production snapshot (F16)
         run: |
@@ -60,19 +60,19 @@ jobs:
 
       - name: Apply secure checkout migration
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217131000_secure_order_storage.sql
 
       - name: Apply checkout hardening migration
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612170003_harden_checkout_and_currency.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217131100_harden_checkout_and_currency.sql
 
       - name: Apply function ACL and search_path hardening migration
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612180004_harden_function_acl.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217131200_harden_function_acl.sql
 
       - name: Apply least-privilege ACL migration
         run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612190005_least_privilege_public_acl.sql
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261217131300_least_privilege_public_acl.sql
 
       - name: Verify effective table/function ACLs and future defaults
         run: |
@@ -123,12 +123,12 @@ jobs:
       - name: Verify reverse migrations apply cleanly
         run: |
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190006_reconcile_restaurant_currency_fk_index.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190005_least_privilege_public_acl.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612180004_harden_function_acl.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170003_harden_checkout_and_currency.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170002_secure_order_storage.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612160001_phase2_foundation.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217131300_least_privilege_public_acl.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217131200_harden_function_acl.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217131100_harden_checkout_and_currency.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217131000_secure_order_storage.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217130942_dawqly_currency_fk_index.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217130527_dawqly_phase2_initial_schema.sql
 
       - name: Assert full rollback left no application objects
         run: |

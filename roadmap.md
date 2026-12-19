@@ -36,7 +36,7 @@
 - [x] Merge PR #9 after its recorded PostgreSQL 17 CI run; merge commit `8bc42b09a7a08319be4b77c969d72319c0d240d7`
 - [x] Re-run `main` schema/ACL smoke, synthetic RLS/RPC integration and two-client concurrent idempotency checks on disposable PostgreSQL 18.7 with no TCP listener
 - [x] Add `scripts/verify-checkout-local.sh` for repeatable isolated local verification and automatic cleanup
-- [x] Add hardening migration `db/migrations/202612170003_harden_checkout_and_currency.sql` (explicit NULL customer checks; currency change blocked while orders exist)
+- [x] Add hardening migration `db/migrations/20261217131100_harden_checkout_and_currency.sql` (explicit NULL customer checks; currency change blocked while orders exist)
 - [x] Add reverse migrations in `db/rollback/` for the secure order storage and hardening migrations
 - [x] Add disposable PostgreSQL negative, tenant-isolation, catalog-policy, money-precision and status-lifecycle tests in `db/tests/secure-checkout-ci-negative.sql`
 - [ ] Execute the complete hardened migration chain in disposable Supabase staging and verify real JWT/PostgREST behavior on the exact candidate for merge
@@ -51,7 +51,7 @@
 - [x] GitHub Actions on `4420d93`: CI, SQL staging and Supabase local HTTP integration all passed
 - [x] Reviewed PR #2 and PR #11 read-only; recorded conflicts, cleanup, merge order and owner decisions in `docs/audit-followup-2026-12-18.md`
 - [x] Ran a headless Chromium review of the ordering flow (desktop and mobile, Arabic RTL and English LTR) and fixed Arabic cart modifier localization
-- [x] Added review-only function ACL and search_path hardening migration `db/migrations/202612180004_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
+- [x] Added review-only function ACL and search_path hardening migration `db/migrations/20261217131200_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
 - [x] Reviewed the two Production Security Advisor warnings (`create_restaurant`, `set_restaurant_member`): grants are functionally required, search_path fixed and PUBLIC/anon revoked; residual abuse risk documented
 - [ ] Production schema comparison (F16) — blocked: no read-only production access or schema dump is available
 - [ ] Security headers/CSP (F20) and multi-currency cart display rule (F21) remain open
@@ -90,3 +90,12 @@
 - Latest local commands, browser results and PR-specific evidence: `docs/local-verification-2026-12-18.md`.
 - Earlier production history and health statements come from `docs/secure-order-ci-verification.md`; production was not contacted or re-queried during this audit.
 - No order/checkout migration was applied by this audit. No deployment, publish, PR merge, secret change or live checkout activation occurred.
+
+## Production migration ledger alignment (2026-12-19)
+
+- [x] Align the foundation migration filename with the existing Production ledger entry `20261217130527_dawqly_phase2_initial_schema`.
+- [x] Align the currency foreign-key index migration with the existing Production ledger entry `20261217130942_dawqly_currency_fk_index`.
+- [x] Place future migrations after the Production baseline: secure orders `20261217131000`, checkout hardening `20261217131100`, function ACL `20261217131200`, and least-privilege ACL `20261217131300`.
+- [x] Align rollback filenames and both disposable CI workflows with the same order.
+- [x] Add `db/tests/migration-ledger-alignment.sql` to verify the exact six Supabase migration entries after a clean local reset and reject legacy version duplicates.
+- [ ] Do not run `supabase db push` against Production until the exact live ledger is re-read, the owner approves the migration window, a Production backup/export is verified, and hosted staging is green. This change changes repository filenames only; it does not modify Production.

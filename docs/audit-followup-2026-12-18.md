@@ -466,3 +466,25 @@ Owner approvals needed before action:
 - Approve a Production migration and rollback window separately; never apply migrations from this round.
 - Confirm the hosting target for CSP/headers and check headers after the first preview deployment.
 - Approve enabling any checkout or payment work; both remain disabled.
+
+## 22. Production migration-ledger alignment update — 2026-12-19
+
+A read-only Production catalog/history inspection confirmed the existing applied entries are:
+
+- `20261217130527 / dawqly_phase2_initial_schema`
+- `20261217130942 / dawqly_currency_fk_index`
+
+The repository migration names are now aligned on the dedicated branch `fix/production-migration-ledger-alignment` (based on PR #27's verified head). The files preserve the currently tested SQL contents and use this exact order:
+
+1. `20261217130527_dawqly_phase2_initial_schema.sql` — existing Production foundation.
+2. `20261217130942_dawqly_currency_fk_index.sql` — existing Production currency index.
+3. `20261217131000_secure_order_storage.sql` — new order storage.
+4. `20261217131100_harden_checkout_and_currency.sql` — checkout/currency hardening.
+5. `20261217131200_harden_function_acl.sql` — function search_path/ACL hardening.
+6. `20261217131300_least_privilege_public_acl.sql` — F22 least-privilege ACLs.
+
+Rollback filenames are aligned to the same versions. Disposable PostgreSQL and local Supabase workflows now reference only the new names. The F16 snapshot runs after the two already-applied baseline migrations and before the new order schema is added.
+
+Added `db/tests/migration-ledger-alignment.sql`: after a clean local `supabase db reset`, it requires those six exact `version/name` pairs, exactly six entries, and rejects any coexistence of the legacy version IDs. The local Supabase workflow runs this check before Auth/PostgREST tests.
+
+**Safety boundary:** this changes repository filenames, workflow references, tests and documentation only. No Production migration, `supabase migration repair`, `db push`, schema/data/ACL mutation or deployment was performed. Before any real Production migration command, the current live migration ledger must be queried read-only again, the expected six-entry plan reviewed, backup/export evidence verified, hosted staging run, and a separate owner-approved change window recorded.
