@@ -903,14 +903,10 @@ let orderB1;
   let updaterError = "";
   let updaterClosed = false;
 
-  const updater = spawn(
-    PSQL,
-    [DB_URL, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
-    {
-      env: { ...process.env, PGAPPNAME: lockAppName },
-      stdio: ["pipe", "ignore", "pipe"],
-    },
-  );
+  const updater = spawn(PSQL, [DB_URL, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
+    env: { ...process.env, PGAPPNAME: lockAppName },
+    stdio: ["pipe", "ignore", "pipe"],
+  });
   updater.stderr.setEncoding("utf8");
   updater.stderr.on("data", (chunk) => {
     updaterError += chunk;
