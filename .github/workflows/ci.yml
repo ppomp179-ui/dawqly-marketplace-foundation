@@ -26,14 +26,6 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Diagnostic Markdown Prettier diff (temporary)
-        if: always()
-        shell: bash
-        run: |
-          set +e
-          bunx prettier docs/audit-followup-2026-12-18.md | diff -u docs/audit-followup-2026-12-18.md -
-          bunx prettier roadmap.md | diff -u roadmap.md -
-
       - name: Dependency audit
         run: bun audit
 
