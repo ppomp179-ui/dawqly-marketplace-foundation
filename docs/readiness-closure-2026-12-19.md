@@ -29,8 +29,9 @@ GitHub Actions on the new commits:
 <!-- prettier-ignore -->
 | PR | Branch / head | State | CI evidence | Role in merge |
 | ---------- | ----------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean, reviewed | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
+| #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean; technical review recorded, human approval pending | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
+| #24 | `security/f22-least-privilege-acl` / `c5ba68a` | open, stacked on #22 branch | CI + SQL staging SUCCESS; local Supabase HTTP pending (run 50514468277) | Merge after #22; closes F22 after all checks pass |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `074a69e` | open, clean | 2 checks SUCCESS on `074a69e` | Merge after #16; adapter only, not wired, checkout disabled |
 | #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
@@ -280,11 +281,11 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Evidence: GitHub Actions CI on `d63382b`. Residual risk: low.
 
 - **F22 — Broad effective table ACLs and default privileges (High; remediation PR under review).**
-  - Discovery: read-only Production catalog inspection found 16/16 public tables with RLS enabled, while effective table ACLs showed `anon` and `authenticated` holding DML privileges on all 16. Broad default ACL entries existed for `postgres` and `supabase_admin`. This is an ACL least-privilege defect; it does **not** by itself prove unauthorized writes because RLS still constrains rows and no general anon write policy was identified.
-  - Fix prepared: migration `202612190005_least_privilege_public_acl.sql` revokes broad current table/sequence/function ACLs and global/schema-specific future defaults, then restores the intended least-privilege matrix. It preserves service_role defaults. PR #24 is stacked on PR #22.
-  - Tests: PR #24 SQL staging reports success for the effective ACL matrix, future objects created under both roles, existing RPC grants, rollback chain and residue verification. Supabase local Auth/PostgREST run is pending at this document revision.
-  - Evidence: GitHub Actions SQL staging on PR #24 head `8701964`; Production inspection was read-only. **Status: SQL staging VERIFIED; local Supabase HTTP pending; Production remediation NOT APPLIED.**
-  - Residual risk: Production retains its current broad ACLs until schema reconciliation, a dedicated staging proof, and a separately approved production migration.
+  - Discovery: read-only Production catalog inspection found 16/16 public tables with RLS enabled, while effective table ACLs showed `anon` and `authenticated` holding DML privileges on all 16. All 16 current application tables and `audit_events_id_seq` are owned by `postgres`. Broad default ACL entries were present for both `postgres` and Supabase-managed `supabase_admin`. This is an ACL least-privilege defect; it does **not** by itself prove unauthorized writes because RLS still constrains rows and no general anon write policy was identified.
+  - Fix prepared: migration `202612190005_least_privilege_public_acl.sql` revokes current broad table/sequence/function ACLs and future global/schema defaults for the `postgres` application-migration role, then restores the intended client ACL matrix while preserving service_role defaults. It deliberately does not alter `supabase_admin` defaults because that is a Supabase-managed role and the application migration role is not permitted to change its defaults. Current DAWQLY application tables are owned by `postgres`. PR #24 is stacked on PR #22.
+  - Tests: PR #24 SQL staging reports success for the effective ACL matrix, future tables/sequences/functions created by `postgres`, RPC grants, rollback chain and residue verification. Supabase local Auth/PostgREST workflow is still pending (run 50514468277).
+  - Evidence: GitHub Actions SQL staging on PR #24 head `c5ba68a`; Production inspection was read-only. **Status: SQL staging VERIFIED; local Supabase HTTP pending; Production remediation NOT APPLIED.**
+  - Residual risk: Supabase-managed `supabase_admin` defaults remain unchanged; do not create DAWQLY application objects with that role. Production retains its current broad ACLs until F16 schema reconciliation, staging proof and a separately approved production migration.
 
 
 ## 9. Hosted staging blockers and production schema comparison needs
