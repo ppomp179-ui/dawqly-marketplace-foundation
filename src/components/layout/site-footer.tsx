@@ -3,6 +3,7 @@ import { ArrowUpLeft, ArrowUpRight } from "lucide-react";
 
 import { Logo } from "@/components/layout/logo";
 import { useLocale } from "@/contexts/locale-context";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 
 export function SiteFooter() {
   const { t, locale } = useLocale();
@@ -15,7 +16,7 @@ export function SiteFooter() {
           <div>
             <Logo inverse />
             <p className="mt-5 max-w-sm text-sm leading-7 text-primary-foreground/75">
-              {t.footerBody}
+              {isLiveCatalogEnabled() ? t.liveCatalogFooterBody : t.footerBody}
             </p>
             <p className="mt-4 text-xs font-semibold text-accent">{t.brandTagline}</p>
           </div>
@@ -60,7 +61,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="flex flex-col gap-3 pt-6 text-[0.7rem] leading-5 text-primary-foreground/60 md:flex-row md:items-center md:justify-between">
-          <p>{t.footerDemo}</p>
+          <p>{isLiveCatalogEnabled() ? t.liveCatalogFooterNote : t.footerDemo}</p>
           <p className="shrink-0" dir="ltr">
             {t.footerRights}
           </p>

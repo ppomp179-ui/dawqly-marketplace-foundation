@@ -20,9 +20,20 @@ import { addToCart, emptyCart, getValidCartLines, type CartDraft } from "@/lib/c
 import { toggleSelection } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { PublicRestaurantDetail } from "@/components/marketplace/public-restaurant-detail";
 
 export const Route = createFileRoute("/restaurants/$slug")({
   head: ({ params }) => {
+    if (isLiveCatalogEnabled()) {
+      return createPageHead({
+        title: { ar: "تفاصيل المطعم | DAWQLY ذوقلي", en: "Restaurant details | DAWQLY" },
+        description: {
+          ar: "تفاصيل وقائمة المطعم المنشورة في كتالوج ذوقلي.",
+          en: "Published restaurant details and menu from the DAWQLY catalogue.",
+        },
+      });
+    }
     const restaurant = getRestaurant(params.slug);
     return createPageHead({
       title: restaurant
@@ -48,6 +59,11 @@ export const Route = createFileRoute("/restaurants/$slug")({
 
 function RestaurantDetailPage() {
   const { slug } = Route.useParams();
+  if (isLiveCatalogEnabled()) return <PublicRestaurantDetail slug={slug} />;
+  return <DemoRestaurantDetailPage slug={slug} />;
+}
+
+function DemoRestaurantDetailPage({ slug }: { slug: string }) {
   const restaurant = getRestaurant(slug);
   const { t, locale, localize } = useLocale();
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);

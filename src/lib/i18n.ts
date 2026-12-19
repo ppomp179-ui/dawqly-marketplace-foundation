@@ -171,6 +171,39 @@ const translations = {
     partnerHowBody:
       "سيُبنى حساب الشريك حول ملكية المطعم لقائمته وطلباته وفريقه، مع صلاحيات مستقلة لكل مطعم. لا يجمع هذا النموذج بيانات انضمام ولا يرسل طلبات شراكة.",
     partnerDisabled: "نموذج الانضمام غير متاح في النموذج التجريبي",
+    liveCatalogRibbon: "كتالوج منشور للقراءة فقط — الطلبات والدفع غير مفعّلين",
+    liveCatalogTitle: "المطاعم المنشورة",
+    liveCatalogDescription: "تعرض هذه الصفحة بيانات المطاعم المنشورة في كتالوج ذوقلي مباشرة.",
+    liveCatalogSearch: "ابحث باسم المطعم أو وصفه",
+    liveCatalogLoading: "جارٍ تحميل بيانات المطاعم...",
+    liveCatalogConfigurationError:
+      "لم يتم إعداد اتصال الكتالوج. أضف عنوان Supabase ومفتاح النشر العام.",
+    liveCatalogError: "تعذر تحميل الكتالوج. تحقق من الاتصال ثم أعد المحاولة.",
+    liveCatalogRetry: "إعادة المحاولة",
+    liveCatalogEmpty: "لا توجد مطاعم منشورة حاليًا.",
+    liveCatalogNoSearchResults: "لا توجد نتائج تطابق البحث.",
+    liveCatalogLoadMore: "عرض المزيد",
+    liveCatalogCurrency: "العملة",
+    liveCatalogBack: "العودة إلى المطاعم",
+    liveCatalogBranches: "الفروع المنشورة",
+    liveCatalogNoBranches: "لم تُنشر فروع لهذا المطعم بعد.",
+    liveCatalogCategories: "الأقسام",
+    liveCatalogNoCategories: "لا توجد أقسام منشورة حتى الآن.",
+    liveCatalogMenu: "القائمة",
+    liveCatalogNoMenu: "لا توجد أصناف منشورة حتى الآن.",
+    liveCatalogUnavailable: "غير متاح حاليًا",
+    liveCatalogAvailable: "متاح",
+    liveCatalogModifiers: "خيارات الإضافة",
+    liveCatalogNotFound: "المطعم غير موجود أو لم يُنشر للعامة.",
+    liveCatalogReadOnlyNotice:
+      "هذا الكتالوج للعرض والقراءة فقط. السلة والطلبات والدفع لم تُفعّل بعد.",
+    liveCartTitle: "الطلبات غير متاحة بعد",
+    liveCartBody:
+      "تستعرض الآن الكتالوج المنشور. إنشاء السلة وإرسال الطلبات سيُفعّلان بعد اكتمال التحقق التشغيلي.",
+    liveCatalogFooterBody:
+      "سوق مطاعم متعدد يعرض بيانات الكتالوج المنشورة. الطلبات والدفع والخدمات التشغيلية لم تُفعّل بعد.",
+    liveCatalogFooterNote:
+      "البيانات المعروضة هي بيانات المطاعم المنشورة فقط؛ لا توجد طلبات أو مدفوعات مفعّلة.",
   },
   en: {
     brandTagline: "Discover. Customize. Order.",
@@ -308,6 +341,40 @@ const translations = {
     partnerHowBody:
       "Each partner account will be built around the restaurant's ownership of its menu, orders, and team, with independent permissions for every restaurant. This demo does not collect onboarding data or send partnership requests.",
     partnerDisabled: "Onboarding form unavailable in this demo",
+    liveCatalogRibbon: "Published catalogue · Read only · No orders or payments",
+    liveCatalogTitle: "Published restaurants",
+    liveCatalogDescription:
+      "This page reads published restaurant records directly from the DAWQLY catalogue.",
+    liveCatalogSearch: "Search by restaurant name or description",
+    liveCatalogLoading: "Loading restaurant catalogue...",
+    liveCatalogConfigurationError:
+      "The catalogue connection is not configured. Add the Supabase URL and public publishable key.",
+    liveCatalogError: "The catalogue could not be loaded. Check the connection and try again.",
+    liveCatalogRetry: "Try again",
+    liveCatalogEmpty: "There are no published restaurants yet.",
+    liveCatalogNoSearchResults: "No restaurants match this search.",
+    liveCatalogLoadMore: "Load more",
+    liveCatalogCurrency: "Currency",
+    liveCatalogBack: "Back to restaurants",
+    liveCatalogBranches: "Published branches",
+    liveCatalogNoBranches: "No branches have been published for this restaurant yet.",
+    liveCatalogCategories: "Categories",
+    liveCatalogNoCategories: "No categories have been published yet.",
+    liveCatalogMenu: "Menu",
+    liveCatalogNoMenu: "No menu items have been published yet.",
+    liveCatalogUnavailable: "Currently unavailable",
+    liveCatalogAvailable: "Available",
+    liveCatalogModifiers: "Add-on options",
+    liveCatalogNotFound: "This restaurant does not exist or is not publicly published.",
+    liveCatalogReadOnlyNotice:
+      "This catalogue is read-only. Cart, ordering, and payments are not enabled yet.",
+    liveCartTitle: "Ordering is not available yet",
+    liveCartBody:
+      "You are viewing the published catalogue. Cart creation and order submission will be enabled after operational validation.",
+    liveCatalogFooterBody:
+      "A multi-restaurant marketplace showing published catalogue data. Ordering, payments, and operational services are not enabled yet.",
+    liveCatalogFooterNote:
+      "Only published restaurant data is displayed; no orders or payments are enabled.",
   },
 };
 

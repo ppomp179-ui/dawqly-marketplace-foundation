@@ -12,6 +12,8 @@ import { getLocation } from "@/lib/i18n";
 import { filterRestaurants } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { PublicRestaurantDirectory } from "@/components/marketplace/public-restaurant-directory";
 
 // Unknown or malformed URL filters fall back to "no filter" instead of failing the route.
 const restaurantSearchSchema = z.object({
@@ -43,6 +45,8 @@ function RestaurantsPage() {
       category: category || undefined,
     });
   }, [q, category]);
+
+  if (isLiveCatalogEnabled()) return <PublicRestaurantDirectory initialQuery={q} />;
 
   function setCategory(nextCategory: typeof category | "") {
     navigate({

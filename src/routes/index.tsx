@@ -21,6 +21,8 @@ import { useLocale } from "@/contexts/locale-context";
 import { categories, heroImage, restaurants } from "@/data/restaurants";
 import { getLocation } from "@/lib/i18n";
 import { createPageHead } from "@/lib/seo";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { PublicRestaurantDirectory } from "@/components/marketplace/public-restaurant-directory";
 
 export const Route = createFileRoute("/")({
   head: () =>
@@ -30,7 +32,7 @@ export const Route = createFileRoute("/")({
         ar: "اكتشف المطاعم، خصّص وجبتك، واطلب بطريقتك. نموذج بصري عربي أولاً لسوق مطاعم متعدد في غزة.",
         en: "Discover restaurants, customize your meal, and order your way. An Arabic-first visual prototype for a multi-restaurant marketplace in Gaza.",
       },
-      image: heroImage,
+      ...(isLiveCatalogEnabled() ? {} : { image: heroImage }),
     }),
   component: HomePage,
 });
@@ -43,6 +45,8 @@ function HomePage() {
   const selectedLocation = getLocation(locationId).label;
   const stepIcons = [Search, SlidersHorizontal, ShoppingBag];
   const benefitIcons = [SlidersHorizontal, Store, Check];
+
+  if (isLiveCatalogEnabled()) return <PublicRestaurantDirectory />;
 
   return (
     <main>

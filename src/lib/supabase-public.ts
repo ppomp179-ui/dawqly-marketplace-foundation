@@ -6,8 +6,8 @@
  * - no service-role secret is allowed here;
  * - public RLS policies remain the authorization boundary.
  *
- * It is not yet wired into the prototype pages. Connect it only after the
- * frontend/database field mapping and loading/error UX are reviewed.
+ * Live-mode pages call this adapter with explicit loading, error and empty states.
+ * The adapter remains read-only; no cart or order mutation is performed here.
  */
 
 export type PublicRestaurantRecord = {
@@ -109,6 +109,27 @@ export async function fetchPublishedRestaurants(
     isPublicRestaurantRecord,
     { defaultPageSize: 20, maxPageSize: 50 },
   );
+}
+
+/** Fetch one published restaurant by a validated public URL slug. */
+export async function fetchPublishedRestaurantBySlug(
+  slug: string,
+  options?: Pick<PublicCatalogPageOptions, "signal">,
+): Promise<PublicRestaurantRecord | null> {
+  const normalizedSlug = slug.trim().toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
+    throw new PublicCatalogError("A valid restaurant slug is required.");
+  }
+  const rows = await fetchPublicRows(
+    "restaurants",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    { slug: "eq." + normalizedSlug, is_published: "eq.true" },
+    "name_ar.asc",
+    { page: 0, pageSize: 1, ...(options?.signal ? { signal: options.signal } : {}) },
+    isPublicRestaurantRecord,
+    { defaultPageSize: 1, maxPageSize: 1 },
+  );
+  return rows[0] ?? null;
 }
 
 function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantRecord {
