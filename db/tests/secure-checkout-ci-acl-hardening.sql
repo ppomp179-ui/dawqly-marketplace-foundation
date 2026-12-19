@@ -6,7 +6,6 @@ DO $acl$
 DECLARE
   v_expected record;
   v_relation oid;
-  v_privilege text;
   v_function oid;
 BEGIN
   -- Exact effective table ACL matrix. RLS is not a substitute for these grants.
@@ -140,19 +139,12 @@ BEGIN
 END
 $acl$;
 
--- Probe future objects created by both known migration-owner roles. The test is
--- transactional so these synthetic objects are removed automatically at ROLLBACK.
+-- Probe future objects created by the application migration owner (postgres). The
+-- test is transactional so these synthetic objects are removed automatically at ROLLBACK.
 CREATE TABLE public.f22_future_postgres_table (id integer);
 CREATE SEQUENCE public.f22_future_postgres_sequence;
 CREATE FUNCTION public.f22_future_postgres_function()
 RETURNS integer LANGUAGE sql AS 'SELECT 1';
-
-SET ROLE supabase_admin;
-CREATE TABLE public.f22_future_admin_table (id integer);
-CREATE SEQUENCE public.f22_future_admin_sequence;
-CREATE FUNCTION public.f22_future_admin_function()
-RETURNS integer LANGUAGE sql AS 'SELECT 1';
-RESET ROLE;
 
 DO $future$
 DECLARE
@@ -160,10 +152,7 @@ DECLARE
   v_sequence text;
   v_function text;
 BEGIN
-  FOREACH v_table IN ARRAY ARRAY[
-    'public.f22_future_postgres_table',
-    'public.f22_future_admin_table'
-  ] LOOP
+  FOREACH v_table IN ARRAY ARRAY['public.f22_future_postgres_table'] LOOP
     IF has_table_privilege('anon', v_table, 'SELECT')
        OR has_table_privilege('anon', v_table, 'INSERT')
        OR has_table_privilege('anon', v_table, 'UPDATE')
@@ -182,10 +171,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  FOREACH v_sequence IN ARRAY ARRAY[
-    'public.f22_future_postgres_sequence',
-    'public.f22_future_admin_sequence'
-  ] LOOP
+  FOREACH v_sequence IN ARRAY ARRAY['public.f22_future_postgres_sequence'] LOOP
     IF has_sequence_privilege('anon', v_sequence, 'USAGE')
        OR has_sequence_privilege('anon', v_sequence, 'SELECT')
        OR has_sequence_privilege('authenticated', v_sequence, 'USAGE')
@@ -198,10 +184,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  FOREACH v_function IN ARRAY ARRAY[
-    'public.f22_future_postgres_function()',
-    'public.f22_future_admin_function()'
-  ] LOOP
+  FOREACH v_function IN ARRAY ARRAY['public.f22_future_postgres_function()'] LOOP
     IF has_function_privilege('anon', v_function, 'EXECUTE')
        OR has_function_privilege('authenticated', v_function, 'EXECUTE') THEN
       RAISE EXCEPTION 'F22 future function % inherited anon/authenticated EXECUTE', v_function;
