@@ -1,5 +1,8 @@
 # Audit follow-up report — 2026-12-18
 
+> **Follow-up verification — 2026-12-19:** This report was originally written before Production read-only access was used. The later read-only comparison found exact foundation catalog parity (16 tables, 125 columns, 72 constraints, 60 RLS policies, 27 triggers, 52 indexes, 10 functions), plus 14 currency rows matching the migration seed. PR #27's exact snapshot test passed. Production's only recorded migration versions are `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`; PR #29 proposes using these exact filenames and adds a local migration-ledger test. No Production migration has been applied; hosted staging and owner approval remain mandatory.
+
+
 Branch: `feature/freebuff-audit-followup` (based on `feature/freebuff-full-audit` at `68d36d2`).
 This work builds on PR #12. It does not merge anything and does not change production.
 
@@ -36,7 +39,7 @@ The run used synthetic data only. No tokens were printed.
 ### CI job
 
 `.github/workflows/supabase-local-http.yml` runs the same script on a free GitHub-hosted `ubuntu-latest` runner.
-It uses `supabase/setup-cli@v1` pinned to CLI `3.7.0`, starts the disposable local Docker stack with `supabase start`, applies all three repository migrations (including `202612170003`), and runs `db/tests/supabase-local-http-integration.mjs`.
+It uses `supabase/setup-cli@v1` pinned to CLI `3.7.0`, starts the disposable local Docker stack with `supabase start`, applies all three repository migrations (including `20261217131100`), and runs `db/tests/supabase-local-http-integration.mjs`.
 `supabase/config.toml` is local-only and contains no production URL, key or secret. It uses `[auth.email] enabled = true`; the deprecated `enable_signup` key was removed after the first CI run.
 The workflow copies `db/migrations/*.sql` into `supabase/migrations/` only inside the CI job; it does not commit files under `supabase/migrations/`.
 
@@ -56,7 +59,7 @@ What was checked:
 
 - The connected tools available here include GitHub only. There is no Supabase integration, MCP tool, CLI or credential in this environment.
 - Environment variables contain no Supabase URL, key or token.
-- The repository contains no production schema dump or full production migration history. The only SQL files are the review migrations, rollbacks and tests under `db/`.
+- No Production data dump is committed. A read-only catalog extraction on 2026-12-19 captured the complete foundation schema metadata and the two recorded Production migration versions (`20261217130527` and `20261217130942`) without changing Production.
 - `docs/secure-order-ci-verification.md` records two production migration names (`20261217130527_dawqly_phase2_initial_schema`, `20261217130942_dawqly_currency_fk_index`) and the earlier read-only inspection. It does not contain table, column, policy, function or grant definitions.
 
 No connection was made to production. Nothing was changed.
@@ -164,7 +167,7 @@ The browser flow passed **52 checks**:
 
 ## 5. Remaining open items (updated 2026-12-18)
 
-- **F16 Production schema:** Blocked. No read-only credential or schema dump is available. See sections 2 and 18.
+- **F16 Production schema:** foundation catalog parity has been proven by an exact snapshot comparison in PR #27. The remaining ledger-name alignment is proposed in PR #29 and is not yet merged. Hosted staging and explicit release approval remain required.
 - **F20 Security headers/CSP:** Fixed in PR #14 (`fix/security-headers-csp`, commit `582c36c`). See section 16.
 - **F21 Multi-currency cart:** Fixed in PR #13 (commit `da52af5`). Subtotals are kept per currency and never added across currencies. See section 15.
 - **Checkout adapter / environment name:** PR #2 and PR #11 agree on `VITE_SUPABASE_PUBLISHABLE_KEY`; live checkout stays disabled and unwired.
@@ -218,7 +221,7 @@ The browser flow passed **52 checks**:
 ## 8. Safe merge order
 
 1. **PR #13 → `feature/freebuff-full-audit`**: merge first after the final commit is green. It only adds tests, CI, docs and the F22 cart locale fix. No production impact.
-2. **PR #12 → `main`**: merge after PR #13 is included and the owner accepts the release gates. F16 production schema comparison remains blocked; production migration stays gated.
+2. **PR #12 → `main`**: merge after PR #13 is included and the owner accepts the release gates. F16 foundation catalog parity is verified; Production migrations remain gated on ledger alignment, hosted staging and approval.
 3. **PR #2 → `main`**: merge after PR #12 only if the owner chooses to keep its docs and code together. Fix TypeScript, Prettier, PR description and add tests first. No file conflicts with PR #12 or PR #13.
 4. **PR #11 → `main`**: merge last, after PR #2 and the env-name decision, and only after the cleanup in section 7. It overlaps PR #13 seed/config paths, so merging PR #13 first avoids add/add conflicts.
 5. PR #3, #4 and #7 were not part of this review. Keep them separate and review them before any merge.
@@ -230,7 +233,7 @@ Do not merge PR #2 or PR #11 as-is. Do not merge anything to `main` until the ow
 1. **Public env variable name:** choose `VITE_SUPABASE_PUBLISHABLE_KEY` (PR #2) or `VITE_SUPABASE_ANON_KEY` (PR #11). One name must be used by both clients and `.env.example`.
 2. **PR #2 shape:** keep docs and code in one PR after fixes, or split into a docs PR and a code PR.
 3. **PR #2/#11 cleanup permission:** allow direct commits to those branches, or ask for clean replacement PRs. They were reviewed read-only and were not edited.
-4. **F16 production schema:** provide a read-only schema-only dump or a read-only role, or explicitly defer production migration.
+4. **F16 remaining gates:** verify PR #29's production-aligned migration filenames and local ledger test, then provision/validate hosted staging and separately approve any Production change window. No further Production data dump is required for the catalog-shape comparison.
 5. **F20 security headers/CSP:** choose the hosting target and headers policy.
 6. **F21 multi-currency cart:** choose the mixed-currency cart rule.
 7. **Merge approval:** approve PR #13 into `feature/freebuff-full-audit` and the later PR #12 merge into `main`.
@@ -270,15 +273,15 @@ The two warnings are for `create_restaurant` and `set_restaurant_member`.
 - Functional verdict: the grants are correct. Both functions must run as `SECURITY DEFINER` because `authenticated` has no direct INSERT privilege on `public.restaurants` or `public.restaurant_memberships`, and both are meant to be called by signed-in users.
 - Security verdict: `search_path` is fixed and `PUBLIC`/`anon` execution is revoked. `create_restaurant` derives the owner from `auth.uid()` and creates an unpublished restaurant. `set_restaurant_member` locks the tenant row, requires the caller to be an owner of that tenant, and cannot assign or change an owner membership.
 - Residual risk: any authenticated user can create a restaurant (spam/abuse) and warnings about authenticated execution of a definer function are expected. Add rate limiting and moderation before public onboarding.
-- Safe experimental fix: `db/migrations/202612180004_harden_function_acl.sql` re-asserts `search_path = ''` and the exact least-privilege ACLs for the six definer RPC/helpers. It changes no behavior or data and is not applied to production. `db/tests/secure-checkout-ci-function-acl.sql` checks search_path, function ACLs and direct-write denial. `db/rollback/202612180004_harden_function_acl.sql` is an intentional no-op because the migration only re-asserts existing protections.
+- Safe experimental fix: `db/migrations/20261217131200_harden_function_acl.sql` re-asserts `search_path = ''` and the exact least-privilege ACLs for the six definer RPC/helpers. It changes no behavior or data and is not applied to production. `db/tests/secure-checkout-ci-function-acl.sql` checks search_path, function ACLs and direct-write denial. `db/rollback/20261217131200_harden_function_acl.sql` is an intentional no-op because the migration only re-asserts existing protections.
 
 ## 12. Production schema review (Phase 5) — blocked, no connection made
 
 - No Supabase credential, CLI login, MCP tool or schema dump exists in this environment. Production was not contacted.
-- Known production migration history: `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`. These names do not match `db/migrations/202612160001_phase2_foundation.sql` or a currency-index migration, so history reconciliation is required before any apply.
-- Production is missing the review-only order migrations `202612170002`, `202612170003` and `202612180004` (not applied by design).
-- Risks if applied blindly: migration history mismatch, function ACL/search_path drift, missing indexes or constraints from the foundation, and untested checkout migration against real data.
-- Safe apply plan: obtain a read-only schema-only dump or read-only role; diff tables, columns, constraints, indexes, RLS policies, functions, grants and migration history; approve a baseline migration; apply on a disposable PostgreSQL 17 database and a Supabase staging branch; run all SQL and HTTP suites; then apply to production only with an explicit owner approval and adb backup/restore plan.
+- Known Production migration history: `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`. PR #29 renames the repository baseline and index migration files to these exact versions/names; the local ledger test will verify the resulting history before any hosted staging check.
+- Production is missing the review-only order and hardening migrations `20261217131000`, `20261217131100`, `20261217131200` and `20261217131300` (not applied by design).
+- Risks if applied blindly: no hosted staging proof, future business data could be written before rollback rehearsal, Production ACL findings remain, and checkout integration is not enabled. Ledger alignment is proposed in PR #29 but must pass CI first.
+- Safe apply plan: foundation catalog snapshot parity is verified. After PR #29 passes and is merged, validate the migration list with a linked read-only check; apply to an isolated hosted staging project; run SQL, Auth/PostgREST and browser suites; rehearse backup/restore; then consider Production only with separate explicit owner approval.
 - Rollback plan: keep the three reverse migrations in `db/rollback/`; verify them on a disposable database before production. A production rollback must use the Supabase backup or a reviewed reverse migration after confirming data compatibility.
 
 ## 13. Master Blueprint alignment (Phase 7)
@@ -288,7 +291,7 @@ The `DAWQLY Project Master Blueprint AR.pdf` file is not present in this workspa
 | Feature                   | Status                           | Evidence and gap                                                                                                                                                                      |
 | ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Customer browsing         | Prototype only                   | Bilingual home, restaurant list/detail and menu use local sample data. Public REST client exists in PR #2 but is not wired.                                                           |
-| Restaurants and branches  | Partially implemented            | Schema, RLS and tenant FKs exist in review migrations; frontend is demo data. Production schema is not compared (F16).                                                                |
+| Restaurants and branches  | Partially implemented            | Schema, RLS and tenant FKs exist in review migrations; frontend is demo data. Production foundation catalog parity is verified read-only (F16); hosted runtime staging remains pending.                                                                |
 | Menu and customization    | Partially implemented            | Catalog schema, modifier groups/options and local cart customizer exist; live catalog and server-backed menu UI are not wired.                                                        |
 | Customer accounts         | Not started (UI)                 | Profiles and auth FKs exist; no sign-in/sign-up UI and sign-in button is disabled.                                                                                                    |
 | Restaurant staff accounts | Partially implemented (backend)  | Membership roles, helpers, provisioning and member management RPCs with tests; no restaurant dashboard UI.                                                                            |
@@ -386,7 +389,7 @@ To execute item 1, provide one of:
 1. A read-only connection string or temporary read-only role for Production, handled by the owner (then run read-only catalog queries or `pg_dump --schema-only --no-owner --no-privileges`).
 2. A `schema-only` dump file from Production. Then compare tables, columns, constraints, indexes, RLS policies, functions, grants and migration history with `db/migrations/` and record the diff.
 
-Known mismatch: Production migration names `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index` do not match `db/migrations/202612160001_phase2_foundation.sql`; history reconciliation is required before any Production apply.
+Current mapping proposal: Production baseline versions `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index` are now used by repository filenames in PR #29. The local migration-ledger check must pass before this mapping is considered ready for hosted staging. Do not apply any Production migration from this report.
 
 ## 19. Re-review of PR #13, #12, #2 and #11
 
@@ -462,7 +465,7 @@ Recommended order (all need explicit owner approval; nothing merged here):
 Owner approvals needed before action:
 
 - Approve the merge order above and each merge.
-- Provide read-only Production access or a schema-only dump to close F16 and reconcile migration history.
+- Review PR #29 and its local migration-ledger CI proof; then provision hosted staging.
 - Approve a Production migration and rollback window separately; never apply migrations from this round.
 - Confirm the hosting target for CSP/headers and check headers after the first preview deployment.
 - Approve enabling any checkout or payment work; both remain disabled.
