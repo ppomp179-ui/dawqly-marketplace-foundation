@@ -35,6 +35,7 @@ GitHub Actions on the new commits:
 | #26 | `fix/arabic-search-normalization-integration` / `dd0f4a8` | open, stacked on #16 branch | CI SUCCESS on final head (run 50516700855): audit, typecheck, lint, format, 39 tests, build | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `31fb78c` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP SUCCESS (runs 50517183380, 50517183499, 50517183406); 79 HTTP assertions | Merge after #22; F22 ACL hardening plus restaurant/member JWT authorization tests |
 | #27 | `fix/production-currency-index-after-f22` / `45ed7ad` | open, stacked on #24 branch | CI + PostgreSQL F16 snapshot/checkout SQL + local Supabase Auth/PostgREST all SUCCESS (runs 50519707147, 50519707142, 50519707154); F16 exact match + 79 HTTP assertions | Merge after #24; reconciles currency index and gates foundation catalog parity |
+| #28 | `test/mobile-navigation-accessibility` / `0b9f865` | open, stacked on #16 branch | CI SUCCESS (run 50520194959): 542-package audit, typecheck, lint, format, 42 tests/6 files, build | Merge after #16; adds tests for mobile menu focus/Escape, RTL/LTR, locale and location preferences |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
 | #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
@@ -54,13 +55,14 @@ GitHub Actions on the new commits:
 4. **#22 → `main`** after #16. Retarget the rollback proof to `main` and rerun all three gates.
 5. **#24 → `main`** after #22. Retarget it to `main` and rerun CI/SQL/local Supabase gates; this adds F22 ACL hardening plus real Auth/PostgREST restaurant/member authorization tests.
 6. **#27 → `main`** after #24. Retarget to `main`, rerun all gates and merge the Production currency-index representation only after #24 is merged.
-7. **#15 → `main`**. Re-run CI on the merge result.
-8. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
-9. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
-10. **#20 → `main`** (read-only Production schema comparison findings).
-11. **#21 → `main`** (review record and evidence).
-12. After the merges, close with approval: #17, #2, #11, #12, #13, #14 and #4 (Arabic search behavior superseded by #26).
-13. #3 and #7 remain independent.
+7. **#28 → `main`** after #16. Retarget the mobile navigation test PR to `main` and rerun CI.
+8. **#15 → `main`**. Re-run CI on the merge result.
+9. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+10. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
+11. **#20 → `main`** (read-only Production schema comparison findings).
+12. **#21 → `main`** (review record and evidence).
+13. After the merges, close with approval: #17, #2, #11, #12, #13, #14 and #4 (Arabic search behavior superseded by #26).
+14. #3 and #7 remain independent.
 
 Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
 
@@ -176,7 +178,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F26 findings register
+## 8. Detailed F1–F27 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -322,6 +324,12 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Evidence: [CI run 50519707147](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50519707147), [SQL/F16 run 50519707142](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50519707142), [local Supabase run 50519707154](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50519707154). **Status: VERIFIED on PR #27; NOT APPLIED to Production.**
   - Residual risk: the index is represented and tested, but historical migration IDs still block automated Production migration application. Do not apply repository migrations until the ledger is reconciled.
 
+
+- **F27 — Mobile navigation/accessibility controls lacked DOM regression coverage (Low; tests added in PR #28 and CI verified).**
+  - Discovery: before PR #28, the suite covered routing and locale state but had no rendered-component tests for mobile menu focus management, Escape handling, or header language/location controls.
+  - Fix: PR #28 adds `src/test/site-header.test.tsx` using jsdom and React Testing Library. It covers opening/closing the mobile menu, `aria-expanded`, focus moving into the menu, Escape restoring focus, language switching with correct document `lang`/direction and persistence, and validation/persistence of location selection.
+  - Evidence: [PR #28 CI run 50520194959](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50520194959) — PASS: 542 packages audited, TypeScript, ESLint, Prettier, **42 tests across 6 files**, production build. **Status: VERIFIED on PR #28; not merged to main.**
+  - Residual risk: these are jsdom component tests, not full cross-browser/device E2E tests. Keep mobile Safari/Chrome and real-device layout checks in the hosted/staging release gate.
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
