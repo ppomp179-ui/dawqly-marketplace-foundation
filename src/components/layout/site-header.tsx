@@ -76,7 +76,7 @@ export function SiteHeader() {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             <label className="flex h-10 items-center gap-2 rounded-full border border-border bg-card px-3 text-sm text-foreground focus-within:ring-2 focus-within:ring-ring">
               <MapPin className="size-4 text-accent" aria-hidden="true" />
               <span className="sr-only">{t.location}</span>
@@ -115,7 +115,7 @@ export function SiteHeader() {
             </Button>
           </div>
 
-          <div className="flex items-center gap-1 md:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
             <Button
               variant="ghost"
               size="icon"
@@ -143,7 +143,7 @@ export function SiteHeader() {
           ref={mobileNavigationRef}
           id="mobile-navigation"
           className={cn(
-            "border-t border-border bg-background md:hidden",
+            "border-t border-border bg-background lg:hidden",
             menuOpen ? "block" : "hidden",
           )}
         >
