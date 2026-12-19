@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   PublicCatalogError,
+  fetchPublishedRestaurantBySlug,
   fetchPublishedRestaurantCatalog,
   fetchPublishedRestaurants,
   isPublicCatalogConfigured,
@@ -485,4 +486,28 @@ describe("public catalog client", () => {
       expect(fetchMock).toHaveBeenCalledTimes(6);
     });
   });
+  describe("published restaurant lookup by slug", () => {
+    it("returns a published restaurant by a validated slug", async () => {
+      fetchMock.mockResolvedValue(jsonResponse([VALID_RECORD]));
+      await expect(fetchPublishedRestaurantBySlug("Demo-Restaurant")).resolves.toEqual(VALID_RECORD);
+      const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("slug")).toBe("eq.demo-restaurant");
+      expect(url.searchParams.get("is_published")).toBe("eq.true");
+      expect(url.searchParams.get("limit")).toBe("1");
+    });
+
+    it("returns null when the slug is not publicly visible", async () => {
+      fetchMock.mockResolvedValue(jsonResponse([]));
+      await expect(fetchPublishedRestaurantBySlug("not-published")).resolves.toBeNull();
+    });
+
+    it("rejects malformed slugs before making a request", async () => {
+      await expect(fetchPublishedRestaurantBySlug("../private")).rejects.toMatchObject({
+        name: "PublicCatalogError",
+        message: "A valid restaurant slug is required.",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+  });
+
 });

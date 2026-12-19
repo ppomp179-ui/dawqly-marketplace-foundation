@@ -111,6 +111,27 @@ export async function fetchPublishedRestaurants(
   );
 }
 
+/** Fetch one published restaurant by a validated public URL slug. */
+export async function fetchPublishedRestaurantBySlug(
+  slug: string,
+  options?: Pick<PublicCatalogPageOptions, "signal">,
+): Promise<PublicRestaurantRecord | null> {
+  const normalizedSlug = slug.trim().toLowerCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
+    throw new PublicCatalogError("A valid restaurant slug is required.");
+  }
+  const rows = await fetchPublicRows(
+    "restaurants",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    { slug: "eq." + normalizedSlug, is_published: "eq.true" },
+    "name_ar.asc",
+    { page: 0, pageSize: 1, ...(options?.signal ? { signal: options.signal } : {}) },
+    isPublicRestaurantRecord,
+    { defaultPageSize: 1, maxPageSize: 1 },
+  );
+  return rows[0] ?? null;
+}
+
 function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantRecord {
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
