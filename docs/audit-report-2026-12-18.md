@@ -1,5 +1,8 @@
 # DAWQLY full audit report — 2026-12-18
 
+> **Follow-up verification — 2026-12-19:** This report was originally written before Production read-only access was used. The later read-only comparison found exact foundation catalog parity (16 tables, 125 columns, 72 constraints, 60 RLS policies, 27 triggers, 52 indexes, 10 functions), plus 14 currency rows matching the migration seed. PR #27's exact snapshot test passed. Production's only recorded migration versions are `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`; PR #29 proposes using these exact filenames and adds a local migration-ledger test. No Production migration has been applied; hosted staging and owner approval remain mandatory.
+
+
 **Branch:** `feature/freebuff-full-audit` (from `c96b0c0`, independent branch, not merged)
 **Scope:** whole repository on `c96b0c0` plus the audit fixes on this branch. Open PRs #2, #3, #4, #7 and #11 were inspected read-only and were not modified.
 **Production safety:** no production database access or changes, no deployment, live checkout stayed disabled, no paid service used.
