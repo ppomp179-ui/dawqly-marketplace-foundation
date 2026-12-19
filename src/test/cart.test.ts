@@ -24,6 +24,14 @@ describe("client cart draft domain", () => {
     expect(first.lines[0]?.quantity).toBe(1);
   });
 
+  it("does not collide when modifier labels contain key separators", () => {
+    const first = addToCart(emptyCart(), "demo-restaurant", "demo-item", ["a|b", "c"]);
+    const next = addToCart(first, "demo-restaurant", "demo-item", ["a", "b|c"]);
+
+    expect(next.lines).toHaveLength(2);
+    expect(getCartLineKey(next.lines[0]!)).not.toBe(getCartLineKey(next.lines[1]!));
+  });
+
   it("keeps different customization choices as separate cart lines", () => {
     const first = addToCart(emptyCart(), "ajeena", "garden-pizza", ["Spicy"]);
     const next = addToCart(first, "ajeena", "garden-pizza", ["Extra cheese"]);
