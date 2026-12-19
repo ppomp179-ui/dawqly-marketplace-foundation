@@ -31,6 +31,7 @@ GitHub Actions on the new commits:
 | ---------- | ----------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean; technical review recorded, human approval pending | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
+| #24 | `security/f22-least-privilege-acl` / `c5ba68a` | open, stacked on #22 branch | CI + SQL staging SUCCESS; local Supabase HTTP pending (run 50514468277) | Merge after #22; adds F22 effective ACL/default-privilege hardening |
 | #24 | `security/f22-least-privilege-acl` / `c5ba68a` | open, stacked on #22 branch | CI + SQL staging SUCCESS; local Supabase HTTP pending (run 50514468277) | Merge after #22; closes F22 after all checks pass |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `074a69e` | open, clean | 2 checks SUCCESS on `074a69e` | Merge after #16; adapter only, not wired, checkout disabled |
