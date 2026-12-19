@@ -189,6 +189,42 @@ seed({
     "anonymous cannot read memberships",
     `HTTP ${memberships.status}`,
   );
+
+  const publicCatalogTables = [
+    { name: "branches", expectedCount: 2 },
+    { name: "categories", expectedCount: 2 },
+    { name: "menu_items", expectedCount: 2 },
+    { name: "menu_item_modifier_groups", expectedCount: 1 },
+    { name: "modifier_groups", expectedCount: 1 },
+    { name: "modifier_options", expectedCount: 1 },
+  ];
+  const publicCatalogRows = new Map();
+  for (const table of publicCatalogTables) {
+    const response = await http(
+      `/rest/v1/${table.name}?select=*&order=id.asc`,
+    );
+    assert(
+      response.status === 200 &&
+        Array.isArray(response.json) &&
+        response.json.length === table.expectedCount,
+      `anonymous can read the published ${table.name} catalog`,
+      `HTTP ${response.status}, rows ${Array.isArray(response.json) ? response.json.length : "invalid"}`,
+    );
+    publicCatalogRows.set(table.name, response.json);
+  }
+  const publicLinks = publicCatalogRows.get("menu_item_modifier_groups");
+  assert(
+    publicLinks[0]?.restaurant_id === IDS.restaurantA &&
+      publicLinks[0]?.menu_item_id === IDS.itemA &&
+      publicLinks[0]?.modifier_group_id === "a6000000-0000-4000-8000-000000000001",
+    "anonymous modifier-group links remain scoped to the published item and restaurant",
+  );
+  const publicOptions = publicCatalogRows.get("modifier_options");
+  assert(
+    publicOptions[0]?.restaurant_id === IDS.restaurantA &&
+      publicOptions[0]?.modifier_group_id === "a6000000-0000-4000-8000-000000000001",
+    "anonymous modifier options remain scoped to their published group",
+  );
 }
 
 // --- Restaurant self-service and membership management over real Auth/PostgREST ----
