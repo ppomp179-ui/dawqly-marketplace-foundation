@@ -6,8 +6,8 @@
  * - no service-role secret is allowed here;
  * - public RLS policies remain the authorization boundary.
  *
- * It is not yet wired into the prototype pages. Connect it only after the
- * frontend/database field mapping and loading/error UX are reviewed.
+ * Live-mode pages call this adapter with explicit loading, error and empty states.
+ * The adapter remains read-only; no cart or order mutation is performed here.
  */
 
 export type PublicRestaurantRecord = {
