@@ -69,6 +69,12 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Local stack endpoints exported."
 
+      - name: Verify effective ACLs and future defaults on local Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
+
       - name: Run real Auth JWT, PostgREST RPC, RLS and lifecycle integration tests
         env:
           RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}
