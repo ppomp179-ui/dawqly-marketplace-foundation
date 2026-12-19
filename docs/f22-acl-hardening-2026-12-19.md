@@ -41,7 +41,7 @@ Production catalog inspection shows the current 16 DAWQLY public tables and `aud
 ## Release boundary
 
 - This change is a review-only migration and is not applied to Supabase Production.
-- F22 remains **implemented in a branch / partially verified** until the Supabase local Auth/PostgREST workflow also succeeds.
+- F22 is **verified in the PR branch**: GitHub Actions CI, disposable PostgreSQL staging (including effective ACL/default checks and rollback residue), and local Supabase Auth/PostgREST HTTP integration all passed on head `c5ba68a`. This is not Production remediation or approval to apply the migration.
 - Production schema reconciliation (F16) remains blocked until the owner provides read-only schema output and the migration history mismatch is resolved.
 - Hosted Staging has not been created or tested.
 - Do not run `supabase db push` or apply migrations to Production based on this PR.
