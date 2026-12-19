@@ -343,7 +343,8 @@ const translations = {
     partnerDisabled: "Onboarding form unavailable in this demo",
     liveCatalogRibbon: "Published catalogue · Read only · No orders or payments",
     liveCatalogTitle: "Published restaurants",
-    liveCatalogDescription: "This page reads published restaurant records directly from the DAWQLY catalogue.",
+    liveCatalogDescription:
+      "This page reads published restaurant records directly from the DAWQLY catalogue.",
     liveCatalogSearch: "Search by restaurant name or description",
     liveCatalogLoading: "Loading restaurant catalogue...",
     liveCatalogConfigurationError:
