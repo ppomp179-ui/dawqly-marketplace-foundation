@@ -1,5 +1,5 @@
 -- DAWQLY hardening addendum for review-only secure checkout SQL.
--- Apply only after 202612160001_phase2_foundation.sql and 202612170002_secure_order_storage.sql.
+-- Apply only after 20261217130527_dawqly_phase2_initial_schema.sql, 20261217130942_dawqly_currency_fk_index.sql and 20261217131000_secure_order_storage.sql.
 -- Never run against production before staged validation and rollback review.
 BEGIN;
 
