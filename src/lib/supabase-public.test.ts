@@ -452,9 +452,12 @@ describe("public catalog client", () => {
       });
 
       expect(fetchMock).toHaveBeenCalledTimes(6);
-      for (const [, init] of fetchMock.mock.calls) {
-        expect(init?.headers).toMatchObject({ Range: "20-29" });
+      for (const [input, init] of fetchMock.mock.calls) {
+        const url = input instanceof URL ? input : new URL(String(input));
         expect(init?.signal).toBe(controller.signal);
+        expect(init?.headers).toMatchObject({
+          Range: url.pathname.endsWith("/menu_items") ? "20-29" : "0-199",
+        });
       }
     });
 
