@@ -15,7 +15,9 @@ Repository migrations awaiting comparison:
 - `db/migrations/202612170002_secure_order_storage.sql` — orders, order_items, submit_order, transition RPC, RLS and revokes.
 - `db/migrations/202612170003_harden_checkout_and_currency.sql` — NULL validation, currency-change guard, order hardening.
 - `db/migrations/202612180004_harden_function_acl.sql` — explicit function EXECUTE/SELECT revokes and search_path hardening.
-- Rollbacks: `db/rollback/202612160001_phase2_foundation.sql`, `202612170002_secure_order_storage.sql`, `202612170003_harden_checkout_and_currency.sql`, `202612180004_harden_function_acl.sql` (intentional no-op).
+- `db/migrations/202612190005_least_privilege_public_acl.sql` — F22 least-privilege current/default ACL hardening (PR #24).
+- `db/migrations/202612190006_reconcile_restaurant_currency_fk_index.sql` — idempotent representation of the existing Production currency lookup index (PR #27).
+- Rollbacks: `db/rollback/202612160001_phase2_foundation.sql`, `202612170002_secure_order_storage.sql`, `202612170003_harden_checkout_and_currency.sql`, `202612180004_harden_function_acl.sql` (intentional no-op), `202612190005_least_privilege_public_acl.sql` (intentional no-op) and `202612190006_reconcile_restaurant_currency_fk_index.sql` (intentional no-op to preserve a pre-existing managed index).
 
 The repository apply chain was reversed in a disposable PostgreSQL 19 database on 2026-12-19. After the full reverse chain (`0004` then `0003` then `0002` then `0001`), the database had no tables, types, functions, policies, grants or `dawqly_private` schema left in the application scope; only the `public` schema and the disposable `auth` shim remained. Rollbacks must always run in strict reverse order. A partial rollback that skips `0003` leaves an older `submit_order` and trigger body that no longer matches the dropped order tables.
 
@@ -88,13 +90,13 @@ Store the dump outside the repository; do not commit connection strings, keys, r
 - **Do not apply any repository migration to Production yet.** Although the foundation shape now matches for tables/columns and core object counts, exact policy/constraint/trigger/function definitions and migration-history mapping are not fully reconciled.
 - `202612170002_secure_order_storage.sql` and `202612170003_harden_checkout_and_currency.sql` remain review-only. They add checkout objects absent from Production and require hosted or equivalent staging proof plus a separately approved rollout.
 - `202612180004_harden_function_acl.sql` and `202612190005_least_privilege_public_acl.sql` remain review-only security changes. F22 has passed disposable PostgreSQL and local Supabase tests, but no Production application is authorized.
-- `202612190006_reconcile_restaurant_currency_fk_index.sql` is proposed in PR #27 to represent the existing Production currency lookup index in repository migrations. It is idempotent; its CI is pending at this document revision.
+- `202612190006_reconcile_restaurant_currency_fk_index.sql` represents the existing Production currency lookup index in repository migrations. Its `CREATE INDEX IF NOT EXISTS` and smoke assertion passed in PostgreSQL staging and the local Supabase stack on PR #27.
 
 ## Staging and rollback plan (do not execute on production)
 
-1. Create a free/local Supabase staging project or local Supabase CLI stack; apply repository migrations in order 0001→0004; run `db/tests/supabase-local-http-integration.mjs`, SQL staging/negative/RLS/RPC tests and Security Advisor.
+1. Use a free/local Supabase CLI stack; apply repository migrations in order 0001→0006; run `db/tests/supabase-local-http-integration.mjs`, SQL staging/negative/RLS/RPC/ACL/currency-index tests and Security Advisor.
 2. Compare production dump against the staged database; produce a diff report and resolve every mismatch.
-3. Test rollback chain in a disposable clone: 0004→0003→0002→0001 using `db/rollback/`; verify no order data loss path is hidden and that Phase 2 tables/functions return to the pre-order state.
+3. Test rollback chain in a disposable clone: 0006→0005→0004→0003→0002→0001 using `db/rollback/`; verify no order data loss path is hidden and that Phase 2 tables/functions return to the pre-order state.
 4. Back up production (`pg_dump` schema+data snapshot) and record restore procedure before any approved window.
 5. Apply only through an approved change with owner sign-off; verify advisor warnings and smoke checks after apply.
 
