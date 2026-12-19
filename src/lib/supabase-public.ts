@@ -97,11 +97,157 @@ export function isPublicCatalogConfigured(): boolean {
  * Fetch a bounded page of published restaurants.
  * Uses exact column selection, stable ordering, and server-side pagination.
  */
-export async function fetchPublishedRestaurants(options?: {
+export async function fetchPublishedRestaurants(
+  options?: PublicCatalogPageOptions,
+): Promise<PublicRestaurantRecord[]> {
+  return fetchPublicRows(
+    "restaurants",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    { is_published: "eq.true" },
+    "name_ar.asc",
+    options,
+    isPublicRestaurantRecord,
+  );
+}
+
+function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantRecord {
+  if (value === null || typeof value !== "object") return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record["id"] === "string" &&
+    typeof record["slug"] === "string" &&
+    typeof record["name_ar"] === "string" &&
+    typeof record["name_en"] === "string" &&
+    typeof record["description_ar"] === "string" &&
+    typeof record["description_en"] === "string" &&
+    typeof record["currency_code"] === "string" &&
+    record["is_published"] === true
+  );
+}
+
+
+export type PublicCatalogPageOptions = {
   page?: number;
   pageSize?: number;
   signal?: AbortSignal;
-}): Promise<PublicRestaurantRecord[]> {
+};
+
+export type PublicBranchRecord = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  public_address_ar: string;
+  public_address_en: string;
+  timezone: string;
+  is_published: true;
+};
+
+export type PublicCategoryRecord = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  sort_order: number;
+  is_published: true;
+};
+
+type NumericValue = number | string;
+
+type PublicMenuItemRow = {
+  id: string;
+  restaurant_id: string;
+  category_id: string;
+  name_ar: string;
+  name_en: string;
+  description_ar: string;
+  description_en: string;
+  price: NumericValue;
+  is_available: boolean;
+  sort_order: number;
+  is_published: true;
+};
+
+type PublicMenuItemModifierGroupRow = {
+  id: string;
+  restaurant_id: string;
+  menu_item_id: string;
+  modifier_group_id: string;
+  sort_order: number;
+  is_published: true;
+};
+
+type PublicModifierGroupRow = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  min_selections: number;
+  max_selections: number;
+  is_published: true;
+};
+
+type PublicModifierOptionRow = {
+  id: string;
+  restaurant_id: string;
+  modifier_group_id: string;
+  name_ar: string;
+  name_en: string;
+  price_delta: NumericValue;
+  is_available: boolean;
+  is_published: true;
+};
+
+export type PublicModifierOption = Omit<PublicModifierOptionRow, "price_delta"> & {
+  price_delta: number;
+};
+
+export type PublicModifierGroup = PublicModifierGroupRow & {
+  options: PublicModifierOption[];
+};
+
+export type PublicMenuItemModifierGroup = {
+  id: string;
+  sort_order: number;
+  group: PublicModifierGroup;
+};
+
+export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
+  price: number;
+  modifier_groups: PublicMenuItemModifierGroup[];
+};
+
+export type PublicRestaurantCatalog = {
+  branches: PublicBranchRecord[];
+  categories: PublicCategoryRecord[];
+  menuItems: PublicMenuItem[];
+};
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const DEFAULT_CATALOG_PAGE_SIZE = 100;
+const MAX_CATALOG_PAGE_SIZE = 200;
+
+function normalizePage(options?: PublicCatalogPageOptions) {
+  const requestedPage = options?.page ?? 0;
+  const requestedPageSize = options?.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE;
+  const page = Number.isFinite(requestedPage)
+    ? Math.min(1_000_000, Math.max(0, Math.floor(requestedPage)))
+    : 0;
+  const pageSize = Number.isFinite(requestedPageSize)
+    ? Math.min(MAX_CATALOG_PAGE_SIZE, Math.max(1, Math.floor(requestedPageSize)))
+    : DEFAULT_CATALOG_PAGE_SIZE;
+  const from = page * pageSize;
+  return { pageSize, from, to: from + pageSize - 1 };
+}
+
+async function fetchPublicRows<T>(
+  table: string,
+  select: string,
+  filters: Record<string, string>,
+  order: string,
+  options: PublicCatalogPageOptions | undefined,
+  isRecord: (value: unknown) => value is T,
+): Promise<T[]> {
   const config = readConfig();
   if (!config) {
     throw new PublicCatalogError(
@@ -109,19 +255,14 @@ export async function fetchPublishedRestaurants(options?: {
     );
   }
 
-  const page = Math.max(0, Math.floor(options?.page ?? 0));
-  const pageSize = Math.min(50, Math.max(1, Math.floor(options?.pageSize ?? 20)));
-  const from = page * pageSize;
-  const to = from + pageSize - 1;
-
-  const endpoint = new URL("/rest/v1/restaurants", config.url);
-  endpoint.searchParams.set(
-    "select",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
-  );
-  endpoint.searchParams.set("is_published", "eq.true");
-  endpoint.searchParams.set("order", "name_ar.asc");
+  const { pageSize, from, to } = normalizePage(options);
+  const endpoint = new URL(`/rest/v1/${table}`, config.url);
+  endpoint.searchParams.set("select", select);
+  endpoint.searchParams.set("order", order);
   endpoint.searchParams.set("limit", String(pageSize));
+  for (const [key, value] of Object.entries(filters)) {
+    endpoint.searchParams.set(key, value);
+  }
 
   const response = await fetch(endpoint, {
     method: "GET",
@@ -145,21 +286,224 @@ export async function fetchPublishedRestaurants(options?: {
   if (!Array.isArray(payload)) {
     throw new PublicCatalogError("Supabase returned an unexpected catalog response.");
   }
-
-  return payload.filter(isPublicRestaurantRecord);
+  return payload.filter(isRecord);
 }
 
-function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantRecord {
-  if (value === null || typeof value !== "object") return false;
-  const record = value as Record<string, unknown>;
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function isBoolean(value: unknown): value is boolean {
+  return typeof value === "boolean";
+}
+
+function isInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value);
+}
+
+function parseNonNegativeNumeric(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !/^\d+(?:\.\d+)?$/.test(value.trim())) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
+  if (!isRecord(value)) return false;
   return (
-    typeof record["id"] === "string" &&
-    typeof record["slug"] === "string" &&
-    typeof record["name_ar"] === "string" &&
-    typeof record["name_en"] === "string" &&
-    typeof record["description_ar"] === "string" &&
-    typeof record["description_en"] === "string" &&
-    typeof record["currency_code"] === "string" &&
-    record["is_published"] === true
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    typeof value["public_address_ar"] === "string" &&
+    typeof value["public_address_en"] === "string" &&
+    isNonEmptyString(value["timezone"]) &&
+    value["is_published"] === true
   );
+}
+
+function isPublicCategoryRecord(value: unknown): value is PublicCategoryRecord {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    isInteger(value["sort_order"]) &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicMenuItemRow(value: unknown): value is PublicMenuItemRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["category_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    typeof value["description_ar"] === "string" &&
+    typeof value["description_en"] === "string" &&
+    parseNonNegativeNumeric(value["price"]) !== null &&
+    isBoolean(value["is_available"]) &&
+    isInteger(value["sort_order"]) &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicMenuItemModifierGroupRow(
+  value: unknown,
+): value is PublicMenuItemModifierGroupRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["menu_item_id"]) &&
+    isNonEmptyString(value["modifier_group_id"]) &&
+    isInteger(value["sort_order"]) &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicModifierGroupRow(value: unknown): value is PublicModifierGroupRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    isInteger(value["min_selections"]) &&
+    isInteger(value["max_selections"]) &&
+    value["min_selections"] >= 0 &&
+    value["max_selections"] >= value["min_selections"] &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicModifierOptionRow(value: unknown): value is PublicModifierOptionRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["modifier_group_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    parseNonNegativeNumeric(value["price_delta"]) !== null &&
+    isBoolean(value["is_available"]) &&
+    value["is_published"] === true
+  );
+}
+
+/**
+ * Fetches one restaurant's publicly visible operational catalog.
+ *
+ * This is read-only. RLS policies remain the authorization boundary; the
+ * restaurant UUID filter only reduces the response and is not a permission.
+ * The schema currently has no restaurant/menu image fields, so this adapter
+ * deliberately does not invent image URLs or operating hours.
+ */
+export async function fetchPublishedRestaurantCatalog(
+  restaurantId: string,
+  options?: PublicCatalogPageOptions,
+): Promise<PublicRestaurantCatalog> {
+  if (!UUID_PATTERN.test(restaurantId)) {
+    throw new PublicCatalogError("A valid restaurant ID is required to read its catalog.");
+  }
+
+  const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
+  const [branches, categories, menuRows, assignments, groups, optionsRows] = await Promise.all([
+    fetchPublicRows(
+      "branches",
+      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc",
+      options,
+      isPublicBranchRecord,
+    ),
+    fetchPublicRows(
+      "categories",
+      "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc,name_ar.asc",
+      options,
+      isPublicCategoryRecord,
+    ),
+    fetchPublicRows(
+      "menu_items",
+      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price,is_available,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc,name_ar.asc",
+      options,
+      isPublicMenuItemRow,
+    ),
+    fetchPublicRows(
+      "menu_item_modifier_groups",
+      "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc",
+      options,
+      isPublicMenuItemModifierGroupRow,
+    ),
+    fetchPublicRows(
+      "modifier_groups",
+      "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc",
+      options,
+      isPublicModifierGroupRow,
+    ),
+    fetchPublicRows(
+      "modifier_options",
+      "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta,is_available,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc",
+      options,
+      isPublicModifierOptionRow,
+    ),
+  ]);
+
+  const categoryIds = new Set(categories.map((category) => category.id));
+  const groupRowsById = new Map(groups.map((group) => [group.id, group]));
+  const optionsByGroupId = new Map<string, PublicModifierOption[]>();
+  for (const option of optionsRows) {
+    const priceDelta = parseNonNegativeNumeric(option.price_delta);
+    if (priceDelta === null) continue;
+    const bucket = optionsByGroupId.get(option.modifier_group_id) ?? [];
+    bucket.push({ ...option, price_delta: priceDelta });
+    optionsByGroupId.set(option.modifier_group_id, bucket);
+  }
+
+  const assignmentsByMenuItemId = new Map<string, PublicMenuItemModifierGroup[]>();
+  for (const assignment of assignments) {
+    const group = groupRowsById.get(assignment.modifier_group_id);
+    if (!group) continue;
+    const bucket = assignmentsByMenuItemId.get(assignment.menu_item_id) ?? [];
+    bucket.push({
+      id: assignment.id,
+      sort_order: assignment.sort_order,
+      group: {
+        ...group,
+        options: optionsByGroupId.get(group.id) ?? [],
+      },
+    });
+    assignmentsByMenuItemId.set(assignment.menu_item_id, bucket);
+  }
+
+  const menuItems: PublicMenuItem[] = menuRows.flatMap((item) => {
+    const price = parseNonNegativeNumeric(item.price);
+    if (price === null || !categoryIds.has(item.category_id)) return [];
+    return [{
+      ...item,
+      price,
+      modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
+        (left, right) => left.sort_order - right.sort_order,
+      ),
+    }];
+  });
+
+  return { branches, categories, menuItems };
 }
