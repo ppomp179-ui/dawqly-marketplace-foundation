@@ -126,7 +126,6 @@ function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantReco
   );
 }
 
-
 export type PublicCatalogPageOptions = {
   page?: number;
   pageSize?: number;
@@ -365,9 +364,7 @@ function isPublicMenuItemRow(value: unknown): value is PublicMenuItemRow {
   );
 }
 
-function isPublicMenuItemModifierGroupRow(
-  value: unknown,
-): value is PublicMenuItemModifierGroupRow {
+function isPublicMenuItemModifierGroupRow(value: unknown): value is PublicMenuItemModifierGroupRow {
   if (!isRecord(value)) return false;
   return (
     isNonEmptyString(value["id"]) &&
