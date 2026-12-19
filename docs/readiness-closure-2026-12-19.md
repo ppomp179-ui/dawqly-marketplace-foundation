@@ -1,0 +1,298 @@
+# Readiness closure: rollback CI proof, read-only audit hardening, and pre-merge plans — 2026-12-19
+
+This document is a technical record with evidence. It is **not** a formal approval from a human reviewer to merge. Merge and protection decisions remain with the repository owner.
+
+Safety: no PR was merged, `main` was not changed, no production database or service was contacted, no migration ran on production, no deployment, no live checkout or payment, no paid resource, no secret. All SQL checks ran on a disposable local PostgreSQL 19 database or on free GitHub Actions runners.
+
+## 1. Work done in this stage
+
+1. New PR #22 (`test/rollback-residue-check`, commit `cd32360`, based on PR #16 head `d63382b`): adds `db/tests/secure-checkout-ci-rollback-verify.sql` and a separate step in `.github/workflows/secure-checkout-staging.yml` that runs it after the full reverse migration chain. PR #16 content and SHA are unchanged.
+2. PR #20 updated on `docs/production-schema-comparison` with commit `666fb1b`: the audit SQL now runs in `BEGIN TRANSACTION READ ONLY ... ROLLBACK`, has a guard that raises unless `transaction_read_only = on`, prints a mode-proof row, and the plan documents the local proof.
+3. PR #21 description updated with an explicit status note: it is a technical review record, not human approval to merge.
+4. GitHub `main` protection state verified through the API: `protected: false`, classic protection disabled, zero repository rulesets, zero active branch rules.
+
+## 2. Tests actually run
+
+Local disposable PostgreSQL 19.0 (port 55432, server started from `/tmp/pgbin`, stopped after tests):
+
+- PR #22 residue check, full chain: applied auth shim + migrations 0001→0004; check run before rollback **failed** and listed the remaining objects; ran rollback 0004→0003→0002→0001; check **passed**; created a stray `public.stray_leftover` table; check **failed**; dropped it; check **passed**; `auth.users` shim remained present. Result: **PASS**.
+- PR #20 read-only audit file: applied auth shim + 0001→0004 + synthetic `supabase_migrations.schema_migrations`; executed the whole file in one go. Result: **20 result sets**, the mode row printed `transaction_read_only = on`, all 13 query groups returned rows (effective function ACL and policies included), object count before/after was identical (153/153). A deliberate `CREATE TABLE` inside `BEGIN TRANSACTION READ ONLY` was rejected with **SQLSTATE 25006**. Running the file without its `BEGIN TRANSACTION READ ONLY` line made the guard raise `Read-only transaction required, transaction_read_only=off`. Result: **PASS**. Production was not contacted.
+
+GitHub Actions on the new commits:
+
+- PR #22 head `cd32360`: `validate` SUCCESS (run 50505646964), `disposable-postgres` SUCCESS (run 50505647045, includes the new residue step), `local-supabase-http` SUCCESS (run 50505647049).
+- PR #20 head `666fb1b`: `validate` SUCCESS (run 50505648655). The SQL staging workflow does not trigger for `db/audit/**`; the audit file is owner-run only.
+- Remote file contents for both branches were fetched and compared byte-for-byte with the tested local files: identical.
+
+## 3. PR status and merge plan
+
+<!-- prettier-ignore -->
+| PR | Branch / head | State | CI evidence | Role in merge |
+| ---------- | ----------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean, reviewed | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
+| #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
+| #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
+| #18 | `fix/pr11-clean-rebuild` / `074a69e` | open, clean | 2 checks SUCCESS on `074a69e` | Merge after #16; adapter only, not wired, checkout disabled |
+| #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
+| #20 | `docs/production-schema-comparison` / `666fb1b` | open, clean | CI SUCCESS on `666fb1b` | Merge any time after #16; audit plan and read-only SQL only |
+| #21 | `docs/pr16-integration-review-2026-12-19` / `26af54e` | open, clean | CI SUCCESS on `26af54e` | Merge last; review record, not approval |
+| #17 | `fix/main-prettier-format` / `6608c0d` | open | CI SUCCESS | Superseded by #16; close only with approval |
+| #2, #11 | old branches / `7b21262`, `c033713` | open | CI SUCCESS | Superseded by #19 and #18; close only with approval |
+| #12 | `feature/freebuff-full-audit` / `68d36d2` | open, conflicting | CI SUCCESS | Superseded by #16; close only with approval |
+| #13, #14 | target #12 branch / `8d4088c`, `582c36c` | open | CI SUCCESS | Included in #16; close only with approval |
+| #3, #4, #7 | docs / search / resilience | open, clean | CI SUCCESS | Independent; separate review, not in this integration |
+
+### Proposed merge order (owner approval required for each step)
+
+1. **#16 → `main`**. Merge commit of `d63382b` keeps the exact CI-tested SHA. #22 stays open and targets `integration/audit-prs-12-13-14`; after #16 merges, change #22 base to `main` (or open its change again from the same branch) so #16's SHA is not rewritten.
+2. **#22 → `main`**. Re-run CI on the new base; this turns the rollback empty-state proof into a permanent CI gate.
+3. **#15 → `main`**. Re-run CI on the merge result.
+4. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+5. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
+6. **#20 → `main`** (audit plan and read-only queries).
+7. **#21 → `main`** (review record and evidence).
+8. After the merges, close with approval: #17, #2, #11 (superseded by #16, #19, #18), #12, #13, #14 (superseded by #16).
+9. #3, #4, #7 remain separate.
+
+Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
+
+## 4. Rate limiting and abuse protection — design only, not implemented
+
+No rate limit exists in the repository. `public.create_restaurant(text,text,text,text)` is executable by any `authenticated` user and creates an unpublished restaurant plus an owner membership, with no count limit, no moderation queue and no per-user cap. The public catalog is readable by `anon` through RLS policies (`is_published` only). `submit_order` is idempotent per `(customer_id, request_key)` and serialized per customer+key, so retries are safe, but a client can create new pending orders with new keys without limit.
+
+### Threat model
+
+<!-- prettier-ignore -->
+| Threat | Current exposure | Impact |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| Account creation abuse (signup, OTP, password reset) | Supabase Auth settings not verified here; no CAPTCHA in app | Fake accounts, email quota, Auth cost |
+| Restaurant spam via `create_restaurant` | Any signed-in user, unlimited, slugs must be unique | Database clutter, fake listings (unpublished), support load |
+| RPC flooding: `submit_order` with fresh request keys | Unlimited per user | Order table growth, locks, support load |
+| RPC flooding: `transition_order_status` / `set_restaurant_member` | Role-gated; low abuse value | Minor |
+| Public read flooding (`/rest/v1/restaurants` and catalog tables as `anon`) | PostgREST allows arbitrary ranges; app client page 1–50 only | Egress and free-tier quota exhaustion |
+| Request floods on SSR pages | No host-level rule configured | CPU time, availability, free-tier limits |
+
+### Where to enforce (free options)
+
+1. **Supabase Auth settings (owner, dashboard, free)**: email confirmation on, Auth rate limits for signup/token/OTP set explicitly, Cloudflare Turnstile CAPTCHA for signup when public onboarding starts. This is the only reliable place for signup abuse.
+2. **Database layer for the two risky RPCs (free, recommended for `create_restaurant` and `submit_order`)**: because browser clients call Supabase directly, application-layer checks would not cover direct PostgREST calls. A private counter table plus advisory lock per user+action inside the definer function enforces per-user quotas for every client. Raise `SQLSTATE 54000` (program_limit_exceeded) or a chosen code; retries that return an existing order must be checked before consuming quota. This is the most reliable free control for RPC abuse.
+3. **Cloudflare edge (free tier, only if/when the app is served behind a Cloudflare zone)**: WAF custom rules and the free-plan rate-limiting rule on SSR page paths and any future `/api/*` path, keyed by IP. It does **not** protect direct calls to `*.supabase.co` because that host is not in the Cloudflare zone. Free-plan rule quotas change; confirm in the dashboard before relying on them.
+4. **Supabase API settings (free)**: set the exposed schemas to `public` only (`dawqly_private` not exposed) and a global `db-max-rows` cap for REST reads (for example 100) as a backstop; keep the app client page size at 1–50.
+5. **Application layer**: useful only for SSR routes and any future server-side proxy; it does not see direct browser→Supabase calls. Do not treat it as the main control.
+
+### Proposed limits (starting points; require owner approval, not applied)
+
+<!-- prettier-ignore -->
+| Action | Key | Proposed limit | Rationale |
+| -------------------------------------------------- | --------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `create_restaurant` | user | 5 per 24 h; at most 3 unpublished restaurants per user | A real owner needs 1–2; blocks scripted spam while allowing trials. Tighten/loosen to the business model. |
+| `submit_order` (new order rows) | user | 10 per 10 min and 50 per 24 h | Normal customer places 1–3 in a short window; retries do not count. |
+| `transition_order_status`, `set_restaurant_member` | user | 60 per minute | Staff actions are low volume; stops scripted loops. |
+| Public catalog reads | IP (edge) | 120 requests per minute, burst 30 per 10 s; PostgREST `db-max-rows` 100 | Covers page loads and client pagination; protects egress. |
+| SSR pages | IP (edge) | 120 requests per minute; challenge on bursts above 300 | Stops flood traffic before worker execution. |
+| Auth signup/token | IP/email | Supabase Auth settings + Turnstile | Provider-managed and free. |
+
+### Tests required before enabling
+
+- SQL: quota exceeded raises the chosen SQLSTATE; idempotent `submit_order` retry returns the same order without consuming quota; two users do not share quotas; window expiry resets; parallel requests cannot exceed the cap (advisory lock test); normal flows in existing negative/integration suites stay green.
+- HTTP: integration run against the local Supabase stack (free CI) with real JWTs; 4-way parallel retry remains one order.
+- Staging: scripted burst test against staging (after approval) confirming 429/challenge at the edge and quota errors from RPCs; record results.
+- Rollback: quotas are additive; disable by reverting the single new migration without touching business tables.
+
+### Decisions needed before any code change
+
+- How many restaurants may one account create, and how many unpublished ones can stay pending?
+- Should restaurant creation stay open to all signed-up users or move behind moderation/approval?
+- Is Cloudflare the hosting/proxy target? If not, edge rules cannot be planned yet.
+- Confirm the chosen numeric limits.
+
+## 5. Hosted Supabase staging — requirements (not created)
+
+Only `DAWQLY-Production` exists as an active DAWQLY project. No staging project is authorized. Production must not be used for tests. No project or Supabase branch was created.
+
+Before creating a separate staging environment, the owner must confirm:
+
+1. A dedicated Supabase project (for example `dawqly-staging`) on the free plan, used only by DAWQLY, with no production data copied. Confirm the organization still has free project capacity and accept any plan limits; no paid plan without approval.
+2. A staging-only publishable key and URL stored as GitHub environment secrets (or local env), never in the repository.
+3. Roles for synthetic test users only; email confirmation settings agreed for staging.
+4. Initial SQL: apply the local auth shim only if using the SQL test files that need it; on real Supabase apply migrations 0001→0004 in order and load synthetic seed data adapted from `db/tests/supabase-local-http-seed.sql` (no real emails or passwords in the repo).
+5. Scope of the first hosted run: HTTP integration assertions against staging (anon read, RLS isolation, `submit_order` idempotency/concurrency, function ACLs, member RPC boundaries) and the Security Advisor checks below.
+6. Cost check: free-tier limits, no add-ons; delete or pause the staging project when idle.
+
+### Supabase Security Advisor checks to run on staging later
+
+1. RLS enabled on every table in `public`; no table without policies.
+2. Policies using `USING (true)` / `WITH CHECK (true)`: confirm only the intended catalog `public_read` policies (with `is_published`) and the reference `currencies` read; flags anything wider.
+3. `SECURITY DEFINER` functions executable by `anon` or `authenticated`: expect only the four intended RPCs for `authenticated`, none for `anon`; private helpers not callable by `anon`.
+4. Functions with mutable `search_path`: expect none (all set `search_path = ''`).
+5. Extensions installed in the `public` schema: move to `extensions` if flagged.
+6. Auth protections: leaked-password protection, OTP expiry, MFA options, signup rate limits and redirect URL allow-list.
+7. Storage: no public buckets or unexpected objects.
+8. Realtime: disabled on tables that do not need it.
+9. API settings: only `public` schema exposed; `db-max-rows` set; `dawqly_private` not exposed through PostgREST.
+10. Database SSL and connection settings; default privileges for `anon`/`authenticated` on `public` objects.
+11. Schema diff: apply the PR #20 read-only query file to the staging database and compare with the production output once the owner supplies it (F16).
+
+## 6. CSP and security headers — recommendations
+
+Current state (PR #16 `src/lib/security-headers.ts`, `server.ts`, `public/_headers`): production CSP has `script-src 'self' 'unsafe-inline'` (no `eval`, no nonce), `connect-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`; `X-Frame-Options: DENY`; HSTS production only (`max-age=63072000; includeSubDomains`, no preload); dev adds `'unsafe-eval'` and `ws:`/`wss:` and omits HSTS. No checkout or public catalog client is wired.
+
+<!-- prettier-ignore -->
+| Item | Recommendation | Owner decision |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `'unsafe-inline'` without nonce | **Keep for now.** TanStack Start emits inline hydration scripts; `'unsafe-inline'` is ignored when a nonce/hash is added, so adding one needs custom script injection across SSR paths. No user HTML is rendered today. Schedule nonce work before any user-generated HTML feature. | Optional: fund/approve nonce work now |
+| nonce/hash with TanStack Start | Hash is brittle for dynamic inline scripts; nonce requires per-request header + forwarding nonce into emitted scripts in the server entry. Design later with tests on 200/404/500 responses. | No change now |
+| `connect-src` for Supabase | Keep `'self'` now. When PR #18/#19 wiring is approved, add **only** `https://<project-ref>.supabase.co` (for example the staging ref, later the production ref `https://ryilcsjaeykbtkcdmncr.supabase.co`) to both `security-headers.ts` and `public/_headers`. No wildcards, no `*.supabase.co`. | Approve origin when wiring |
+| `frame-ancestors 'none'` + `X-Frame-Options: DENY` | Keep. It blocks all framing, including a Lovable preview iframe. If embedding is needed, change CSP to the exact allowed origin list and drop `X-Frame-Options` only after review; never allow `*`. | Only if embedding needed |
+| HSTS and Cloudflare headers | Keep HSTS production-only without preload. On the first approved preview deployment, verify there is one HSTS header, no duplicate/conflicting headers, CSP unchanged, and no Cloudflare feature (for example Rocket Loader) injecting/changing scripts. | Verify on first preview |
+| SSR vs static hosting | SSR responses get headers from the server middleware; static files rely on `public/_headers` (honored by hosts such as Cloudflare Pages, not all static hosts). Verify both SSR routes and static assets with header checks; keep values identical. | Verify on first preview |
+
+## 7. GitHub `main` protection — recommendation (not applied)
+
+Verified 2026-12-19 through GitHub API: `main` is unprotected (`protected: false`), classic protection is off, repository rulesets list is empty, active rules list is empty.
+
+Recommended repository ruleset (free for public repositories), applied by the owner:
+
+- Name: `protect-main`; target: branch; enforcement: active; condition: `refs/heads/main`.
+- Rules: `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`.
+- Pull request rule: require a pull request before merging; required approvals **0 while the repository has a single maintainer** (GitHub does not allow self-approval; enforcing 1 approval would block the owner) and **1 when a second maintainer exists**; dismiss stale approvals on new commits; require conversation resolution; require approval of the most recent reviewable push when a second maintainer exists.
+- Required status checks: `validate` (CI), `disposable-postgres` (SQL staging), `local-supabase-http` (local Supabase HTTP); require the branch to be up to date before merging.
+- Bypass list: none. The owner can still edit or disable the ruleset in repository settings at any time, so management ability is preserved without a standing bypass.
+- Do not enable "restrict who can push" for a single-maintainer repository; PR-only flow plus required checks covers direct unreviewed pushes.
+
+If classic branch protection is preferred instead of a ruleset, use the same list (require PR, require status checks, require up-to-date branches, no force pushes, no deletions, do not allow bypassing the settings), and set required approvals to 0 or 1 as above.
+
+Note: after protection is enabled, every PR (including #16, #22, #15, #18, #19, #20, #21 and future PRs) must pass the three checks before merge; stacked PRs targeting non-`main` branches are unaffected.
+
+## 8. Detailed F1–F21 findings register
+
+Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
+
+- **F1 — Currency change allowed after orders existed (Medium).**
+  - Fix: `dawqly_private.protect_restaurant` also checks `public.orders`.
+  - Location: `db/migrations/202612170003_harden_checkout_and_currency.sql` (also restored by its rollback).
+  - Test: negative SQL test expects SQLSTATE 23514.
+  - Evidence: GitHub Actions SQL staging on `d63382b` (plus local PG 19). Residual risk: low; direct table updates by non-owners are blocked by RLS/grants.
+- **F2 — NULL customer fields skipped range validation (Medium).**
+  - Fix: explicit NULL checks in `submit_order`.
+  - Location: `db/migrations/202612170003_harden_checkout_and_currency.sql`.
+  - Test: negative SQL test expects 22023 for NULL fields.
+  - Evidence: GitHub Actions SQL staging. Residual risk: low.
+- **F3 — Missing reverse migrations for 0002 (Medium).**
+  - Fix: rollback files for 0002, 0003, 0004 (0004 intentional no-op); reverse chain in SQL CI; new empty-state assertion in PR #22.
+  - Location: `db/rollback/*.sql`, `.github/workflows/secure-checkout-staging.yml`, `db/tests/secure-checkout-ci-rollback-verify.sql`.
+  - Test: CI rollback step + PR #22 residue check; local PG19 full-chain and stray-object runs.
+  - Evidence: GitHub Actions SQL staging on `cd32360` (PR #22) and local PG19. Residual risk: rollbacks are destructive by design and must run in strict reverse order; partial reverse out of order leaves mismatched function bodies (documented).
+- **F4 — Demo cart allowed quantity 99 vs RPC max 50 (Medium).**
+  - Fix: `MAX_CART_QUANTITY = 50`; stored lines filtered.
+  - Location: `src/lib/cart.ts`.
+  - Test: `src/test/cart.test.ts`.
+  - Evidence: GitHub Actions CI on `d63382b`; local tests. Residual risk: low.
+- **F5 — `formatPrice` rounded to 0 decimals (Medium).**
+  - Fix: up to 2 fraction digits.
+  - Location: `src/lib/i18n.ts`.
+  - Test: `src/test/dawqly-data.test.ts`.
+  - Evidence: GitHub Actions CI. Residual risk: currency display rules per currency are simple; revisit for 3-decimal currencies.
+- **F6 — Bad `category`/search caused not-found route (Medium).**
+  - Fix: `.catch(undefined)` in route search validation.
+  - Location: `src/routes/restaurants.index.tsx`.
+  - Test: `src/test/app-routing.test.tsx`.
+  - Evidence: GitHub Actions CI. Residual risk: low.
+- **F7 — Blocked localStorage could crash LocaleProvider (Medium).**
+  - Fix: safe storage helpers.
+  - Location: `src/contexts/locale-context.tsx`.
+  - Test: `src/test/locale-context.test.tsx`.
+  - Evidence: GitHub Actions CI. Residual risk: low.
+- **F8 — Customizer copy said no cart was created (Low).**
+  - Fix: Arabic/English copy updated.
+  - Location: `src/lib/i18n.ts`.
+  - Test: `src/test/dawqly-data.test.ts`.
+  - Evidence: GitHub Actions CI + local Playwright review. Residual risk: copy only.
+- **F9 — Corrupt stored cart closed customizer silently (Low).**
+  - Fix: validate stored lines, start fresh, show error alert.
+  - Location: `src/routes/restaurants.$slug.tsx`.
+  - Test: cart validation tests and code review; browser flow review.
+  - Evidence: local checks; no dedicated automated alert-path test. Residual risk: low; manual browser check on the alert path is not automated.
+- **F10 — Cart buttons lacked item names (Low).**
+  - Fix: Arabic/English `aria-label` on quantity/remove controls.
+  - Location: `src/routes/cart.tsx`.
+  - Test: code review and local Playwright browser review.
+  - Evidence: local, not automated in CI. Residual risk: low.
+- **F11 — Prettier failed on 8 files; no format gate (Medium).**
+  - Fix: formatted files; `format:check` in CI (PR #17, carried by PR #16).
+  - Location: `.github/workflows/ci.yml` and formatted files.
+  - Test: CI format step.
+  - Evidence: GitHub Actions CI on `d63382b`, `cd32360`, `666fb1b`, `26af54e`. Residual risk: low; `.sql` is not checked by Prettier.
+- **F12 — Dependency advisories (High).**
+  - Fix: overrides for `ws`, `semver`, `minimatch`; lock refresh.
+  - Location: `package.json`, `bun.lock`.
+  - Test: `bun audit` clean in CI.
+  - Evidence: GitHub Actions CI. Residual risk: new advisories can appear later; re-run audit on future PRs (CI step present).
+- **F13 — CI gates incomplete (Low).**
+  - Fix: `bun audit`, `format:check`, `permissions: contents: read`, rollback path triggers.
+  - Location: `.github/workflows/ci.yml`, `.github/workflows/secure-checkout-staging.yml`.
+  - Test: CI runs on the PRs listed above.
+  - Evidence: GitHub Actions. Residual risk: SQL staging runs on PostgreSQL 17 container; local proof on PG 19.
+- **F14 — Stale docs (Low).**
+  - Fix: roadmap and README updated; `/cart` documented.
+  - Location: `roadmap.md`, `README.md`.
+  - Test: file review; format check.
+  - Evidence: through PR #16 review. Residual risk: docs drift later.
+- **F15 — PR #11 checkout adapter unmerged (Info).**
+  - Fix: clean rebuild as PR #18 (`src/lib/checkout-rpc.ts`) with 8 tests; env unified to `VITE_SUPABASE_PUBLISHABLE_KEY`; feature flag stays off; not imported by UI.
+  - Location: `src/lib/checkout-rpc.ts`, `src/lib/checkout-rpc.test.ts` (PR #18).
+  - Test: adapter unit tests + CI on PR #18.
+  - Evidence: GitHub Actions on `074a69e`; not merged, not wired. Residual risk: wiring needs review, exact Supabase origin in `connect-src`, and live-checkout decision.
+- **F16 — Production schema differs from repository (High).**
+  - Fix prepared: read-only query file + comparison plan; PR #20 now enforces `BEGIN TRANSACTION READ ONLY`, guard on `transaction_read_only`, and `ROLLBACK`.
+  - Location: `db/audit/production-schema-readonly-queries.sql`, `docs/production-schema-comparison-2026-12-18.md` (PR #20 at `666fb1b`).
+  - Test: local PG19 with repository schema; 20 result sets, mode `on`, write rejected with 25006, object count unchanged; CI validate on `666fb1b`.
+  - Evidence: local only; production not contacted. **Status: BLOCKED** until the owner supplies real production read-only output and a comparison is recorded. Residual risk: unknown differences in production tables, functions, grants and migration history.
+- **F17 — No real Supabase Auth/PostgREST test (High).**
+  - Fix: local free Supabase stack (GoTrue + PostgREST + PostgreSQL) workflow with 64 assertions in PR #16.
+  - Location: `.github/workflows/supabase-local-http.yml`, `db/tests/supabase-local-http-integration.mjs`.
+  - Test: GitHub Actions `local-supabase-http` SUCCESS on `d63382b` and on PR #22.
+  - Evidence: GitHub Actions (local stack). Residual risk: hosted staging not tested; hosted Auth settings, email, quotas and Security Advisor unknown. **Status: VERIFIED locally; hosted staging NOT VERIFIED.**
+- **F18 — Parallel idempotency retry (Medium).**
+  - Fix: parallel `psql` retry step with two clients and 4-way parallel HTTP retry.
+  - Location: `.github/workflows/secure-checkout-staging.yml`, `db/tests/supabase-local-http-integration.mjs`.
+  - Test: exactly one order row and equal order ids.
+  - Evidence: GitHub Actions SQL staging + local Supabase HTTP. Residual risk: low.
+- **F19 — Pages not browser-reviewed (Low).**
+  - Fix/verification: Playwright Chromium run (34/34 checks: RTL/LTR, desktop/mobile, cart, 404) on the integration tree.
+  - Location: no committed CI job.
+  - Test: local Playwright script run.
+  - Evidence: local only; **not automated in CI**. Residual risk: UI regressions are not caught automatically; re-run before release.
+- **F20 — No CSP/security headers (Low).**
+  - Fix: CSP + baseline headers + production HSTS in `src/lib/security-headers.ts`, `server.ts`, `public/_headers`; 5 tests.
+  - Location: `src/lib/security-headers.ts`, `src/server.ts`, `public/_headers`, `src/test/security-headers.test.ts`.
+  - Test: unit tests; local HTTP header checks on 200/404/500.
+  - Evidence: GitHub Actions CI (unit tests), local header checks. **Hosted response headers NOT VERIFIED.** Residual risk: hosted headers and Cloudflare behavior unproven; `'unsafe-inline'` without nonce remains as an XSS hardening gap.
+- **F21 — Cart added prices across currencies (Low).**
+  - Fix: per-currency subtotals (`totals`, `hasMixedCurrencies`) and mixed-currency note; `CurrencyCode` matches 14 seeded currencies.
+  - Location: `src/lib/cart.ts`, `src/routes/cart.tsx` (PR #16 commit `da52af5`).
+  - Test: mixed ILS/USD tests in `src/test/cart.test.ts`.
+  - Evidence: GitHub Actions CI on `d63382b`. Residual risk: low.
+
+## 9. Hosted staging blockers and production schema comparison needs
+
+Hosted staging is blocked until: owner approves/creates a dedicated free Supabase staging project; staging secrets are set outside the repo; staging migrations and synthetic seed are loaded; the local-stack integration suite is run against staging; and the Security Advisor list in section 5 is recorded.
+
+Production schema comparison (F16) needs one of these from the owner, run outside the repository: `psql "$PRODUCTION_READONLY_URL" -X -v ON_ERROR_STOP=1 -f db/audit/production-schema-readonly-queries.sql` (from PR #20) or `pg_dump "$PRODUCTION_DATABASE_URL" --schema-only --no-owner --no-privileges`. Share only the output, never connection strings or keys. Then compare against the repository schema and record the diff.
+
+## 10. Remaining risks and owner decisions
+
+Remaining risks: production schema unknown (F16); hosted staging and hosted headers unproven (F17, F20); no rate limiting or abuse protection; UI browser checks not automated (F19); `'unsafe-inline'` CSP; `main` unprotected; production migration IDs differ from repository IDs, so no `supabase db push` until reconciled; rollbacks are destructive and order-sensitive.
+
+Decisions required from the owner:
+
+1. Approve merge of PR #16 (and each following PR in section 3 order).
+2. Approve closing superseded PRs #17, #2, #11, #12, #13, #14 after the relevant merges.
+3. Apply the `main` protection ruleset (section 7) and confirm required approvals 0 or 1.
+4. Supply F16 production read-only output, or defer.
+5. Approve or defer a dedicated free Supabase staging project and staging secrets.
+6. Approve rate-limiting limits and the business rule for restaurant creation (section 4); choose hosting/edge provider.
+7. Decide iframe/Lovable preview requirement (keep framing denied by default).
+8. Decide whether to schedule CSP nonce work.
+9. Approve the first preview deployment to verify hosted headers.
+10. Approve any future production migration separately; none is approved by this document.
