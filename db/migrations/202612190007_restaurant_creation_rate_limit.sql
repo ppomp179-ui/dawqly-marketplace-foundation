@@ -4,7 +4,7 @@
 -- restaurants per day; approved admin/onboarding workflows are separate.
 BEGIN;
 
-CREATE FUNCTION public.create_restaurant(p_slug text, p_name_ar text, p_name_en text, p_currency_code text)
+CREATE OR REPLACE FUNCTION public.create_restaurant(p_slug text, p_name_ar text, p_name_en text, p_currency_code text)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_user uuid := auth.uid(); v_restaurant uuid;
 BEGIN
