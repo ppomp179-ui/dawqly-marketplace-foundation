@@ -255,6 +255,88 @@ seed({
   );
   const createdId = created.json;
 
+  // Account-level rolling 24-hour quota: at most three successful self-service creations.
+  const secondCreate = await rpc("create_restaurant", users.customer.token, {
+    p_slug: `${createSlug}-second`,
+    p_name_ar: "مطعم ثاني",
+    p_name_en: "Second Restaurant",
+    p_currency_code: "ILS",
+  });
+  assert(
+    secondCreate.status === 200,
+    "account may create a second restaurant inside quota",
+    `HTTP ${secondCreate.status}`,
+  );
+  const thirdCreate = await rpc("create_restaurant", users.customer.token, {
+    p_slug: `${createSlug}-third`,
+    p_name_ar: "مطعم ثالث",
+    p_name_en: "Third Restaurant",
+    p_currency_code: "ILS",
+  });
+  assert(
+    thirdCreate.status === 200,
+    "account may create a third restaurant inside quota",
+    `HTTP ${thirdCreate.status}`,
+  );
+  const fourthCreate = await rpc("create_restaurant", users.customer.token, {
+    p_slug: `${createSlug}-fourth`,
+    p_name_ar: "مطعم رابع",
+    p_name_en: "Fourth Restaurant",
+    p_currency_code: "ILS",
+  });
+  assert(
+    fourthCreate.status >= 400 && /Restaurant creation limit reached/i.test(fourthCreate.text),
+    "fourth self-service restaurant creation is rejected by the 24-hour quota",
+    `HTTP ${fourthCreate.status}`,
+  );
+  assert(
+    psql(
+      `SELECT count(*) FROM public.restaurant_memberships rm JOIN public.restaurants r ON r.id=rm.restaurant_id WHERE rm.user_id='${users.customer.userId}' AND rm.role='owner' AND r.created_at >= now() - interval '24 hours'`,
+    ) === "3",
+    "rate limit rejects without creating a fourth restaurant",
+  );
+
+  // Parallel requests at the quota boundary must serialize: only one of two
+  // simultaneous third-restaurant attempts for a fresh account may commit.
+  for (const suffix of ["first", "second"]) {
+    const preCreate = await rpc("create_restaurant", users.customer2.token, {
+      p_slug: `${createSlug}-parallel-${suffix}`,
+      p_name_ar: "مطعم متزامن",
+      p_name_en: `Parallel ${suffix}`,
+      p_currency_code: "ILS",
+    });
+    assert(
+      preCreate.status === 200,
+      `parallel-quota account creates its ${suffix} restaurant`,
+      `HTTP ${preCreate.status}`,
+    );
+  }
+  const parallelCreates = await Promise.all(
+    ["third", "fourth"].map((suffix) =>
+      rpc("create_restaurant", users.customer2.token, {
+        p_slug: `${createSlug}-parallel-${suffix}`,
+        p_name_ar: "مطعم متزامن",
+        p_name_en: `Parallel ${suffix}`,
+        p_currency_code: "ILS",
+      }),
+    ),
+  );
+  const parallelSuccesses = parallelCreates.filter((result) => result.status === 200);
+  const parallelRateLimited = parallelCreates.filter(
+    (result) => result.status >= 400 && /Restaurant creation limit reached/i.test(result.text),
+  );
+  assert(
+    parallelSuccesses.length === 1 && parallelRateLimited.length === 1,
+    "parallel requests at restaurant quota boundary yield exactly one success and one rate-limit rejection",
+    `statuses ${parallelCreates.map((result) => result.status).join(",")}`,
+  );
+  assert(
+    psql(
+      `SELECT count(*) FROM public.restaurant_memberships rm JOIN public.restaurants r ON r.id=rm.restaurant_id WHERE rm.user_id='${users.customer2.userId}' AND rm.role='owner' AND r.created_at >= now() - interval '24 hours'`,
+    ) === "3",
+    "concurrent quota requests cannot create a fourth restaurant",
+  );
+
   const ownRestaurant = await http(
     `/rest/v1/restaurants?select=id,slug,is_published&id=eq.${createdId}`,
     { token: users.customer.token },
