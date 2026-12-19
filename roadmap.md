@@ -1,6 +1,7 @@
 # DAWQLY execution roadmap — status 2026-12-18
 
 ## Phase 0–1 — architecture and visual marketplace foundation
+
 - [x] Document the free-first architecture and backend approval gates
 - [x] Build bilingual Arabic/English localized shell, sample catalog, homepage, restaurant listing, menu details and explainer routes
 - [x] Add routing/data tests and validate app behavior
@@ -8,6 +9,7 @@
 - [x] Keep public deployment separate from production backend activation
 
 ## Phase 2 — Supabase catalog foundation
+
 - [x] Create tenant-safe catalog, memberships, profiles and audit schema/rollback
 - [x] Record the earlier approved catalog foundation migrations applied outside this local audit
 - [x] Add currency lookup/index migration
@@ -16,6 +18,7 @@
 - [ ] Complete hosted Supabase security advisor review and document the production rollback procedure
 
 ## Phase 2A — frontend cart draft
+
 - [x] Add typed cart domain and unit tests
 - [x] Connect menu customizer to cart draft storage
 - [x] Add bilingual cart route, item quantity/removal/clear controls and subtotal summary
@@ -24,6 +27,7 @@
 - [x] Validate `main` with GitHub Actions Typecheck, Lint, Test and Build
 
 ## Phase 3 — secure order backend (`main`; production unchanged by this audit)
+
 - [x] Draft tenant-linked orders and order-item snapshots with RLS
 - [x] Add server-side `submit_order` RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
 - [x] Add checkout request-key idempotency for retry/concurrent submission protection
@@ -38,6 +42,7 @@
 - [ ] Apply any order migration to production only after schema reconciliation, successful staging tests, human approval and a verified rollback/backup plan
 
 ## Phase 4 — real checkout and restaurant operations
+
 - [ ] Add authenticated customer profile/address flow and checkout form
 - [ ] Connect frontend to `submit_order` RPC with a per-intent UUID request key
 - [ ] Add customer order history/status view and restaurant-side order queue
@@ -46,6 +51,7 @@
 - [ ] Test delivery fee/minimum order, currency precision, retries and tenant separation end-to-end
 
 ## Phase 5 — release hardening
+
 - [ ] Review and test PR #14 CSP/security headers in an embedded Lovable preview and on the actual hosting target before merge; `main` currently sends no CSP
 - [ ] Set production secrets only in approved server-side hosting environments; never bundle service-role credentials
 - [ ] Add abuse controls, privacy/data retention policy and monitoring
@@ -54,6 +60,7 @@
 - [ ] Final production launch gate: CI green, staging SQL/HTTP tests green, security review, rollback and backup checks
 
 ## Open GitHub review state (read-only API inspection; none merged here)
+
 - PR #12 `68d36d2be23dc3d274deded948690ad42b482288`: audit fixes and expanded SQL tests; open, mergeable, CI and PostgreSQL staging green, no submitted reviews.
 - PR #13 `8d4088c1e5e857d210fd59132295cb065f2bbb14`: real local Supabase Auth/PostgREST HTTP test workflow and follow-up fixes; open, mergeable, all three workflows green, no submitted reviews.
 - PR #14 `582c36c5fbc898b16e9558b9be97c324af617fb0`: CSP/security headers based on PR #12; open, mergeable, CI green, no submitted reviews. Five focused tests were also run locally in an isolated temporary directory.
@@ -61,6 +68,7 @@
 - PR #11 remains the unmerged frontend checkout adapter/gate work. The UI on `main` is not connected to it.
 
 ## Verified environment and evidence boundaries
+
 - Local baseline: `main` at `c96b0c01282222a0a8dc762568d9f81d7f0c1085`; GitHub `main` matched that SHA when inspected.
 - `main` CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50142940264 — success.
 - Latest local commands, browser results and PR-specific evidence: `docs/local-verification-2026-12-18.md`.
