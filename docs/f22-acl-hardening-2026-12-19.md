@@ -10,7 +10,7 @@ Production was queried read-only. No migration, data, grant, policy or setting w
 
 ## Change prepared in this PR
 
-Migration `db/migrations/202612190005_least_privilege_public_acl.sql`:
+Migration `db/migrations/20261217131300_least_privilege_public_acl.sql`:
 
 - Revokes existing table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated` in the application schemas.
 - Re-grants the explicit client matrix: public catalog SELECT, authenticated catalog maintenance, profile self-service, read-only memberships/roles/audit events, and read-only order snapshots.
