@@ -1,6 +1,6 @@
 # DAWQLY Secure Checkout — Staging Test Plan
 
-**Scope:** Validate `db/migrations/202612170002_secure_order_storage.sql` only on an isolated Supabase staging branch or disposable local Supabase stack. Never run this test plan against production.
+**Scope:** Validate `db/migrations/20261217131000_secure_order_storage.sql` only on an isolated Supabase staging branch or disposable local Supabase stack. Never run this test plan against production.
 
 ## Required setup
 
