@@ -2,8 +2,8 @@
 -- This test compares the repository migrations (when applied to a disposable database)
 -- with catalog definitions extracted from Production in explicit READ ONLY transactions.
 -- It does not connect to or mutate Production.
--- Run immediately after foundation migration 0001 plus currency-index migration 0006,
--- before secure checkout migration 0002 changes the foundation trigger/function set.
+-- Run immediately after migrations `20261217130527_dawqly_phase2_initial_schema.sql` and
+-- `20261217130942_dawqly_currency_fk_index.sql`, before `20261217131000_secure_order_storage.sql`.
 DO $verify$
 DECLARE
   v_expected jsonb := $f16_snapshot${
