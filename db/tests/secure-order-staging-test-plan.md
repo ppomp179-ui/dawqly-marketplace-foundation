@@ -7,7 +7,7 @@
 1. Preferred free path: start a disposable local Supabase stack with Supabase CLI + Docker, then run repository migrations and this checkout migration locally. Do not link local commands to production. Paid Supabase Branching is optional.
 2. Apply the checkout migration to that branch only.
 3. Seed two restaurants (A and B), one branch and delivery zone per restaurant, published categories/menu items, modifier groups/options, and two authenticated customers.
-4. Create test identities for restaurant A owner/manager/editor and restaurant B owner/manager. Ensure each member is only assigned to its intended tenant.
+4. Create test identities for restaurant A owner/manager/editor and restaurant B owner/manager. Ensure each member is only assigned to their intended tenant.
 5. Run all tests as the corresponding JWT roles, not as SQL editor/service role; service-role bypass cannot validate RLS.
 
 ## Test matrix (must be evidenced before merge)
