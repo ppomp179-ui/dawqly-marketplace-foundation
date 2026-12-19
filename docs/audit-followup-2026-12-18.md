@@ -467,7 +467,6 @@ Owner approvals needed before action:
 - Confirm the hosting target for CSP/headers and check headers after the first preview deployment.
 - Approve enabling any checkout or payment work; both remain disabled.
 
-
 ## 22. Production migration-ledger alignment update — 2026-12-19
 
 A read-only Production catalog/history inspection confirmed the existing applied entries are:
