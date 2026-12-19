@@ -36,9 +36,12 @@ The following observations came from catalog-only queries inside explicit read-o
 - Production has **27 non-internal triggers**; trigger names match the 27 declarations in the foundation migration.
 - Production has **10 application functions** in `public` and `dawqly_private`; function names and identity signatures match the 10 functions in the foundation migration. Catalog inspection showed empty `search_path` settings on these functions.
 - Function body comparison: 8/10 foundation function bodies are byte-for-byte identical after extraction. The remaining `validate_money` and `set_restaurant_member` definitions differ only by comments and whitespace; after stripping SQL comments and whitespace their executable bodies are identical. All 10 function signatures match, and inspected application functions have empty `search_path` settings.
-- Policy comparison: all 60 names, commands and role sets match. PostgreSQL's stored/deparsed expressions normalize some syntax (for example, explicit enum casts, `auth.uid()` inlining as a scalar subquery, and parenthesized `EXISTS` clauses); the text comparison was therefore not treated as a semantic proof.
-- Trigger comparison: all 27 trigger names match. Trigger definitions and timing/events still require a complete semantic comparison.
-- The comparison above establishes catalog shape and object-name/count parity. A complete semantic diff of policy expressions, constraint expressions and trigger definitions is still required before treating the base migration as fully reconciled.
+- Policy comparison: all 60 names, commands, roles, USING expressions and WITH CHECK expressions are captured in a normalized PostgreSQL catalog snapshot.
+- Trigger comparison: all 27 trigger names and full `pg_get_triggerdef` definitions are captured in the snapshot.
+- Constraint comparison: all 72 constraint names, types, validation flags and `pg_get_constraintdef` definitions are captured in the snapshot.
+- Function comparison: all 10 signatures, owner, language, `SECURITY DEFINER`, `proconfig` and normalized bodies (comments/whitespace removed) are captured in the snapshot.
+- **Automated semantic/catalog parity proof:** PR #27 adds `db/tests/production-foundation-catalog-snapshot.sql` and runs it against a disposable PostgreSQL 17 database immediately after applying only foundation migration 0001 plus index reconciliation 0006. The test compares the complete normalized catalog snapshot and passed on PR #27 head `45ed7ad`: [run 50519707142](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50519707142), with the log line `F16 Production foundation catalog snapshot matched exactly`.
+- This establishes exact catalog parity for the foundation state at the tested PostgreSQL version. It is not a proof of migration-history parity, live service behavior, or hosted Auth configuration.
 
 ### Confirmed differences
 
@@ -107,4 +110,4 @@ Store the dump outside the repository; do not commit connection strings, keys, r
 
 ## Explicitly not done
 
-No Production data or schema change, no Production migration, no grant/policy/setting change, no secret change, and no deployment. F16 is now **partially verified by read-only catalog extraction**, but remains **BLOCKED for migration application** until the exact semantic diff is complete, migration IDs are reconciled, staging is approved, and the owner separately authorizes a change window.
+No Production data or schema change, no Production migration, no grant/policy/setting change, no secret change, and no deployment. F16 foundation catalog parity is now **automatically verified** by PR #27's exact snapshot test, but **Production migration application remains BLOCKED** because the Production ledger versions (`20261217130527`, `20261217130942`) do not match repository migration IDs. Checkout migrations are not installed in Production; hosted staging, backups, and separate owner authorization remain required.
