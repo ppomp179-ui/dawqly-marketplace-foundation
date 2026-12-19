@@ -16,7 +16,7 @@ Migration `db/migrations/202612190005_least_privilege_public_acl.sql`:
 - Re-grants the explicit client matrix: public catalog SELECT, authenticated catalog maintenance, profile self-service, read-only memberships/roles/audit events, and read-only order snapshots.
 - Keeps order creation and status changes behind their authenticated RPCs.
 - Retains full service-role table and sequence access.
-- Revokes global and schema-specific default ACL grants for `PUBLIC`, `anon` and `authenticated` from `postgres`, while preserving service-role defaults.
+- Revokes global and schema-specific default ACL grants for `PUBLIC`, `anon` and `authenticated` from `postgres`, and explicitly preserves future service-role table/sequence/function access.
 
 The rollback file is intentionally a no-op. Restoring the broad ACL defaults would reintroduce the condition this security migration fixes. Rolling back the application schema therefore retains the least-privilege ACL posture.
 
@@ -24,13 +24,13 @@ The rollback file is intentionally a no-op. Restoring the broad ACL defaults wou
 
 `db/tests/local-auth-bootstrap.sql` now creates synthetic Supabase-style defaults for the two object creators. These settings exist only in the disposable PostgreSQL CI database.
 
-`db/tests/secure-checkout-ci-acl-hardening.sql` asserts:
+`db/tests/secure-checkout-ci-acl-hardening.sql` runs in both disposable PostgreSQL staging and the actual local Supabase PostgreSQL stack, and asserts:
 
 - Exact effective table privileges for `anon`, `authenticated` and `service_role`.
 - No unintended anon DML and no structural privileges for anon/authenticated.
 - The intended function EXECUTE boundary, including the catalog helper used by anonymous RLS reads.
 - No anon/authenticated CREATE on application schemas.
-- Future tables, sequences and functions created by `postgres` do not inherit anon/authenticated privileges, while service-role defaults remain available.
+- Future tables, sequences and functions created by `postgres` do not inherit anon/authenticated privileges and explicitly retain service-role defaults.
 
 The rollback verifier was tightened to inspect application indexes/types and additional auth-shim objects. It tolerates only the expected `auth.users` table, its two bootstrap indexes/constraints, its composite/array types, `auth.uid()`, and service-role-only default ACL entries.
 
