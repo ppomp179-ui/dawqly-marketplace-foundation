@@ -46,13 +46,14 @@ GitHub Actions on the new commits:
 
 1. **#16 → `main`**. Merge commit of `d63382b` keeps the exact CI-tested SHA. #22 stays open and targets `integration/audit-prs-12-13-14`; after #16 merges, change #22 base to `main` (or open its change again from the same branch) so #16's SHA is not rewritten.
 2. **#22 → `main`**. Re-run CI on the new base; this turns the rollback empty-state proof into a permanent CI gate.
-3. **#15 → `main`**. Re-run CI on the merge result.
-4. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
-5. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
-6. **#20 → `main`** (audit plan and read-only queries).
-7. **#21 → `main`** (review record and evidence).
-8. After the merges, close with approval: #17, #2, #11 (superseded by #16, #19, #18), #12, #13, #14 (superseded by #16).
-9. #3, #4, #7 remain separate.
+3. **#24 → `main`** after #22. PR #24 is currently stacked on #22; retarget it to `main` after #22 merges, then rerun CI on the new base. This adds F22 least-privilege ACL hardening.
+4. **#15 → `main`**. Re-run CI on the merge result.
+5. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+6. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
+7. **#20 → `main`** (audit plan and read-only queries).
+8. **#21 → `main`** (review record and evidence).
+9. After the merges, close with approval: #17, #2, #11 (superseded by #16, #19, #18), #12, #13, #14 (superseded by #16).
+10. #3, #4, #7 remain separate.
 
 Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
 
@@ -156,15 +157,19 @@ Recommended repository ruleset (free for public repositories), applied by the ow
 - Name: `protect-main`; target: branch; enforcement: active; condition: `refs/heads/main`.
 - Rules: `deletion`, `non_fast_forward`, `pull_request`, `required_status_checks`.
 - Pull request rule: require a pull request before merging; required approvals **0 while the repository has a single maintainer** (GitHub does not allow self-approval; enforcing 1 approval would block the owner) and **1 when a second maintainer exists**; dismiss stale approvals on new commits; require conversation resolution; require approval of the most recent reviewable push when a second maintainer exists.
-- Required status checks: `validate` (CI), `disposable-postgres` (SQL staging), `local-supabase-http` (local Supabase HTTP); require the branch to be up to date before merging.
+- Required status check for all PRs: `validate` (CI) only.
+- **Do not make `disposable-postgres` or `local-supabase-http` globally required while their workflow triggers have top-level path filters.** GitHub may not create a check run at all when a PR changes only frontend/docs files, leaving a required context pending. Keep these checks path-scoped, or redesign them as always-triggered workflows with a stable gate that reports success when database files are unchanged.
+- Require the branch to be up to date before merging.
 - Bypass list: none. The owner can still edit or disable the ruleset in repository settings at any time, so management ability is preserved without a standing bypass.
 - Do not enable "restrict who can push" for a single-maintainer repository; PR-only flow plus required checks covers direct unreviewed pushes.
 
-If classic branch protection is preferred instead of a ruleset, use the same list (require PR, require status checks, require up-to-date branches, no force pushes, no deletions, do not allow bypassing the settings), and set required approvals to 0 or 1 as above.
+If classic branch protection is preferred instead of a ruleset, require PR, `validate`, an up-to-date branch, no force pushes, no deletions, and do not allow routine bypass. Add SQL/HTTP checks as required contexts only after their workflows are changed to provide a deterministic result for every PR.
 
-Note: after protection is enabled, every PR (including #16, #22, #15, #18, #19, #20, #21 and future PRs) must pass the three checks before merge; stacked PRs targeting non-`main` branches are unaffected.
+For validation before applying the ruleset, use three sample PR types: documentation/frontend-only, migration/SQL-only, and Supabase HTTP integration changes. Verify that `validate` always reports and that SQL/HTTP checks either run or are explicitly skipped with a successful stable gate.
 
-## 8. Detailed F1–F21 findings register
+Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
+
+## 8. Detailed F1–F22 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -274,6 +279,14 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Test: mixed ILS/USD tests in `src/test/cart.test.ts`.
   - Evidence: GitHub Actions CI on `d63382b`. Residual risk: low.
 
+- **F22 — Broad effective table ACLs and default privileges (High; remediation PR under review).**
+  - Discovery: read-only Production catalog inspection found 16/16 public tables with RLS enabled, while effective table ACLs showed `anon` and `authenticated` holding DML privileges on all 16. Broad default ACL entries existed for `postgres` and `supabase_admin`. This is an ACL least-privilege defect; it does **not** by itself prove unauthorized writes because RLS still constrains rows and no general anon write policy was identified.
+  - Fix prepared: migration `202612190005_least_privilege_public_acl.sql` revokes broad current table/sequence/function ACLs and global/schema-specific future defaults, then restores the intended least-privilege matrix. It preserves service_role defaults. PR #24 is stacked on PR #22.
+  - Tests: PR #24 SQL staging reports success for the effective ACL matrix, future objects created under both roles, existing RPC grants, rollback chain and residue verification. Supabase local Auth/PostgREST run is pending at this document revision.
+  - Evidence: GitHub Actions SQL staging on PR #24 head `8701964`; Production inspection was read-only. **Status: SQL staging VERIFIED; local Supabase HTTP pending; Production remediation NOT APPLIED.**
+  - Residual risk: Production retains its current broad ACLs until schema reconciliation, a dedicated staging proof, and a separately approved production migration.
+
+
 ## 9. Hosted staging blockers and production schema comparison needs
 
 Hosted staging is blocked until: owner approves/creates a dedicated free Supabase staging project; staging secrets are set outside the repo; staging migrations and synthetic seed are loaded; the local-stack integration suite is run against staging; and the Security Advisor list in section 5 is recorded.
@@ -282,7 +295,7 @@ Production schema comparison (F16) needs one of these from the owner, run outsid
 
 ## 10. Remaining risks and owner decisions
 
-Remaining risks: production schema unknown (F16); hosted staging and hosted headers unproven (F17, F20); no rate limiting or abuse protection; UI browser checks not automated (F19); `'unsafe-inline'` CSP; `main` unprotected; production migration IDs differ from repository IDs, so no `supabase db push` until reconciled; rollbacks are destructive and order-sensitive.
+Remaining risks: production schema unknown (F16); F22 remediation is in PR #24 and not applied to Production; hosted staging and hosted headers unproven (F17, F20); no rate limiting or abuse protection; UI browser checks not automated (F19); `'unsafe-inline'` CSP; `main` unprotected; production migration IDs differ from repository IDs, so no `supabase db push` until reconciled; rollbacks are destructive and order-sensitive.
 
 Decisions required from the owner:
 
