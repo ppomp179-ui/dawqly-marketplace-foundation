@@ -422,13 +422,20 @@ export async function fetchPublishedRestaurantCatalog(
   }
 
   const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
+  // Child relationships must not share the menu page offset: doing so could
+  // return a menu page without the modifier groups/options linked to its rows.
+  const relatedDataOptions: PublicCatalogPageOptions = {
+    page: 0,
+    pageSize: MAX_CATALOG_PAGE_SIZE,
+    signal: options?.signal,
+  };
   const [branches, categories, menuRows, assignments, groups, optionsRows] = await Promise.all([
     fetchPublicRows(
       "branches",
       "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "name_ar.asc",
-      options,
+      relatedDataOptions,
       isPublicBranchRecord,
     ),
     fetchPublicRows(
@@ -436,7 +443,7 @@ export async function fetchPublishedRestaurantCatalog(
       "id,restaurant_id,name_ar,name_en,sort_order,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "sort_order.asc,name_ar.asc",
-      options,
+      relatedDataOptions,
       isPublicCategoryRecord,
     ),
     fetchPublicRows(
@@ -452,7 +459,7 @@ export async function fetchPublishedRestaurantCatalog(
       "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "sort_order.asc",
-      options,
+      relatedDataOptions,
       isPublicMenuItemModifierGroupRow,
     ),
     fetchPublicRows(
@@ -460,7 +467,7 @@ export async function fetchPublishedRestaurantCatalog(
       "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "name_ar.asc",
-      options,
+      relatedDataOptions,
       isPublicModifierGroupRow,
     ),
     fetchPublicRows(
@@ -468,7 +475,7 @@ export async function fetchPublishedRestaurantCatalog(
       "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta,is_available,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "name_ar.asc",
-      options,
+      relatedDataOptions,
       isPublicModifierOptionRow,
     ),
   ]);
