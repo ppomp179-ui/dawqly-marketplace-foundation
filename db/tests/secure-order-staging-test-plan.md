@@ -7,18 +7,20 @@
 1. Preferred free path: start a disposable local Supabase stack with Supabase CLI + Docker, then run repository migrations and this checkout migration locally. Do not link local commands to production. Paid Supabase Branching is optional.
 2. Apply the checkout migration to that branch only.
 3. Seed two restaurants (A and B), one branch and delivery zone per restaurant, published categories/menu items, modifier groups/options, and two authenticated customers.
-4. Create test identities for restaurant A owner/manager/editor and restaurant B owner/manager. Ensure each member is only assigned to their intended tenant.
+4. Create test identities for restaurant A owner/manager/editor and restaurant B owner/manager. Ensure each member is only assigned to its intended tenant.
 5. Run all tests as the corresponding JWT roles, not as SQL editor/service role; service-role bypass cannot validate RLS.
 
 ## Test matrix (must be evidenced before merge)
 
 ### Schema / constraints
+
 - Migration applies cleanly on a fresh branch and is repeatable only through migration tracking.
 - Cross-restaurant branch and delivery-zone references fail.
 - Order totals must equal subtotal + delivery fee; negative, NaN and invalid precision amounts fail.
 - Order item quantity outside 1..50 fails; JSON snapshot must remain immutable after catalog edits.
 
 ### Submit RPC validation
+
 - Anonymous call fails; authenticated valid cart creates exactly one order and correct item snapshots.
 - Empty cart, >50 lines, malformed line, non-UUID IDs, fractional/zero/>50 quantity fail with no partial order/items.
 - Unpublished restaurant/branch/zone/category/item, unavailable menu item, foreign-tenant menu item, foreign-branch zone, below-minimum subtotal, unsupported currency and invalid customer data fail.
@@ -32,6 +34,7 @@
 - Catalog price/availability changes racing submit are serialized by row locks; order item snapshots use the validated in-transaction prices, names and modifier details rather than re-reading mutable catalog values after validation.
 
 ### Additional malformed-input and boundary regressions
+
 - Pass SQL NULL for each required customer field and for `p_items`; the RPC must reject the request cleanly and leave no rows.
 - Pass a cart line with a missing quantity, null quantity, numeric overflow quantity, malformed UUID, or an object/array in place of an expected scalar; all must reject without partial writes.
 - Pass optional modifier IDs as JSON null, nested arrays/objects, duplicate UUID strings, and more than the allowed count.
@@ -41,7 +44,9 @@
 - Exercise required modifier groups with zero selections, exact minimum, exact maximum, and one below/above each boundary.
 
 ### RLS / tenant isolation
+
 Run SELECTs as customer A, customer B, restaurant A staff, restaurant B staff:
+
 - Customer sees only own orders and own order_items.
 - Restaurant A owner/manager/editor sees only A orders/items; cannot see B.
 - Restaurant B staff sees only B orders/items; cannot see A.
@@ -50,6 +55,7 @@ Run SELECTs as customer A, customer B, restaurant A staff, restaurant B staff:
 - Verify order_items RLS cannot be bypassed through an order_id from another tenant.
 
 ### RPC ACL / SECURITY DEFINER hardening
+
 - `submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid)` and `transition_order_status(uuid,public.order_status)` have `SECURITY DEFINER`, empty `search_path`, fully qualified object references, and only intended EXECUTE grants.
 - PUBLIC and anon have no EXECUTE; authenticated can execute submit_order; authenticated can execute status RPC only because function enforces owner/manager role internally.
 - No direct status mutation privileges; customer/editor cannot transition statuses.
