@@ -427,7 +427,7 @@ export async function fetchPublishedRestaurantCatalog(
   const relatedDataOptions: PublicCatalogPageOptions = {
     page: 0,
     pageSize: MAX_CATALOG_PAGE_SIZE,
-    signal: options?.signal,
+    ...(options?.signal ? { signal: options.signal } : {}),
   };
   const [branches, categories, menuRows, assignments, groups, optionsRows] = await Promise.all([
     fetchPublicRows(
