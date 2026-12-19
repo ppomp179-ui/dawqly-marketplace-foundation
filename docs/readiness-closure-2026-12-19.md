@@ -32,7 +32,7 @@ GitHub Actions on the new commits:
 | #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean; technical review recorded, human approval pending | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
 | #25 | `fix/currency-minor-unit-precision` / `ba9d7da` | open, stacked on #16 branch | CI SUCCESS on `ba9d7da` (run 50516190579): audit, typecheck, lint, format, 41 tests, build | Merge after #16; fixes JPY/JOD/KWD/BHD/OMR/CLF precision |
-| #26 | `fix/arabic-search-normalization-integration` / `e36c484` | open, stacked on #16 branch | CI queued after final Unicode regex correction | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
+| #26 | `fix/arabic-search-normalization-integration` / `dd0f4a8` | open, stacked on #16 branch | CI SUCCESS on final head (run 50516700855): audit, typecheck, lint, format, 39 tests, build | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `1588230` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP all SUCCESS on latest head (runs 50515011002, 50515003676, 50515003694) | Merge after #22; adds F22 ACL hardening and local Supabase ACL proof |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
@@ -299,11 +299,11 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Evidence: [PR #25 CI run 50516190579](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516190579). **Status: VERIFIED on integration branch PR; not merged to main.**
   - Residual risk: the current demo menu uses ILS only; live catalog/checkout integration remains disabled. Server-side currency validation will remain authoritative when enabled.
 
-- **F24 — Arabic search normalization (Low/Medium; implementation in PR #26, CI pending).**
+- **F24 — Arabic search normalization (Low/Medium; fixed and CI verified in PR #26).**
   - Discovery: integration search lowercased and trimmed strings but did not normalize Arabic diacritics/tatweel or common alef/hamza forms; equivalent user spellings could fail to match.
   - Fix: PR #26 applies NFKC, removes optional tashkeel/tatweel, normalizes أ/إ/آ to ا and ى to ي, to both query and searchable restaurant/menu text. Display strings remain unchanged.
-  - Tests: plain Arabic, tashkeel, hamza/alef variants, category filtering, and existing English query tests. The final Unicode regex was corrected and verified in the file at head `e36c484`.
-  - Evidence: [PR #26](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/26). GitHub Actions CI was queued after the final regex correction; do not mark verified until it passes.
+  - Tests: plain Arabic, tashkeel, hamza/alef variants, category filtering, and existing English query tests. The Unicode escape regex was corrected and the final head is `dd0f4a8`.
+  - Evidence: [PR #26 CI run 50516700855](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516700855) — PASS: dependency audit (542 packages), TypeScript, ESLint, Prettier, 39 tests and build. **Status: VERIFIED on the integration PR; not merged to main.**
   - Residual risk: normalization intentionally does not collapse every Arabic letter form (for example, ة and ه) to avoid broad false-positive matching.
 
 - **F25 — Checkout adapter could accept a privileged access token in the Authorization header (High potential impact; fixed in PR #18, adapter remains unwired).**
