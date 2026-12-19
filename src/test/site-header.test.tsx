@@ -1,0 +1,93 @@
+import type { MouseEventHandler, ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { LocaleProvider } from "@/contexts/locale-context";
+import { SiteHeader } from "@/components/layout/site-header";
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    children,
+    className,
+    onClick,
+    ariaLabel,
+  }: {
+    to: string;
+    children: ReactNode;
+    className?: string;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
+    ariaLabel?: string;
+  }) => (
+    <a href={to} className={className} onClick={onClick} aria-label={ariaLabel}>
+      {children}
+    </a>
+  ),
+}));
+
+function renderHeader() {
+  return render(
+    <LocaleProvider>
+      <SiteHeader />
+    </LocaleProvider>,
+  );
+}
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  document.documentElement.lang = "";
+  document.documentElement.dir = "";
+  vi.restoreAllMocks();
+});
+
+describe("SiteHeader mobile navigation and preferences", () => {
+  it("opens the mobile menu, moves focus into it, and restores focus on Escape", async () => {
+    renderHeader();
+
+    const menuButton = screen.getByRole("button", { name: "فتح القائمة" });
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(menuButton);
+
+    expect(menuButton).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("navigation", { name: "التنقل على الهاتف" })).toBeInTheDocument();
+
+    const firstMobileLink = document.querySelector("#mobile-navigation a");
+    expect(firstMobileLink).not.toBeNull();
+    await waitFor(() => expect(firstMobileLink).toHaveFocus());
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(menuButton).toHaveAttribute("aria-expanded", "false");
+    expect(menuButton).toHaveFocus();
+  });
+
+  it("switches the document language and direction and persists the preference", async () => {
+    renderHeader();
+
+    const languageButtons = screen.getAllByRole("button", { name: "Switch to English" });
+    fireEvent.click(languageButtons.at(-1)!);
+
+    await waitFor(() => {
+      expect(document.documentElement.lang).toBe("en");
+      expect(document.documentElement.dir).toBe("ltr");
+      expect(window.localStorage.getItem("dawqly-locale")).toBe("en");
+    });
+  });
+
+  it("persists valid location changes and ignores unknown location ids", async () => {
+    renderHeader();
+
+    const locationSelects = screen.getAllByRole("combobox", { name: "الموقع" });
+    fireEvent.change(locationSelects[0]!, { target: { value: "north-gaza" } });
+
+    await waitFor(() => {
+      expect(window.localStorage.getItem("dawqly-location")).toBe("north-gaza");
+    });
+
+    fireEvent.change(locationSelects[0]!, { target: { value: "not-a-location" } });
+
+    expect(window.localStorage.getItem("dawqly-location")).toBe("north-gaza");
+  });
+});
