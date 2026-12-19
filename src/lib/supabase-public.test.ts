@@ -482,5 +482,4 @@ describe("public catalog client", () => {
       expect(fetchMock).toHaveBeenCalledTimes(6);
     });
   });
-
 });
