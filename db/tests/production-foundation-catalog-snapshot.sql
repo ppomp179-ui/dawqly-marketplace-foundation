@@ -2,8 +2,8 @@
 -- This test compares the repository migrations (when applied to a disposable database)
 -- with catalog definitions extracted from Production in explicit READ ONLY transactions.
 -- It does not connect to or mutate Production.
--- Run immediately after foundation migration 0001 plus currency-index migration 0006,
--- before secure checkout migration 0002 changes the foundation trigger/function set.
+-- Run immediately after Production-aligned migrations 20261217130527 and 20261217130942,
+-- before 20261217131000 secure-order storage changes the foundation trigger/function set.
 DO $verify$
 DECLARE
   v_expected jsonb := $f16_snapshot${
