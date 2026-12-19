@@ -52,6 +52,14 @@ describe("DAWQLY demo data", () => {
     expect(formatPrice(34.25, "ILS", "en")).toContain("34.25");
   });
 
+  it("formats prices using each seeded currency's minor-unit precision", () => {
+    expect(formatPrice(1.23456, "JOD", "en")).toContain("1.235");
+    expect(formatPrice(1.23456, "BHD", "en")).toContain("1.235");
+    expect(formatPrice(1.23456, "KWD", "en")).toContain("1.235");
+    expect(formatPrice(1.23456, "CLF", "en")).toContain("1.2346");
+    expect(formatPrice(1.6, "JPY", "en")).toContain("2");
+  });
+
   it("labels the customizer as saving to the local demo cart in both languages", () => {
     for (const locale of ["ar", "en"] as const) {
       const t = getTranslation(locale);

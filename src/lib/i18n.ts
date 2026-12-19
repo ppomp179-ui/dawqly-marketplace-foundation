@@ -16,6 +16,27 @@ export type CurrencyCode =
   | "JPY"
   | "CLF";
 
+export const CURRENCY_MINOR_UNITS = {
+  ILS: 2,
+  USD: 2,
+  EUR: 2,
+  GBP: 2,
+  JOD: 3,
+  AED: 2,
+  SAR: 2,
+  EGP: 2,
+  QAR: 2,
+  KWD: 3,
+  BHD: 3,
+  OMR: 3,
+  JPY: 0,
+  CLF: 4,
+} as const satisfies Record<CurrencyCode, number>;
+
+export function getCurrencyMinorUnits(currency: CurrencyCode): number {
+  return CURRENCY_MINOR_UNITS[currency];
+}
+
 export type LocalizedText = {
   ar: string;
   en: string;
@@ -43,7 +64,7 @@ export function formatPrice(amount: number, currency: CurrencyCode, locale: Loca
     currency,
     currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: getCurrencyMinorUnits(currency),
   }).format(amount);
 }
 

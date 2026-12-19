@@ -134,6 +134,30 @@ describe("client cart draft domain", () => {
     expect(summary.itemCount).toBe(4);
   });
 
+  it("rounds each cart subtotal to its currency's database minor-unit precision", () => {
+    const jodRestaurant: Restaurant = {
+      ...restaurants[0]!,
+      slug: "jod-demo",
+      currency: "JOD",
+      menu: [{ ...restaurants[0]!.menu[0]!, id: "jod-item", price: 0.001 }],
+    };
+    const clfRestaurant: Restaurant = {
+      ...restaurants[0]!,
+      slug: "clf-demo",
+      currency: "CLF",
+      menu: [{ ...restaurants[0]!.menu[0]!, id: "clf-item", price: 0.0001 }],
+    };
+
+    let cart = addToCart(emptyCart(), "jod-demo", "jod-item", [], 3);
+    cart = addToCart(cart, "clf-demo", "clf-item", [], 3);
+    const summary = summarizeCart(cart, [jodRestaurant, clfRestaurant]);
+
+    expect(summary.totals).toEqual([
+      { currency: "CLF", subtotal: 0.0003 },
+      { currency: "JOD", subtotal: 0.003 },
+    ]);
+  });
+
   it("supports quantity updates and removing a line", () => {
     const cart = addToCart(emptyCart(), "ajeena", "garden-pizza");
     const key = getCartLineKey(cart.lines[0]!);
