@@ -117,7 +117,10 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       ) : null}
 
       {error ? (
-        <div role="alert" className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
+        <div
+          role="alert"
+          className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6"
+        >
           <p className="text-sm leading-7 text-foreground">
             {error === "configuration" ? t.liveCatalogConfigurationError : t.liveCatalogError}
           </p>
@@ -149,7 +152,9 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       {!loading && filteredRestaurants.length > 0 ? (
         <section className="mt-9" aria-label={t.liveCatalogTitle}>
           <p className="mb-5 text-sm text-muted-foreground">
-            <span className="font-bold text-foreground" dir="ltr">{filteredRestaurants.length}</span>
+            <span className="font-bold text-foreground" dir="ltr">
+              {filteredRestaurants.length}
+            </span>
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filteredRestaurants.map((restaurant) => (
