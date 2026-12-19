@@ -958,10 +958,7 @@ let orderB1;
     updaterOutput.includes("PRICE_EDIT_LOCKED"),
     "catalog price editor holds a FOR UPDATE lock before checkout begins",
   );
-  assert(
-    !updaterClosed,
-    "catalog price editor is still holding its row lock when checkout starts",
-  );
+  assert(!updaterClosed, "catalog price editor is still holding its row lock when checkout starts");
 
   const race = await rpc("submit_order", users.customer2.token, {
     ...payloadB,
