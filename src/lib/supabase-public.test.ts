@@ -190,8 +190,7 @@ describe("public catalog client", () => {
 
       await fetchPublishedRestaurants({ page: 0, pageSize: 0 });
       let url = fetchMock.mock.calls[0]?.[0] as URL;
-      const request = fetchMock.mock.calls[0]?.[1];
-      expect(request?.headers).toMatchObject({ Range: "0-0" });
+      expect(url.searchParams.get("limit")).toBe("1");
       expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Range: "0-0" });
 
       await fetchPublishedRestaurants({ page: 0, pageSize: 999 });
@@ -497,6 +496,7 @@ describe("public catalog client", () => {
       expect(url.searchParams.get("slug")).toBe("eq.demo-restaurant");
       expect(url.searchParams.get("is_published")).toBe("eq.true");
       expect(url.searchParams.get("limit")).toBe("1");
+      expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Range: "0-0" });
     });
 
     it("returns null when the slug is not publicly visible", async () => {
