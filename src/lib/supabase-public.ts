@@ -267,11 +267,11 @@ async function fetchPublicRows<T>(
   );
   const endpoint = new URL(`/rest/v1/${table}`, config.url);
   endpoint.searchParams.set("select", select);
-  endpoint.searchParams.set("order", order);
-  endpoint.searchParams.set("limit", String(pageSize));
   for (const [key, value] of Object.entries(filters)) {
     endpoint.searchParams.set(key, value);
   }
+  endpoint.searchParams.set("order", order);
+  endpoint.searchParams.set("limit", String(pageSize));
 
   const response = await fetch(endpoint, {
     method: "GET",
