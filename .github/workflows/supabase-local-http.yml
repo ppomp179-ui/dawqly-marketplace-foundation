@@ -70,6 +70,12 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "Local stack endpoints exported."
 
+      - name: Verify Production-aligned migration ledger
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/migration-ledger-alignment.sql
+
       - name: Verify effective ACLs and future defaults on local Supabase
         shell: bash
         run: |
