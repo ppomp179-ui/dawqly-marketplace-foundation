@@ -11,13 +11,13 @@ vi.mock("@tanstack/react-router", () => ({
     children,
     className,
     onClick,
-    ariaLabel,
+    "aria-label": ariaLabel,
   }: {
     to: string;
     children: ReactNode;
     className?: string;
     onClick?: MouseEventHandler<HTMLAnchorElement>;
-    ariaLabel?: string;
+    "aria-label"?: string;
   }) => (
     <a href={to} className={className} onClick={onClick} aria-label={ariaLabel}>
       {children}
