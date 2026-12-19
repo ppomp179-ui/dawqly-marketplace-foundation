@@ -82,6 +82,7 @@ Production Security Advisor currently reports two warnings for:
 The actual live definitions were inspected. Both are SECURITY DEFINER with an empty search_path; anon does not have EXECUTE, while authenticated does.
 
 The function bodies contain:
+
 - create_restaurant: derives the caller from auth.uid(), rejects an unauthenticated call and assigns ownership to that caller.
 - set_restaurant_member: locks the restaurant row, checks owner membership, and rejects assigning or changing an owner role.
 
