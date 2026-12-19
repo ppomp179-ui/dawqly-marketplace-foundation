@@ -22,13 +22,30 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
+// Browsers can block storage (private mode, strict settings). Never crash the page for preferences.
+function readStoredPreference(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredPreference(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    // Preference stays in memory for this session only.
+  }
+}
+
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState<Locale>("ar");
   const [locationId, setLocationId] = useState<LocationId>("gaza");
 
   useEffect(() => {
-    const savedLocale = window.localStorage.getItem("dawqly-locale");
-    const savedLocation = window.localStorage.getItem("dawqly-location");
+    const savedLocale = readStoredPreference("dawqly-locale");
+    const savedLocation = readStoredPreference("dawqly-location");
     if (savedLocale === "ar" || savedLocale === "en") setLocale(savedLocale);
     if (savedLocation && isLocationId(savedLocation)) {
       setLocationId(savedLocation);
@@ -38,11 +55,11 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
-    window.localStorage.setItem("dawqly-locale", locale);
+    writeStoredPreference("dawqly-locale", locale);
   }, [locale]);
 
   useEffect(() => {
-    window.localStorage.setItem("dawqly-location", locationId);
+    writeStoredPreference("dawqly-location", locationId);
   }, [locationId]);
 
   const value = useMemo<LocaleContextValue>(

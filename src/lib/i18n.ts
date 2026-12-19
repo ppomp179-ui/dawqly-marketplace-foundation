@@ -1,5 +1,20 @@
 export type Locale = "ar" | "en";
-export type CurrencyCode = "ILS";
+// Must match the ISO currency codes seeded in db/migrations/202612160001_phase2_foundation.sql.
+export type CurrencyCode =
+  | "ILS"
+  | "USD"
+  | "EUR"
+  | "GBP"
+  | "JOD"
+  | "AED"
+  | "SAR"
+  | "EGP"
+  | "QAR"
+  | "KWD"
+  | "BHD"
+  | "OMR"
+  | "JPY"
+  | "CLF";
 
 export type LocalizedText = {
   ar: string;
@@ -27,7 +42,8 @@ export function formatPrice(amount: number, currency: CurrencyCode, locale: Loca
     style: "currency",
     currency,
     currencyDisplay: "narrowSymbol",
-    maximumFractionDigits: 0,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
@@ -125,12 +141,16 @@ const translations = {
     deliveryFuture: "التوصيل: قدرة مستقبلية",
     customize: "تخصيص تجريبي",
     customizeTitle: "جرّب تخصيص وجبتك",
-    customizeBody: "اختياراتك هنا للعرض فقط، ولن تُنشئ سلّة أو طلباً.",
+    customizeBody:
+      "اختياراتك هنا للعرض التجريبي وتُحفظ في سلتك المحلية عند الضغط على الزر. لن يُنشأ طلب حقيقي.",
     options: "خيارات المكونات",
     samplePrice: "سعر توضيحي",
     close: "إغلاق",
     doneDemo: "حفظ العرض التجريبي",
-    selectionSaved: "تم تحديث المعاينة محلياً — لم يُنشأ طلب.",
+    selectionSaved: "تم تحديث المعاينة وحفظها في السلة المحلية — لم يُنشأ طلب.",
+    saveFailed: "تعذّر حفظ التغيير على هذا الجهاز. تحقق من إعدادات التخزين وحاول مرة أخرى.",
+    decreaseQuantity: "تقليل الكمية",
+    increaseQuantity: "زيادة الكمية",
     notFoundTitle: "هذا المطعم التجريبي غير موجود",
     notFoundBody: "قد يكون الرابط غير صحيح. يمكنك العودة إلى دليل المطاعم التجريبي.",
     howEyebrow: "تجربة ذوقلي",
@@ -257,12 +277,17 @@ const translations = {
     deliveryFuture: "Delivery: future capability",
     customize: "Demo customize",
     customizeTitle: "Try customizing your meal",
-    customizeBody: "These choices are for preview only and will not create a cart or order.",
+    customizeBody:
+      "These choices are saved to your local demo cart when you press the button. No real order is created.",
     options: "Ingredient options",
     samplePrice: "Illustrative price",
     close: "Close",
     doneDemo: "Save demo preview",
-    selectionSaved: "Preview updated locally — no order was created.",
+    selectionSaved: "Preview updated and saved to your local cart — no order was created.",
+    saveFailed:
+      "Could not save this change on this device. Check your storage settings and try again.",
+    decreaseQuantity: "Decrease quantity",
+    increaseQuantity: "Increase quantity",
     notFoundTitle: "This demo restaurant does not exist",
     notFoundBody: "The link may be incorrect. Return to the demo restaurant directory.",
     howEyebrow: "The DAWQLY experience",
