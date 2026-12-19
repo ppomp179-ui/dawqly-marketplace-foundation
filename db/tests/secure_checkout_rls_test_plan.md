@@ -3,6 +3,7 @@
 This plan is a release gate for `202612170002_secure_order_storage.sql`. It is not evidence that SQL tests have already run. Run only against a disposable Supabase project seeded with synthetic users, restaurants, branches, zones, categories, menu items, modifier groups/options, and memberships.
 
 ## Positive-path checks
+
 - Signed-in customer submits a published restaurant item with no optional modifiers and receives one pending order + one item snapshot.
 - Submit with valid optional/required modifier selections; verify unit price = current item price + selected option deltas, line total = unit price × quantity, subtotal, delivery fee and total.
 - Repeat the same authenticated checkout with the same `p_request_key`; it must return the same order ID and create no additional order or item rows, even if the client retries after a timeout.
@@ -13,6 +14,7 @@ This plan is a release gate for `202612170002_secure_order_storage.sql`. It is n
 - Restaurant owner/manager advances status through pending → accepted → preparing → ready → completed.
 
 ## Negative checkout tests
+
 - Anonymous call to `submit_order` fails with insufficient privilege.
 - Unpublished restaurant, branch, delivery zone, category, menu item, or modifier option is rejected.
 - Branch or delivery zone belonging to another restaurant/branch is rejected.
@@ -27,7 +29,9 @@ This plan is a release gate for `202612170002_secure_order_storage.sql`. It is n
 - Force an error on a later cart line; confirm transaction leaves zero partial order/order_item rows.
 
 ## RLS isolation matrix
+
 Create Customer A/B and Restaurant X/Y with separate memberships and at least one order each.
+
 - Customer A selects only A's orders and order_items; cannot select B's or restaurant records.
 - Restaurant X owner/manager/editor sees X order rows only; cannot read Y order rows or item snapshots.
 - Restaurant Y staff cannot read X records.
@@ -39,6 +43,7 @@ Create Customer A/B and Restaurant X/Y with separate memberships and at least on
 - Invalid or backward status transitions fail; completed/cancelled are terminal.
 
 ## Concurrency and release checks
+
 - Concurrent menu price/availability update and checkout: checkout must use a consistent locked catalog state or fail cleanly.
 - Concurrent duplicate submit behavior must pass the request-key tests above before connecting any client retry flow.
 - Inspect query plans for customer and restaurant order list indexes.
