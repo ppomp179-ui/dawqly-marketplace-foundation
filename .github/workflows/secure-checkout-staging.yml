@@ -74,6 +74,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612190005_least_privilege_public_acl.sql
 
+      - name: Apply restaurant self-service rate limit migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612190007_restaurant_creation_rate_limit.sql
+
       - name: Verify effective table/function ACLs and future defaults
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
@@ -119,6 +123,12 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back restaurant creation quota and verify original RPC restored
+        run: |
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190007_restaurant_creation_rate_limit.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/restaurant-creation-rate-limit-rollback.sql
 
       - name: Verify reverse migrations apply cleanly
         run: |
