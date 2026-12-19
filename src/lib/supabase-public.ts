@@ -107,6 +107,7 @@ export async function fetchPublishedRestaurants(
     "name_ar.asc",
     options,
     isPublicRestaurantRecord,
+    { defaultPageSize: 20, maxPageSize: 50 },
   );
 }
 
@@ -227,15 +228,19 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const DEFAULT_CATALOG_PAGE_SIZE = 100;
 const MAX_CATALOG_PAGE_SIZE = 200;
 
-function normalizePage(options?: PublicCatalogPageOptions) {
+function normalizePage(
+  options: PublicCatalogPageOptions | undefined,
+  defaultPageSize: number,
+  maxPageSize: number,
+) {
   const requestedPage = options?.page ?? 0;
-  const requestedPageSize = options?.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE;
+  const requestedPageSize = options?.pageSize ?? defaultPageSize;
   const page = Number.isFinite(requestedPage)
     ? Math.min(1_000_000, Math.max(0, Math.floor(requestedPage)))
     : 0;
   const pageSize = Number.isFinite(requestedPageSize)
-    ? Math.min(MAX_CATALOG_PAGE_SIZE, Math.max(1, Math.floor(requestedPageSize)))
-    : DEFAULT_CATALOG_PAGE_SIZE;
+    ? Math.min(maxPageSize, Math.max(1, Math.floor(requestedPageSize)))
+    : defaultPageSize;
   const from = page * pageSize;
   return { pageSize, from, to: from + pageSize - 1 };
 }
@@ -247,6 +252,7 @@ async function fetchPublicRows<T>(
   order: string,
   options: PublicCatalogPageOptions | undefined,
   isRecord: (value: unknown) => value is T,
+  pageDefaults = { defaultPageSize: DEFAULT_CATALOG_PAGE_SIZE, maxPageSize: MAX_CATALOG_PAGE_SIZE },
 ): Promise<T[]> {
   const config = readConfig();
   if (!config) {
@@ -255,7 +261,11 @@ async function fetchPublicRows<T>(
     );
   }
 
-  const { pageSize, from, to } = normalizePage(options);
+  const { pageSize, from, to } = normalizePage(
+    options,
+    pageDefaults.defaultPageSize,
+    pageDefaults.maxPageSize,
+  );
   const endpoint = new URL(`/rest/v1/${table}`, config.url);
   endpoint.searchParams.set("select", select);
   endpoint.searchParams.set("order", order);
