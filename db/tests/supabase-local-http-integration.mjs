@@ -322,9 +322,8 @@ seed({
     ),
   );
   const parallelSuccesses = parallelCreates.filter((result) => result.status === 200);
-  const parallelRateLimited = parallelCreates.filter(
-    (result) =>
-      result.status >= 400 && /Restaurant creation limit reached/i.test(result.text),
+  const parallelRateLimited = parallelCreates.filter((result) =>
+    result.status >= 400 && /Restaurant creation limit reached/i.test(result.text),
   );
   assert(
     parallelSuccesses.length === 1 && parallelRateLimited.length === 1,
