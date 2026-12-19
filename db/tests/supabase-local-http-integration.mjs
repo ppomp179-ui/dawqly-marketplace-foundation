@@ -946,7 +946,10 @@ let orderB1;
     if (Date.now() >= deadline) {
       updater.kill("SIGTERM");
       await updaterDone;
-      fail("concurrent catalog update acquires its row lock", updaterError || "lock marker timed out");
+      fail(
+        "concurrent catalog update acquires its row lock",
+        updaterError || "lock marker timed out",
+      );
     }
     await new Promise((resolve) => setTimeout(resolve, 25));
   }
