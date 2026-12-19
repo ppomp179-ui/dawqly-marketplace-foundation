@@ -91,14 +91,14 @@ These are future product requirements, not current production capabilities. A 3D
 
 ## 7. Delivery phases and release gates
 
-| Phase | Scope | Current state |
-| --- | --- | --- |
-| 0–1 | Foundation, responsive bilingual visual marketplace | Complete as a demo |
-| 2A | Supabase public catalogue reader and live read-only UI mode | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
-| 2B | Auth/session, customer profile and restaurant onboarding | Not implemented in UI |
-| 3 | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated |
-| 4 | Platform admin, notifications and operations | Not implemented |
-| 5 | Phone/WhatsApp AI workflow | Not implemented |
+| Phase | Scope                                                                           | Current state                                                                                                      |
+| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 0–1   | Foundation, responsive bilingual visual marketplace                             | Complete as a demo                                                                                                 |
+| 2A    | Supabase public catalogue reader and live read-only UI mode                     | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
+| 2B    | Auth/session, customer profile and restaurant onboarding                        | Not implemented in UI                                                                                              |
+| 3     | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated                              |
+| 4     | Platform admin, notifications and operations                                    | Not implemented                                                                                                    |
+| 5     | Phone/WhatsApp AI workflow                                                      | Not implemented                                                                                                    |
 
 Production release requires, at minimum:
 
