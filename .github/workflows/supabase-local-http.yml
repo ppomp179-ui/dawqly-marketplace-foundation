@@ -45,6 +45,7 @@ jobs:
           test -s db/migrations/202612180004_harden_function_acl.sql
           test -s db/migrations/202612190005_least_privilege_public_acl.sql
           test -s db/migrations/202612190006_reconcile_restaurant_currency_fk_index.sql
+          test -s db/migrations/202612190007_restaurant_creation_rate_limit.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
