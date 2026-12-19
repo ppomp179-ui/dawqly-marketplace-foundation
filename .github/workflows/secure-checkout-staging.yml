@@ -112,6 +112,11 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170002_secure_order_storage.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612160001_phase2_foundation.sql
 
+      - name: Assert full rollback left no application objects
+        run: |
+          DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-rollback-verify.sql
+
       - name: Stop and remove disposable PostgreSQL container
         if: always()
         run: docker rm --force dawqly-checkout-test-db || true
