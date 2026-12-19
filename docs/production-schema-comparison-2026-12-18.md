@@ -35,7 +35,10 @@ The following observations came from catalog-only queries inside explicit read-o
 - Production has **60 RLS policies**; policy names match the 60 declarations in the foundation migration.
 - Production has **27 non-internal triggers**; trigger names match the 27 declarations in the foundation migration.
 - Production has **10 application functions** in `public` and `dawqly_private`; function names and identity signatures match the 10 functions in the foundation migration. Catalog inspection showed empty `search_path` settings on these functions.
-- The comparison above establishes catalog shape and object-name/count parity. A complete semantic diff of every policy expression, constraint expression, trigger body and function body is still required before treating the base migration as fully reconciled.
+- Function body comparison: 8/10 foundation function bodies are byte-for-byte identical after extraction. The remaining `validate_money` and `set_restaurant_member` definitions differ only by comments and whitespace; after stripping SQL comments and whitespace their executable bodies are identical. All 10 function signatures match, and inspected application functions have empty `search_path` settings.
+- Policy comparison: all 60 names, commands and role sets match. PostgreSQL's stored/deparsed expressions normalize some syntax (for example, explicit enum casts, `auth.uid()` inlining as a scalar subquery, and parenthesized `EXISTS` clauses); the text comparison was therefore not treated as a semantic proof.
+- Trigger comparison: all 27 trigger names match. Trigger definitions and timing/events still require a complete semantic comparison.
+- The comparison above establishes catalog shape and object-name/count parity. A complete semantic diff of policy expressions, constraint expressions and trigger definitions is still required before treating the base migration as fully reconciled.
 
 ### Confirmed differences
 
@@ -47,6 +50,8 @@ The following observations came from catalog-only queries inside explicit read-o
 ### Current reconciliation status
 
 - Foundation table/column names and types: **matched**.
+- Foundation function bodies: **8/10 exact; the other 2 are comment/whitespace-only differences with identical executable text after normalization**.
+- Policy expressions and trigger definitions: **not yet semantically certified**; PostgreSQL deparse normalization needs an AST/semantic comparison.
 - Foundation constraint counts/types, policy names, trigger names and function names/signatures: **matched at catalog-shape level**; full expression/body comparison is still open.
 - Currency lookup index: **one repository gap identified**; PR #27 adds the index migration and smoke test, pending CI.
 - Orders, order_items and secure checkout RPCs: **absent from Production by design/current state**; no production migration approved.
