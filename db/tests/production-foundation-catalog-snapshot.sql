@@ -988,146 +988,7 @@ DECLARE
       "table": "currencies",
       "name": "currencies_code_check",
       "type": "c",
-      "definition": "CHECK ((code ~ '^[A-Z]{3}$f16_snapshot$::jsonb;
-  v_actual jsonb;
-BEGIN
-  SELECT jsonb_build_object(
-    'tables',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,
-        'rls',c.relrowsecurity,
-        'force_rls',c.relforcerowsecurity,
-        'columns',(
-          SELECT coalesce(jsonb_agg(jsonb_build_object(
-            'name',a.attname,
-            'type',format_type(a.atttypid,a.atttypmod),
-            'not_null',a.attnotnull,
-            'default',pg_get_expr(d.adbin,d.adrelid)
-          ) ORDER BY a.attnum),'[]'::jsonb)
-          FROM pg_attribute a
-          LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
-          WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
-        )
-      ) ORDER BY c.relname)
-      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='public' AND c.relkind IN ('r','p')
-    ),'[]'::jsonb),
-    'constraints',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,'name',con.conname,'type',con.contype,
-        'definition',pg_get_constraintdef(con.oid),'validated',con.convalidated
-      ) ORDER BY c.relname,con.conname)
-      FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
-      JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='public'
-    ),'[]'::jsonb),
-    'policies',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',tablename,'name',policyname,'permissive',permissive,
-        'roles',to_jsonb(ARRAY(SELECT unnest(roles) ORDER BY 1)),
-        'command',cmd,'using',qual,'check',with_check
-      ) ORDER BY tablename,policyname)
-      FROM pg_policies
-      WHERE schemaname='public'
-    ),'[]'::jsonb),
-    'triggers',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,'name',t.tgname,
-        'definition',pg_get_triggerdef(t.oid),'enabled',t.tgenabled
-      ) ORDER BY c.relname,t.tgname)
-      FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
-      JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE NOT t.tgisinternal AND n.nspname='public'
-    ),'[]'::jsonb),
-    'indexes',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',tablename,'name',indexname,'definition',indexdef
-      ) ORDER BY tablename,indexname)
-      FROM pg_indexes
-      WHERE schemaname='public'
-    ),'[]'::jsonb),
-    'types',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'schema',n.nspname,'name',t.typname,'owner',pg_get_userbyid(t.typowner),
-        'kind',t.typtype,
-        'base_type',CASE WHEN t.typbasetype=0 THEN NULL ELSE format_type(t.typbasetype,t.typtypmod) END,
-        'not_null',t.typnotnull,
-        'enum_labels',(SELECT jsonb_agg(e.enumlabel ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid=t.oid)
-      ) ORDER BY n.nspname,t.typname)
-      FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace
-      WHERE n.nspname IN ('public','dawqly_private') AND t.typtype IN ('e','d')
-    ),'[]'::jsonb),
-    'sequences',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'schema',n.nspname,'name',c.relname,'owner',pg_get_userbyid(c.relowner),
-        'data_type',format_type(s.seqtypid,NULL),'start',s.seqstart::text,
-        'increment',s.seqincrement::text,'min',s.seqmin::text,'max',s.seqmax::text,
-        'cache',s.seqcache::text,'cycle',s.seqcycle,
-        'attached_table',d.refobjid::regclass::text,
-        'attached_column',a.attname,'dependency_type',d.deptype
-      ) ORDER BY n.nspname,c.relname)
-      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      JOIN pg_sequence s ON s.seqrelid=c.oid
-      LEFT JOIN pg_depend d ON d.objid=c.oid
-        AND d.classid='pg_class'::regclass
-        AND d.refclassid='pg_class'::regclass
-        AND d.deptype IN ('a','i')
-      LEFT JOIN pg_attribute a ON a.attrelid=d.refobjid AND a.attnum=d.refobjsubid
-      WHERE n.nspname IN ('public','dawqly_private') AND c.relkind='S'
-    ),'[]'::jsonb),
-    'schemas',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'name',n.nspname,'owner',pg_get_userbyid(n.nspowner)
-      ) ORDER BY n.nspname)
-      FROM pg_namespace n WHERE n.nspname IN ('public','dawqly_private')
-    ),'[]'::jsonb),
-    'functions',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'signature',p.oid::regprocedure::text,
-        'owner',pg_get_userbyid(p.proowner),
-        'language',l.lanname,
-        'security_definer',p.prosecdef,
-        'settings',p.proconfig,
-        'source_normalized',regexp_replace(regexp_replace(p.prosrc, '--[^' || chr(10) || ']*', '', 'g'), '[[:space:]]+', '', 'g')
-      ) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
-      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-      JOIN pg_language l ON l.oid=p.prolang
-      WHERE n.nspname IN ('public','dawqly_private')
-    ),'[]'::jsonb)
-  ) INTO v_actual;
-
-  IF v_actual IS DISTINCT FROM v_expected THEN
-    RAISE EXCEPTION 'F16 production foundation catalog comparison failed'
-      USING DETAIL = 'Top-level equality: tables=' || ((v_expected->'tables') = (v_actual->'tables'))::text
-        || ', constraints=' || ((v_expected->'constraints') = (v_actual->'constraints'))::text
-        || ', policies=' || ((v_expected->'policies') = (v_actual->'policies'))::text
-        || ', triggers=' || ((v_expected->'triggers') = (v_actual->'triggers'))::text
-        || ', indexes=' || ((v_expected->'indexes') = (v_actual->'indexes'))::text
-        || ', functions=' || ((v_expected->'functions') = (v_actual->'functions'))::text
-        || '. Expected sizes: '
-        || jsonb_build_object(
-          'tables',jsonb_array_length(v_expected->'tables'),
-          'constraints',jsonb_array_length(v_expected->'constraints'),
-          'policies',jsonb_array_length(v_expected->'policies'),
-          'triggers',jsonb_array_length(v_expected->'triggers'),
-          'indexes',jsonb_array_length(v_expected->'indexes'),
-          'functions',jsonb_array_length(v_expected->'functions')
-        )::text
-        || '; actual sizes: '
-        || jsonb_build_object(
-          'tables',jsonb_array_length(v_actual->'tables'),
-          'constraints',jsonb_array_length(v_actual->'constraints'),
-          'policies',jsonb_array_length(v_actual->'policies'),
-          'triggers',jsonb_array_length(v_actual->'triggers'),
-          'indexes',jsonb_array_length(v_actual->'indexes'),
-          'functions',jsonb_array_length(v_actual->'functions')
-        )::text;
-  END IF;
-END
-$verify$;
-
-SELECT 'F16 Production foundation catalog snapshot matched exactly' AS result;
-::text))",
+      "definition": "CHECK ((code ~ '^[A-Z]{3}$'::text))",
       "validated": true
     },
     {
@@ -1491,111 +1352,7 @@ SELECT 'F16 Production foundation catalog snapshot matched exactly' AS result;
       "table": "restaurants",
       "name": "restaurants_slug_check",
       "type": "c",
-      "definition": "CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$f16_snapshot$::jsonb;
-  v_actual jsonb;
-BEGIN
-  SELECT jsonb_build_object(
-    'tables',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,
-        'rls',c.relrowsecurity,
-        'force_rls',c.relforcerowsecurity,
-        'columns',(
-          SELECT coalesce(jsonb_agg(jsonb_build_object(
-            'name',a.attname,
-            'type',format_type(a.atttypid,a.atttypmod),
-            'not_null',a.attnotnull,
-            'default',pg_get_expr(d.adbin,d.adrelid)
-          ) ORDER BY a.attnum),'[]'::jsonb)
-          FROM pg_attribute a
-          LEFT JOIN pg_attrdef d ON d.adrelid=a.attrelid AND d.adnum=a.attnum
-          WHERE a.attrelid=c.oid AND a.attnum>0 AND NOT a.attisdropped
-        )
-      ) ORDER BY c.relname)
-      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='public' AND c.relkind IN ('r','p')
-    ),'[]'::jsonb),
-    'constraints',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,'name',con.conname,'type',con.contype,
-        'definition',pg_get_constraintdef(con.oid),'validated',con.convalidated
-      ) ORDER BY c.relname,con.conname)
-      FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
-      JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname='public'
-    ),'[]'::jsonb),
-    'policies',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',tablename,'name',policyname,'permissive',permissive,
-        'roles',to_jsonb(ARRAY(SELECT unnest(roles) ORDER BY 1)),
-        'command',cmd,'using',qual,'check',with_check
-      ) ORDER BY tablename,policyname)
-      FROM pg_policies
-      WHERE schemaname='public'
-    ),'[]'::jsonb),
-    'triggers',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',c.relname,'name',t.tgname,
-        'definition',pg_get_triggerdef(t.oid),'enabled',t.tgenabled
-      ) ORDER BY c.relname,t.tgname)
-      FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
-      JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE NOT t.tgisinternal AND n.nspname='public'
-    ),'[]'::jsonb),
-    'indexes',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'table',tablename,'name',indexname,'definition',indexdef
-      ) ORDER BY tablename,indexname)
-      FROM pg_indexes
-      WHERE schemaname='public'
-    ),'[]'::jsonb),
-    'functions',coalesce((
-      SELECT jsonb_agg(jsonb_build_object(
-        'signature',p.oid::regprocedure::text,
-        'owner',pg_get_userbyid(p.proowner),
-        'language',l.lanname,
-        'security_definer',p.prosecdef,
-        'settings',p.proconfig,
-        'source_normalized',regexp_replace(regexp_replace(p.prosrc, '--[^' || chr(10) || ']*', '', 'g'), '[[:space:]]+', '', 'g')
-      ) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
-      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-      JOIN pg_language l ON l.oid=p.prolang
-      WHERE n.nspname IN ('public','dawqly_private')
-    ),'[]'::jsonb)
-  ) INTO v_actual;
-
-  IF v_actual IS DISTINCT FROM v_expected THEN
-    RAISE EXCEPTION 'F16 production foundation catalog comparison failed'
-      USING DETAIL = 'Top-level equality: tables=' || ((v_expected->'tables') = (v_actual->'tables'))::text
-        || ', constraints=' || ((v_expected->'constraints') = (v_actual->'constraints'))::text
-        || ', policies=' || ((v_expected->'policies') = (v_actual->'policies'))::text
-        || ', triggers=' || ((v_expected->'triggers') = (v_actual->'triggers'))::text
-        || ', indexes=' || ((v_expected->'indexes') = (v_actual->'indexes'))::text
-        || ', functions=' || ((v_expected->'functions') = (v_actual->'functions'))::text
-        || '. Expected sizes: '
-        || jsonb_build_object(
-          'tables',jsonb_array_length(v_expected->'tables'),
-          'constraints',jsonb_array_length(v_expected->'constraints'),
-          'policies',jsonb_array_length(v_expected->'policies'),
-          'triggers',jsonb_array_length(v_expected->'triggers'),
-          'indexes',jsonb_array_length(v_expected->'indexes'),
-          'functions',jsonb_array_length(v_expected->'functions')
-        )::text
-        || '; actual sizes: '
-        || jsonb_build_object(
-          'tables',jsonb_array_length(v_actual->'tables'),
-          'constraints',jsonb_array_length(v_actual->'constraints'),
-          'policies',jsonb_array_length(v_actual->'policies'),
-          'triggers',jsonb_array_length(v_actual->'triggers'),
-          'indexes',jsonb_array_length(v_actual->'indexes'),
-          'functions',jsonb_array_length(v_actual->'functions')
-        )::text;
-  END IF;
-END
-$verify$;
-
-SELECT 'F16 Production foundation catalog snapshot matched exactly' AS result;
-::text))",
+      "definition": "CHECK ((slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text))",
       "validated": true
     },
     {
@@ -2921,6 +2678,41 @@ BEGIN
       ) ORDER BY tablename,indexname)
       FROM pg_indexes
       WHERE schemaname='public'
+    ),'[]'::jsonb),
+    'types',coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'schema',n.nspname,'name',t.typname,'owner',pg_get_userbyid(t.typowner),
+        'kind',t.typtype,
+        'base_type',CASE WHEN t.typbasetype=0 THEN NULL ELSE format_type(t.typbasetype,t.typtypmod) END,
+        'not_null',t.typnotnull,
+        'enum_labels',(SELECT jsonb_agg(e.enumlabel ORDER BY e.enumsortorder) FROM pg_enum e WHERE e.enumtypid=t.oid)
+      ) ORDER BY n.nspname,t.typname)
+      FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace
+      WHERE n.nspname IN ('public','dawqly_private') AND t.typtype IN ('e','d')
+    ),'[]'::jsonb),
+    'sequences',coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'schema',n.nspname,'name',c.relname,'owner',pg_get_userbyid(c.relowner),
+        'data_type',format_type(s.seqtypid,NULL),'start',s.seqstart::text,
+        'increment',s.seqincrement::text,'min',s.seqmin::text,'max',s.seqmax::text,
+        'cache',s.seqcache::text,'cycle',s.seqcycle,
+        'attached_table',d.refobjid::regclass::text,
+        'attached_column',a.attname,'dependency_type',d.deptype
+      ) ORDER BY n.nspname,c.relname)
+      FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      JOIN pg_sequence s ON s.seqrelid=c.oid
+      LEFT JOIN pg_depend d ON d.objid=c.oid
+        AND d.classid='pg_class'::regclass
+        AND d.refclassid='pg_class'::regclass
+        AND d.deptype IN ('a','i')
+      LEFT JOIN pg_attribute a ON a.attrelid=d.refobjid AND a.attnum=d.refobjsubid
+      WHERE n.nspname IN ('public','dawqly_private') AND c.relkind='S'
+    ),'[]'::jsonb),
+    'schemas',coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+        'name',n.nspname,'owner',pg_get_userbyid(n.nspowner)
+      ) ORDER BY n.nspname)
+      FROM pg_namespace n WHERE n.nspname IN ('public','dawqly_private')
     ),'[]'::jsonb),
     'functions',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
