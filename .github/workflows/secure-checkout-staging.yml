@@ -62,6 +62,14 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612180004_harden_function_acl.sql
 
+      - name: Apply least-privilege ACL migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612190005_least_privilege_public_acl.sql
+
+      - name: Verify effective table/function ACLs and future defaults
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
+
       - name: Verify schema, RLS, and RPC hardening
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
@@ -107,6 +115,7 @@ jobs:
       - name: Verify reverse migrations apply cleanly
         run: |
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190005_least_privilege_public_acl.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612180004_harden_function_acl.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170003_harden_checkout_and_currency.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612170002_secure_order_storage.sql
