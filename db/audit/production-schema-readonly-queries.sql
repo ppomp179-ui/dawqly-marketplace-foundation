@@ -3,8 +3,27 @@
 -- Use a read-only role/session. Every statement is a SELECT on system catalogs or
 -- information_schema. No writes, no row data, no secrets.
 --
+-- The whole file runs inside one explicit READ ONLY transaction. The guard block
+-- fails immediately unless transaction_read_only is on. PostgreSQL rejects any
+-- accidental write with SQLSTATE 25006 (read_only_sql_transaction). The file ends
+-- with ROLLBACK, so it leaves no transaction state behind.
+--
 -- Output policy: share the query output (or a schema-only dump) only outside the
 -- repository and never include connection strings, keys or customer data.
+
+BEGIN TRANSACTION READ ONLY;
+
+DO $guard$
+BEGIN
+  IF current_setting('transaction_read_only') <> 'on' THEN
+    RAISE EXCEPTION 'Read-only transaction required, transaction_read_only=%',
+      current_setting('transaction_read_only');
+  END IF;
+END
+$guard$;
+
+-- 0) Mode proof: must output on.
+select current_setting('transaction_read_only') as transaction_read_only;
 
 -- 1) Migration history (tolerates CLI versions where the name column is absent;
 --    the statements array is removed to keep the output small).
@@ -174,3 +193,5 @@ select n.nspname as schema_name,
 from pg_default_acl d
 left join pg_namespace n on n.oid = d.defaclnamespace
 order by 1, 2, 3;
+
+ROLLBACK;

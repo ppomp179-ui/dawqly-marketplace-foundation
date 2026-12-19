@@ -30,11 +30,15 @@ Run these in a read-only session (or export a schema-only dump) and share the ou
 pg_dump "$PRODUCTION_DATABASE_URL" --schema-only --no-owner --no-privileges > prod-schema.sql
 
 # Option B: catalog queries (see db/audit/production-schema-readonly-queries.sql)
-# All statements are read-only SELECT queries on system catalogs. Do not add
-# write, DDL, ANALYZE, VACUUM or function-call statements that change state.
+# The file wraps every query in BEGIN TRANSACTION READ ONLY ... ROLLBACK and
+# checks transaction_read_only = on before the first query. Do not add write,
+# DDL, ANALYZE, VACUUM or state-changing function calls; PostgreSQL rejects
+# writes inside the READ ONLY transaction with SQLSTATE 25006.
 psql "$PRODUCTION_READONLY_URL" -X -v ON_ERROR_STOP=1 \
   -f db/audit/production-schema-readonly-queries.sql > prod-schema-audit.txt
 ```
+
+The script's read-only wrapper was tested on a disposable PostgreSQL 19 database with the repository schema: the guard printed `transaction_read_only = on`, all 13 query groups returned expected result sets, a deliberate write attempt inside the same transaction failed with SQLSTATE 25006, and the database object counts were identical before and after the run. Production was not contacted.
 
 Store the dump outside the repository; do not commit connection strings, keys, row data or customer data.
 
