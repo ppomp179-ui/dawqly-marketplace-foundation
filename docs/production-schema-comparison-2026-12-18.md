@@ -1,13 +1,13 @@
 # Production schema comparison plan (schema-only) — 2026-12-18
 
-Status: **prepared, not executed**. This audit did not connect to Supabase Production (`ryilcsjaeykbtkcdmncr`), did not read its schema dump, and did not apply any migration. Everything below is a read-only plan for the owner.
+Status: **read-only extraction executed; reconciliation partially complete (2026-12-19)**. Production (`ryilcsjaeykbtkcdmncr`) was queried using explicit `BEGIN TRANSACTION READ ONLY` / `ROLLBACK` catalog queries. No schema, data, grants, policies, migration history or settings were changed. The table/column and core-object comparison is summarized below; migration-history reconciliation and full expression/body diffs remain open.
 
 ## Known differences from repository history
 
-Production migration history (recorded in `docs/secure-order-ci-verification.md`, not re-queried):
+Production migration history (queried read-only on 2026-12-19):
 
-- `20261217130527_dawqly_phase2_initial_schema`
-- `20261217130942_dawqly_currency_fk_index`
+- `20261217130527` — `dawqly_phase2_initial_schema`
+- `20261217130942` — `dawqly_currency_fk_index`
 
 Repository migrations awaiting comparison:
 
@@ -21,7 +21,35 @@ The repository apply chain was reversed in a disposable PostgreSQL 19 database o
 
 Because repository migration IDs differ from production IDs, do not run `supabase db push` or any migration tool against production until the owner reconciles history. Treat `202612160001` and `202612170003` as **review-only** until a diff proves production matches or until the difference is deliberately applied through a new reviewed migration.
 
-## Read-only extraction (owner only)
+## Read-only Production comparison — executed 2026-12-19
+
+The following observations came from catalog-only queries inside explicit read-only transactions. No production migration or write was executed.
+
+### Foundation schema shape
+
+- Production `public` contains **16 tables**, all with RLS enabled. The repository foundation migration (`202612160001_phase2_foundation.sql`) declares the same 16 table names.
+- Production has **125 columns** across those tables. A parser that handles SQL comments and comma-separated definitions compared table/column names and data types in the repository foundation migration: **125/125 columns matched**, with no missing columns, extra columns, or type mismatches.
+- Production has **72 constraints**. Constraint counts by table and type (primary key, foreign key, unique and check) match the repository foundation migration.
+- Production has **60 RLS policies**; policy names match the 60 declarations in the foundation migration.
+- Production has **27 non-internal triggers**; trigger names match the 27 declarations in the foundation migration.
+- Production has **10 application functions** in `public` and `dawqly_private`; function names and identity signatures match the 10 functions in the foundation migration. Catalog inspection showed empty `search_path` settings on these functions.
+- The comparison above establishes catalog shape and object-name/count parity. A complete semantic diff of every policy expression, constraint expression, trigger body and function body is still required before treating the base migration as fully reconciled.
+
+### Confirmed differences
+
+1. **Currency lookup index:** Production has 52 public indexes, while the repository foundation migration accounts for 51 (21 explicit indexes plus indexes from primary-key/unique constraints). The additional Production index is `restaurants_currency_code_lookup` on `public.restaurants(currency_code)`. It matches the Production history entry `dawqly_currency_fk_index`, but no equivalent migration file existed in the repository at extraction time. PR #27 now proposes an idempotent repository migration and a smoke assertion for this index; its CI is pending at this document revision.
+2. **Orders and checkout:** Production does not have `public.orders` or `public.order_items`, and does not have `public.submit_order(...)` or `public.transition_order_status(...)`. The repository secure order storage migration (`202612170002_secure_order_storage.sql`) introduces those objects. Thus the secure checkout layer is not installed in Production.
+3. **Migration identifiers:** Production records `20261217130527` and `20261217130942`, while repository files use different IDs/names (`202612160001_phase2_foundation`, `202612170002_secure_order_storage`, and later review migrations). This mismatch is a hard stop for `supabase db push` until the historical baseline is reconciled.
+4. **Current ACL posture:** Production has 16 public tables with RLS enabled, but effective table ACLs still show table-level DML grants for `anon` and `authenticated`. F22's least-privilege migration is in PR #24 and is not applied to Production. The Supabase Security Advisor also reports two authenticated-executable `SECURITY DEFINER` functions (`create_restaurant` and `set_restaurant_member`). Their current catalog settings show empty `search_path`; local Auth/PostgREST tests now exercise their authorization boundaries, but hosted Production findings remain open until an approved migration is applied.
+
+### Current reconciliation status
+
+- Foundation table/column names and types: **matched**.
+- Foundation constraint counts/types, policy names, trigger names and function names/signatures: **matched at catalog-shape level**; full expression/body comparison is still open.
+- Currency lookup index: **one repository gap identified**; PR #27 adds the index migration and smoke test, pending CI.
+- Orders, order_items and secure checkout RPCs: **absent from Production by design/current state**; no production migration approved.
+- Production migration history: **unreconciled**. Do not run `supabase db push` or apply any migration to Production from this report.
+## Read-only extraction and evidence
 
 Run these in a read-only session (or export a schema-only dump) and share the output; never enable writes or use service-role keys in the client:
 
@@ -38,13 +66,13 @@ psql "$PRODUCTION_READONLY_URL" -X -v ON_ERROR_STOP=1 \
   -f db/audit/production-schema-readonly-queries.sql > prod-schema-audit.txt
 ```
 
-The script's read-only wrapper was tested on a disposable PostgreSQL 19 database with the repository schema: the guard printed `transaction_read_only = on`, all 13 query groups returned expected result sets, a deliberate write attempt inside the same transaction failed with SQLSTATE 25006, and the database object counts were identical before and after the run. Production was not contacted.
+The read-only query file's guard was tested on disposable PostgreSQL 19 with the repository schema. Separately, the Production catalog queries on 2026-12-19 ran inside explicit read-only transactions and ended with `ROLLBACK`; they returned schema metadata only. No deliberate write attempt was made against Production.
 
 Store the dump outside the repository; do not commit connection strings, keys, row data or customer data.
 
 ## Comparison checklist
 
-1. Tables and columns: `public.restaurants`, `branches`, `delivery_zones`, `menu_categories`, `menu_items`, `menu_option_groups`, `menu_options`, `profiles`, `restaurant_members`, `audit_log`, `currencies`, `orders`, `order_items`.
+1. Tables and columns: the actual Production foundation tables are `restaurants`, `profiles`, `user_roles`, `restaurant_memberships`, `branches`, `categories`, `menu_items`, `ingredients`, `modifier_groups`, `modifier_options`, `menu_item_ingredients`, `menu_item_modifier_groups`, `business_hours`, `delivery_zones`, `audit_events`, and `currencies`; `orders` / `order_items` are absent from Production.
 2. Types and enums: `restaurant_role`, order status type, money/currency column types and defaults.
 3. Constraints: primary keys, foreign keys and `ON DELETE` actions, unique constraints, `NOT NULL`, `CHECK` constraints (currency precision, quantity 1–50, non-negative totals).
 4. Functions and RPC signatures: `create_restaurant(text,text,text,text)`, `set_restaurant_member(uuid,uuid,public.restaurant_role)`, `submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid)`, `transition_order_status(uuid,public.order_status)`, and the private helpers `dawqly_private.has_restaurant_role(uuid,public.restaurant_role[])` and `dawqly_private.is_platform_admin()`. The expected production schema may contain other or renamed functions; compare the full function list from query 7, not only this list.
@@ -57,9 +85,10 @@ Store the dump outside the repository; do not commit connection strings, keys, r
 
 ## Migration review classification
 
-- **Safe to schedule after staging proof:** `202612170002_secure_order_storage.sql` (new tables/RPCs only), `202612180004_harden_function_acl.sql` (ACL/search_path only).
-- **Needs schema reconciliation first:** `202612160001_phase2_foundation.sql` (production has Lovable-managed equivalent with different name).
-- **Needs explicit check before apply:** `202612170003_harden_checkout_and_currency.sql` (replaces functions from 0002; compare any production function drift).
+- **Do not apply any repository migration to Production yet.** Although the foundation shape now matches for tables/columns and core object counts, exact policy/constraint/trigger/function definitions and migration-history mapping are not fully reconciled.
+- `202612170002_secure_order_storage.sql` and `202612170003_harden_checkout_and_currency.sql` remain review-only. They add checkout objects absent from Production and require hosted or equivalent staging proof plus a separately approved rollout.
+- `202612180004_harden_function_acl.sql` and `202612190005_least_privilege_public_acl.sql` remain review-only security changes. F22 has passed disposable PostgreSQL and local Supabase tests, but no Production application is authorized.
+- `202612190006_reconcile_restaurant_currency_fk_index.sql` is proposed in PR #27 to represent the existing Production currency lookup index in repository migrations. It is idempotent; its CI is pending at this document revision.
 
 ## Staging and rollback plan (do not execute on production)
 
@@ -71,4 +100,4 @@ Store the dump outside the repository; do not commit connection strings, keys, r
 
 ## Explicitly not done
 
-No production connection, no production migration, no data change, no secret change, no deployment. F16 stays **Blocked (not verified)** until the owner supplies the read-only dump/query output.
+No Production data or schema change, no Production migration, no grant/policy/setting change, no secret change, and no deployment. F16 is now **partially verified by read-only catalog extraction**, but remains **BLOCKED for migration application** until the exact semantic diff is complete, migration IDs are reconciled, staging is approved, and the owner separately authorizes a change window.
