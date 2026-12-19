@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   PublicCatalogError,
+  fetchPublishedRestaurantCatalog,
   fetchPublishedRestaurants,
   isPublicCatalogConfigured,
 } from "@/lib/supabase-public";
@@ -284,4 +285,201 @@ describe("public catalog client", () => {
       ]);
     });
   });
+
+  describe("published restaurant catalog", () => {
+    const restaurantId = "10000000-0000-4000-8000-000000000001";
+    const rowsByPath: Record<string, unknown[]> = {
+      "/rest/v1/branches": [
+        {
+          id: "20000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          name_ar: "الفرع الرئيسي",
+          name_en: "Main branch",
+          public_address_ar: "وسط المدينة",
+          public_address_en: "City centre",
+          timezone: "Asia/Gaza",
+          is_published: true,
+        },
+      ],
+      "/rest/v1/categories": [
+        {
+          id: "30000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          name_ar: "بيتزا",
+          name_en: "Pizza",
+          sort_order: 1,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/menu_items": [
+        {
+          id: "40000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          category_id: "30000000-0000-4000-8000-000000000001",
+          name_ar: "بيتزا الخضار",
+          name_en: "Garden pizza",
+          description_ar: "خضار وجبنة",
+          description_en: "Vegetables and cheese",
+          price: "38.5000",
+          is_available: false,
+          sort_order: 1,
+          is_published: true,
+        },
+        {
+          id: "40000000-0000-4000-8000-000000000002",
+          restaurant_id: restaurantId,
+          category_id: "30000000-0000-4000-8000-000000000099",
+          name_ar: "صنف بلا تصنيف منشور",
+          name_en: "Uncategorized item",
+          description_ar: "",
+          description_en: "",
+          price: "10",
+          is_available: true,
+          sort_order: 2,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/menu_item_modifier_groups": [
+        {
+          id: "50000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          menu_item_id: "40000000-0000-4000-8000-000000000001",
+          modifier_group_id: "60000000-0000-4000-8000-000000000001",
+          sort_order: 0,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/modifier_groups": [
+        {
+          id: "60000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          name_ar: "الإضافات",
+          name_en: "Add-ons",
+          min_selections: 1,
+          max_selections: 2,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/modifier_options": [
+        {
+          id: "70000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          modifier_group_id: "60000000-0000-4000-8000-000000000001",
+          name_ar: "جبنة إضافية",
+          name_en: "Extra cheese",
+          price_delta: "2.2500",
+          is_available: false,
+          is_published: true,
+        },
+      ],
+    };
+
+    function mockCatalogRows(rows = rowsByPath) {
+      fetchMock.mockImplementation(async (input) => {
+        const url = input instanceof URL ? input : new URL(String(input));
+        return jsonResponse(rows[url.pathname] ?? []);
+      });
+    }
+
+    it("loads public branches, categories, menu items and nested modifier groups", async () => {
+      mockCatalogRows();
+
+      const catalog = await fetchPublishedRestaurantCatalog(restaurantId);
+
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+      expect(catalog.branches).toHaveLength(1);
+      expect(catalog.categories[0]?.name_ar).toBe("بيتزا");
+      expect(catalog.menuItems).toHaveLength(1);
+      expect(catalog.menuItems[0]).toMatchObject({
+        name_en: "Garden pizza",
+        price: 38.5,
+        is_available: false,
+      });
+      expect(catalog.menuItems[0]?.modifier_groups).toHaveLength(1);
+      expect(catalog.menuItems[0]?.modifier_groups[0]?.group).toMatchObject({
+        name_en: "Add-ons",
+        min_selections: 1,
+        max_selections: 2,
+      });
+      expect(catalog.menuItems[0]?.modifier_groups[0]?.group.options).toEqual([
+        expect.objectContaining({
+          name_en: "Extra cheese",
+          price_delta: 2.25,
+          is_available: false,
+        }),
+      ]);
+
+      for (const [input, init] of fetchMock.mock.calls) {
+        const url = input instanceof URL ? input : new URL(String(input));
+        expect(url.searchParams.get("restaurant_id")).toBe(`eq.${restaurantId}`);
+        expect(url.searchParams.get("is_published")).toBe("eq.true");
+        expect(init?.method).toBe("GET");
+        expect(init?.headers).toMatchObject({
+          apikey: BASE_ENV.VITE_SUPABASE_PUBLISHABLE_KEY,
+          Authorization: `Bearer ${BASE_ENV.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+        });
+      }
+    });
+
+    it("rejects invalid restaurant identifiers before making network requests", async () => {
+      await expect(fetchPublishedRestaurantCatalog("not-a-uuid")).rejects.toMatchObject({
+        name: "PublicCatalogError",
+        message: "A valid restaurant ID is required to read its catalog.",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("forwards pagination and AbortSignal consistently to every catalog request", async () => {
+      mockCatalogRows(
+        Object.fromEntries(
+          [
+            "branches",
+            "categories",
+            "menu_items",
+            "menu_item_modifier_groups",
+            "modifier_groups",
+            "modifier_options",
+          ].map((table) => [`/rest/v1/${table}`, []]),
+        ),
+      );
+      const controller = new AbortController();
+
+      await fetchPublishedRestaurantCatalog(restaurantId, {
+        page: 2,
+        pageSize: 10,
+        signal: controller.signal,
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(init?.headers).toMatchObject({ Range: "20-29" });
+        expect(init?.signal).toBe(controller.signal);
+      }
+    });
+
+    it("fails the whole catalog read when any required public table request fails", async () => {
+      mockCatalogRows(
+        Object.fromEntries(
+          [
+            "branches",
+            "categories",
+            "menu_items",
+            "menu_item_modifier_groups",
+            "modifier_groups",
+            "modifier_options",
+          ].map((table) => [
+            `/rest/v1/${table}`,
+            table === "modifier_options" ? new Response("unavailable", { status: 503 }) : jsonResponse([]),
+          ]),
+        ) as unknown as Record<string, unknown[]>,
+      );
+
+      await expect(fetchPublishedRestaurantCatalog(restaurantId)).rejects.toMatchObject({
+        name: "PublicCatalogError",
+        status: 503,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(6);
+    });
+  });
+
 });
