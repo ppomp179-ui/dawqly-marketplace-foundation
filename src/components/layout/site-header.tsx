@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 
 export function SiteHeader() {
   const { t, locale, locationId, setLocationId, toggleLocale, localize } = useLocale();
@@ -50,7 +51,7 @@ export function SiteHeader() {
   return (
     <>
       <div className="bg-primary px-4 py-2 text-center text-[0.7rem] font-medium leading-5 text-primary-foreground md:text-xs">
-        {t.demoRibbon}
+        {isLiveCatalogEnabled() ? t.liveCatalogRibbon : t.demoRibbon}
       </div>
       <header className="sticky top-0 z-40 border-b border-border bg-background">
         <div className="container-shell flex h-[4.75rem] items-center justify-between gap-3">
