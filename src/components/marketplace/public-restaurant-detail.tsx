@@ -1,0 +1,244 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+
+import { Button } from "@/components/ui/button";
+import { useLocale } from "@/contexts/locale-context";
+import {
+  fetchPublishedRestaurantBySlug,
+  fetchPublishedRestaurantCatalog,
+  isPublicCatalogConfigured,
+  type PublicRestaurantCatalog,
+  type PublicRestaurantRecord,
+} from "@/lib/supabase-public";
+
+type LoadedRestaurant = {
+  restaurant: PublicRestaurantRecord;
+  catalog: PublicRestaurantCatalog;
+};
+
+function formatLivePrice(amount: number, currency: string, locale: "ar" | "en"): string {
+  try {
+    return new Intl.NumberFormat(locale === "ar" ? "ar-PS" : "en-PS", {
+      style: "currency",
+      currency,
+      maximumFractionDigits: 4,
+    }).format(amount);
+  } catch {
+    return amount + " " + currency;
+  }
+}
+
+export function PublicRestaurantDetail({ slug }: { slug: string }) {
+  const { t, locale } = useLocale();
+  const [data, setData] = useState<LoadedRestaurant | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<"configuration" | "request" | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    setData(null);
+    setError(null);
+    setLoading(true);
+
+    if (!isPublicCatalogConfigured()) {
+      setError("configuration");
+      setLoading(false);
+      return () => controller.abort();
+    }
+
+    fetchPublishedRestaurantBySlug(slug, { signal: controller.signal })
+      .then(async (restaurant) => {
+        if (!restaurant) return null;
+        const catalog = await fetchPublishedRestaurantCatalog(restaurant.id, {
+          page: 0,
+          pageSize: 200,
+          signal: controller.signal,
+        });
+        return { restaurant, catalog };
+      })
+      .then((result) => {
+        if (active) setData(result);
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setError("request");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [slug, retry]);
+
+  const isArabic = locale === "ar";
+  const restaurantName = data ? (isArabic ? data.restaurant.name_ar : data.restaurant.name_en) : "";
+  const restaurantDescription = data
+    ? (isArabic ? data.restaurant.description_ar : data.restaurant.description_en)
+    : "";
+
+  return (
+    <main className="container-shell min-h-[60vh] py-10 md:py-16">
+      <Link
+        to="/restaurants"
+        className="inline-flex rounded-lg text-sm font-semibold text-muted-foreground hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+      >
+        {t.liveCatalogBack}
+      </Link>
+
+      {loading ? (
+        <p role="status" className="mt-8 rounded-2xl border border-border bg-card p-6 text-sm">
+          {t.liveCatalogLoading}
+        </p>
+      ) : null}
+
+      {error ? (
+        <div role="alert" className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
+          <p className="text-sm leading-7">
+            {error === "configuration" ? t.liveCatalogConfigurationError : t.liveCatalogError}
+          </p>
+          {error === "request" ? (
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="mt-4 rounded-lg border border-border bg-card px-4 py-2 text-sm font-semibold"
+            >
+              {t.liveCatalogRetry}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {!loading && !error && !data ? (
+        <div className="mt-10 rounded-2xl border border-dashed border-input bg-card p-8 text-center">
+          <h1 className="text-2xl font-bold text-primary">{t.liveCatalogNotFound}</h1>
+          <Button asChild variant="outline" className="mt-5">
+            <Link to="/restaurants">{t.liveCatalogBack}</Link>
+          </Button>
+        </div>
+      ) : null}
+
+      {!loading && !error && data ? (
+        <>
+          <header className="mt-8 rounded-3xl border border-border bg-card p-6 md:p-10">
+            <p className="eyebrow">{t.liveCatalogRibbon}</p>
+            <h1 className="mt-4 text-3xl font-bold leading-tight text-primary md:text-5xl">
+              {restaurantName}
+            </h1>
+            {restaurantDescription ? (
+              <p className="mt-4 max-w-3xl text-sm leading-8 text-muted-foreground md:text-base">
+                {restaurantDescription}
+              </p>
+            ) : null}
+            <p className="mt-5 text-sm text-muted-foreground">
+              {t.liveCatalogCurrency}: <b dir="ltr">{data.restaurant.currency_code}</b>
+            </p>
+          </header>
+
+          <section className="mt-9">
+            <h2 className="text-xl font-bold text-primary">{t.liveCatalogBranches}</h2>
+            {data.catalog.branches.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground">
+                {t.liveCatalogNoBranches}
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {data.catalog.branches.map((branch) => (
+                  <article key={branch.id} className="rounded-xl border border-border bg-card p-5">
+                    <h3 className="font-bold">{isArabic ? branch.name_ar : branch.name_en}</h3>
+                    {(isArabic ? branch.public_address_ar : branch.public_address_en) ? (
+                      <p className="mt-2 text-sm text-muted-foreground">
+                        {isArabic ? branch.public_address_ar : branch.public_address_en}
+                      </p>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-9">
+            <h2 className="text-xl font-bold text-primary">{t.liveCatalogCategories}</h2>
+            {data.catalog.categories.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">{t.liveCatalogNoCategories}</p>
+            ) : (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {data.catalog.categories.map((category) => (
+                  <span key={category.id} className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold">
+                    {isArabic ? category.name_ar : category.name_en}
+                  </span>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-xl font-bold text-primary">{t.liveCatalogMenu}</h2>
+            {data.catalog.menuItems.length === 0 ? (
+              <p className="mt-3 rounded-xl bg-secondary/60 p-4 text-sm text-muted-foreground">
+                {t.liveCatalogNoMenu}
+              </p>
+            ) : (
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {data.catalog.menuItems.map((item) => (
+                  <article key={item.id} className="rounded-2xl border border-border bg-card p-5">
+                    <div className="flex items-start justify-between gap-4">
+                      <h3 className="font-bold text-foreground">
+                        {isArabic ? item.name_ar : item.name_en}
+                      </h3>
+                      <b className="shrink-0 text-primary" dir="ltr">
+                        {formatLivePrice(item.price, data.restaurant.currency_code, locale)}
+                      </b>
+                    </div>
+                    {(isArabic ? item.description_ar : item.description_en) ? (
+                      <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                        {isArabic ? item.description_ar : item.description_en}
+                      </p>
+                    ) : null}
+                    <p className="mt-3 text-xs font-semibold">
+                      {item.is_available ? (
+                        <span className="text-emerald-700">{t.liveCatalogAvailable}</span>
+                      ) : (
+                        <span className="text-muted-foreground">{t.liveCatalogUnavailable}</span>
+                      )}
+                    </p>
+                    {item.modifier_groups.length > 0 ? (
+                      <div className="mt-4 border-t border-border pt-4">
+                        <h4 className="text-sm font-bold">{t.liveCatalogModifiers}</h4>
+                        {item.modifier_groups.map((assignment) => (
+                          <div key={assignment.id} className="mt-3">
+                            <p className="text-sm font-semibold">
+                              {isArabic ? assignment.group.name_ar : assignment.group.name_en}
+                            </p>
+                            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                              {assignment.group.options.map((option) => (
+                                <li key={option.id} className="flex justify-between gap-3">
+                                  <span>{isArabic ? option.name_ar : option.name_en}</span>
+                                  <span dir="ltr">
+                                    {formatLivePrice(option.price_delta, data.restaurant.currency_code, locale)}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <p role="note" className="mt-10 rounded-2xl border border-border bg-secondary/60 p-5 text-sm leading-7 text-muted-foreground">
+            {t.liveCatalogReadOnlyNotice}
+          </p>
+        </>
+      ) : null}
+    </main>
+  );
+}
