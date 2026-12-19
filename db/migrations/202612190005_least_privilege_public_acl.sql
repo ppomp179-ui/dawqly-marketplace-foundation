@@ -60,49 +60,30 @@ GRANT EXECUTE ON FUNCTION dawqly_private.has_restaurant_role(uuid, public.restau
 GRANT EXECUTE ON FUNCTION dawqly_private.is_platform_admin()
   TO authenticated, service_role;
 
--- Harden future objects as well as the objects that already exist. PostgreSQL
--- combines global and per-schema default ACLs, so both scopes must be revoked.
--- Supabase migrations commonly create objects as postgres; supabase_admin is
--- included because Production catalog inspection showed defaults for both owners.
-DO $defaults$
-DECLARE
-  v_creator text;
-  v_schema text;
-BEGIN
-  FOREACH v_creator IN ARRAY ARRAY['postgres', 'supabase_admin'] LOOP
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_creator) THEN
-      EXECUTE format(
-        'ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated',
-        v_creator
-      );
-      EXECUTE format(
-        'ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated',
-        v_creator
-      );
-      EXECUTE format(
-        'ALTER DEFAULT PRIVILEGES FOR ROLE %I REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated',
-        v_creator
-      );
+-- Harden future objects created by the application migration owner. Production
+-- catalog inspection confirms current DAWQLY public tables/sequences are owned by
+-- postgres. Supabase-managed supabase_admin defaults are outside this application's
+-- role authority and are not changed by this migration.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
-      FOREACH v_schema IN ARRAY ARRAY['public', 'dawqly_private'] LOOP
-        IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = v_schema) THEN
-          EXECUTE format(
-            'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated',
-            v_creator, v_schema
-          );
-          EXECUTE format(
-            'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated',
-            v_creator, v_schema
-          );
-          EXECUTE format(
-            'ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated',
-            v_creator, v_schema
-          );
-        END IF;
-      END LOOP;
-    END IF;
-  END LOOP;
-END
-$defaults$;
+-- Revoke both global and per-schema defaults; schema-level ACLs are additive.
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA dawqly_private
+  REVOKE ALL ON TABLES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA dawqly_private
+  REVOKE ALL ON SEQUENCES FROM PUBLIC, anon, authenticated;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA dawqly_private
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC, anon, authenticated;
 
 COMMIT;
