@@ -1,4 +1,4 @@
--- Restores the function definitions from 202612160001 and 202612170002 without dropping data.
+-- Restores the function definitions from 20261217130527 and 20261217131000 without dropping data.
 -- Use only on a disposable database to reverse 20261217131100_harden_checkout_and_currency.sql.
 BEGIN;
 CREATE OR REPLACE FUNCTION public.submit_order(
