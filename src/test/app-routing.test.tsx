@@ -14,9 +14,19 @@ describe("DAWQLY routing", () => {
     ["/", "/"],
     ["/restaurants", "/restaurants/"],
     ["/restaurants/ajeena", "/restaurants/$slug"],
+    ["/cart", "/cart"],
     ["/how-it-works", "/how-it-works"],
   ])("matches %s to a real page", (path, expectedRoute) => {
     expect(leafRoute(path)).toBe(expectedRoute);
     expect(leafRoute(path)).not.toBe(rootRouteId);
+  });
+
+  it("ignores an invalid category filter instead of breaking the restaurant list", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    const match = router
+      .matchRoutes("/restaurants", { category: "not-a-category", q: "pizza" })
+      .at(-1);
+    expect(match?.routeId).toBe("/restaurants/");
+    expect(match?.search).toEqual({ q: "pizza" });
   });
 });

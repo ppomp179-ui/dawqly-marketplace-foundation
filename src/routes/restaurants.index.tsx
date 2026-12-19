@@ -13,9 +13,10 @@ import { filterRestaurants } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
+// Unknown or malformed URL filters fall back to "no filter" instead of failing the route.
 const restaurantSearchSchema = z.object({
-  q: z.string().optional(),
-  category: z.enum(categoryIds).optional(),
+  q: z.string().optional().catch(undefined),
+  category: z.enum(categoryIds).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/restaurants/")({
