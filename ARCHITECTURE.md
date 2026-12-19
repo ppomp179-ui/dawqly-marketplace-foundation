@@ -31,16 +31,16 @@ The /cart route is intentionally unavailable in live catalogue mode. The live ca
 
 ## 2. Route and module structure
 
-| Route/module | Current responsibility |
-| --- | --- |
-| / | Demo homepage, or published restaurant directory in live catalogue mode |
-| /restaurants | Demo discovery page, or published directory in live catalogue mode |
-| /restaurants/:slug | Demo menu detail, or published restaurant/branch/category/menu/modifier detail |
-| /cart | Browser-local demo cart; explicit unavailable notice in live catalogue mode |
-| /how-it-works | Product explainer |
-| src/lib/supabase-public.ts | Read-only public catalogue PostgREST adapter |
-| src/lib/checkout-rpc.ts | Typed secure checkout RPC contract adapter; not wired into UI |
-| src/lib/catalog-mode.ts | Explicit demo/live public-catalogue mode switch |
+| Route/module               | Current responsibility                                                         |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| /                          | Demo homepage, or published restaurant directory in live catalogue mode        |
+| /restaurants               | Demo discovery page, or published directory in live catalogue mode             |
+| /restaurants/:slug         | Demo menu detail, or published restaurant/branch/category/menu/modifier detail |
+| /cart                      | Browser-local demo cart; explicit unavailable notice in live catalogue mode    |
+| /how-it-works              | Product explainer                                                              |
+| src/lib/supabase-public.ts | Read-only public catalogue PostgREST adapter                                   |
+| src/lib/checkout-rpc.ts    | Typed secure checkout RPC contract adapter; not wired into UI                  |
+| src/lib/catalog-mode.ts    | Explicit demo/live public-catalogue mode switch                                |
 
 TanStack Router owns route generation. Do not edit src/routeTree.gen.ts by hand.
 
