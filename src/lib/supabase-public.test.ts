@@ -374,10 +374,11 @@ describe("public catalog client", () => {
       ],
     };
 
-    function mockCatalogRows(rows = rowsByPath) {
+    function mockCatalogRows(rows: Record<string, unknown> = rowsByPath) {
       fetchMock.mockImplementation(async (input) => {
         const url = input instanceof URL ? input : new URL(String(input));
-        return jsonResponse(rows[url.pathname] ?? []);
+        const response = rows[url.pathname];
+        return response instanceof Response ? response : jsonResponse(response ?? []);
       });
     }
 
@@ -469,9 +470,9 @@ describe("public catalog client", () => {
             "modifier_options",
           ].map((table) => [
             `/rest/v1/${table}`,
-            table === "modifier_options" ? new Response("unavailable", { status: 503 }) : jsonResponse([]),
+            table === "modifier_options" ? new Response("unavailable", { status: 503 }) : [],
           ]),
-        ) as unknown as Record<string, unknown[]>,
+        ),
       );
 
       await expect(fetchPublishedRestaurantCatalog(restaurantId)).rejects.toMatchObject({
