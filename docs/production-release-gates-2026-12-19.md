@@ -11,21 +11,21 @@ This report separates repository implementation from the live Production databas
 
 Read-only inspection found:
 
-| Item | Observed state |
-| --- | --- |
-| Project health | Healthy / active |
-| Plan | Free |
-| Public tables | 16 |
-| Tables with RLS enabled | 16 |
-| Seeded currencies | 14 |
-| Auth users | 0 |
-| Restaurants | 0 |
-| Restaurant memberships | 0 |
-| Branches | 0 |
-| Categories | 0 |
-| Menu items | 0 |
-| orders / order_items | Not present |
-| submit_order / transition_order_status | Not present |
+| Item                                   | Observed state   |
+| -------------------------------------- | ---------------- |
+| Project health                         | Healthy / active |
+| Plan                                   | Free             |
+| Public tables                          | 16               |
+| Tables with RLS enabled                | 16               |
+| Seeded currencies                      | 14               |
+| Auth users                             | 0                |
+| Restaurants                            | 0                |
+| Restaurant memberships                 | 0                |
+| Branches                               | 0                |
+| Categories                             | 0                |
+| Menu items                             | 0                |
+| orders / order_items                   | Not present      |
+| submit_order / transition_order_status | Not present      |
 
 The Production migration ledger contains only:
 
