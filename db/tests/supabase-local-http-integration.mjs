@@ -899,37 +899,19 @@ let orderB1;
 // --- Checkout consistency while a catalog price is edited concurrently ------------
 {
   const requestKey = "b8000000-0000-4000-8000-000000000002";
-  let updaterOutput = "";
+  const lockAppName = `dawqly_price_lock_${RUN_ID.replace(/[^a-z0-9_]/gi, "_")}`;
   let updaterError = "";
   let updaterClosed = false;
 
   const updater = spawn(
     PSQL,
-    [
-      DB_URL,
-      "-X",
-      "-qAt",
-      "-v",
-      "ON_ERROR_STOP=1",
-      "-c",
-      `BEGIN;
-       SELECT id FROM public.menu_items
-         WHERE id = '${IDS.itemB}'::uuid
-         FOR UPDATE;
-       SELECT 'PRICE_EDIT_LOCKED';
-       SELECT pg_sleep(2);
-       UPDATE public.menu_items SET price = 31.50
-         WHERE id = '${IDS.itemB}'::uuid;
-       COMMIT;`,
-    ],
-    { stdio: ["ignore", "pipe", "pipe"] },
+    [DB_URL, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"],
+    {
+      env: { ...process.env, PGAPPNAME: lockAppName },
+      stdio: ["pipe", "ignore", "pipe"],
+    },
   );
-
-  updater.stdout.setEncoding("utf8");
   updater.stderr.setEncoding("utf8");
-  updater.stdout.on("data", (chunk) => {
-    updaterOutput += chunk;
-  });
   updater.stderr.on("data", (chunk) => {
     updaterError += chunk;
   });
@@ -937,44 +919,93 @@ let orderB1;
   const updaterDone = new Promise((resolve) => {
     updater.once("close", (code) => {
       updaterClosed = true;
-      resolve({ code, stdout: updaterOutput, stderr: updaterError });
+      resolve({ code, stderr: updaterError });
     });
   });
 
-  const deadline = Date.now() + 10_000;
-  while (!updaterOutput.includes("PRICE_EDIT_LOCKED") && !updaterClosed) {
-    if (Date.now() >= deadline) {
-      updater.kill("SIGTERM");
-      await updaterDone;
-      fail(
-        "concurrent catalog update acquires its row lock",
-        updaterError || "lock marker timed out",
-      );
-    }
-    await new Promise((resolve) => setTimeout(resolve, 25));
+  updater.stdin.end(
+    `BEGIN;
+     SELECT id FROM public.menu_items
+       WHERE id = '${IDS.itemB}'::uuid
+       FOR UPDATE;
+     SELECT pg_sleep(8);
+     UPDATE public.menu_items SET price = 31.50
+       WHERE id = '${IDS.itemB}'::uuid;
+     COMMIT;`,
+  );
+
+  const lockDeadline = Date.now() + 10_000;
+  let priceLockHeld = false;
+  while (!priceLockHeld && !updaterClosed && Date.now() < lockDeadline) {
+    priceLockHeld =
+      psql(
+        `SELECT count(*) FROM pg_stat_activity
+         WHERE application_name = '${lockAppName}'
+           AND state = 'active'
+           AND query ILIKE '%pg_sleep(8)%'`,
+      ) === "1";
+    if (!priceLockHeld) await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
-  assert(
-    updaterOutput.includes("PRICE_EDIT_LOCKED"),
-    "catalog price editor holds a FOR UPDATE lock before checkout begins",
-  );
-  assert(!updaterClosed, "catalog price editor is still holding its row lock when checkout starts");
+  if (!priceLockHeld) {
+    updater.kill("SIGTERM");
+    await updaterDone;
+    fail(
+      "concurrent catalog editor reaches its locked sleep after FOR UPDATE",
+      updaterError || "could not observe the editor transaction holding the item row",
+    );
+  }
+  pass("catalog price editor holds FOR UPDATE while its transaction is open");
 
-  const race = await rpc("submit_order", users.customer2.token, {
+  let checkoutFinished = false;
+  const raceResponse = rpc("submit_order", users.customer2.token, {
     ...payloadB,
     p_request_key: requestKey,
-  });
-  assert(
-    race.status === 200 && typeof race.json === "string" && /^[0-9a-f-]{36}$/i.test(race.json),
-    "checkout waits for the concurrent catalog price update and returns an order",
-    `HTTP ${race.status}`,
+  }).then(
+    (value) => {
+      checkoutFinished = true;
+      return { value };
+    },
+    (error) => {
+      checkoutFinished = true;
+      return { error };
+    },
   );
 
+  const checkoutDeadline = Date.now() + 6_000;
+  let checkoutWaitingForLock = false;
+  while (!checkoutWaitingForLock && !checkoutFinished && Date.now() < checkoutDeadline) {
+    checkoutWaitingForLock =
+      Number(
+        psql(
+          `SELECT count(*) FROM pg_stat_activity
+           WHERE state = 'active'
+             AND wait_event_type = 'Lock'
+             AND query ILIKE '%submit_order%'`,
+        ),
+      ) > 0;
+    if (!checkoutWaitingForLock && !checkoutFinished) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
   const updateResult = await updaterDone;
+  const raceResult = await raceResponse;
+  assert(
+    checkoutWaitingForLock,
+    "checkout is observed waiting on a PostgreSQL lock while the catalog row is being edited",
+  );
   assert(
     updateResult.code === 0,
     "concurrent catalog price update commits successfully",
     updateResult.stderr.trim(),
+  );
+  if (raceResult.error) fail("checkout after concurrent catalog update", String(raceResult.error));
+  const race = raceResult.value;
+  assert(
+    race.status === 200 && typeof race.json === "string" && /^[0-9a-f-]{36}$/i.test(race.json),
+    "checkout resumes after the concurrent price edit and returns an order",
+    `HTTP ${race.status}`,
   );
 
   const savedAmounts = psql(
