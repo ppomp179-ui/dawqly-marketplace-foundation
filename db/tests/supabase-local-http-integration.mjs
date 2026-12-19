@@ -262,14 +262,22 @@ seed({
     p_name_en: "Second Restaurant",
     p_currency_code: "ILS",
   });
-  assert(secondCreate.status === 200, "account may create a second restaurant inside quota", `HTTP ${secondCreate.status}`);
+  assert(
+    secondCreate.status === 200,
+    "account may create a second restaurant inside quota",
+    `HTTP ${secondCreate.status}`,
+  );
   const thirdCreate = await rpc("create_restaurant", users.customer.token, {
     p_slug: `${createSlug}-third`,
     p_name_ar: "مطعم ثالث",
     p_name_en: "Third Restaurant",
     p_currency_code: "ILS",
   });
-  assert(thirdCreate.status === 200, "account may create a third restaurant inside quota", `HTTP ${thirdCreate.status}`);
+  assert(
+    thirdCreate.status === 200,
+    "account may create a third restaurant inside quota",
+    `HTTP ${thirdCreate.status}`,
+  );
   const fourthCreate = await rpc("create_restaurant", users.customer.token, {
     p_slug: `${createSlug}-fourth`,
     p_name_ar: "مطعم رابع",
@@ -282,7 +290,9 @@ seed({
     `HTTP ${fourthCreate.status}`,
   );
   assert(
-    psql(`SELECT count(*) FROM public.restaurant_memberships rm JOIN public.restaurants r ON r.id=rm.restaurant_id WHERE rm.user_id='${users.customer.userId}' AND rm.role='owner' AND r.created_at >= now() - interval '24 hours'`) === "3",
+    psql(
+      `SELECT count(*) FROM public.restaurant_memberships rm JOIN public.restaurants r ON r.id=rm.restaurant_id WHERE rm.user_id='${users.customer.userId}' AND rm.role='owner' AND r.created_at >= now() - interval '24 hours'`,
+    ) === "3",
     "rate limit rejects without creating a fourth restaurant",
   );
 
