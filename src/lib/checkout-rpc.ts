@@ -159,6 +159,12 @@ export async function submitCheckout(
   if (!config.accessToken.trim()) {
     throw new CheckoutError("Sign in before submitting an order", "auth");
   }
+  if (isPrivilegedKey(config.accessToken)) {
+    throw new CheckoutError(
+      "Privileged Supabase access tokens cannot be used in the browser; use a signed-in user session.",
+      "disabled",
+    );
+  }
   validateCheckoutPayload(payload);
 
   const baseUrl = config.supabaseUrl.replace(/\/+$/, "");
