@@ -76,6 +76,26 @@ describe("SiteHeader mobile navigation and preferences", () => {
     });
   });
 
+  it("keeps tablet controls on the mobile layout until the large breakpoint", () => {
+    renderHeader();
+
+    const desktopNavigation = screen.getByRole("navigation", { name: "التنقل الرئيسي" });
+    expect(desktopNavigation.className).toContain("lg:flex");
+
+    const locationSelect = screen.getAllByRole("combobox", { name: "الموقع" })[0]!;
+    const desktopControls = locationSelect.closest("label")?.parentElement;
+    expect(desktopControls?.className).toContain("lg:flex");
+    expect(desktopControls?.className).not.toContain("md:flex");
+
+    const menuButton = screen.getByRole("button", { name: "فتح القائمة" });
+    expect(menuButton.parentElement?.className).toContain("lg:hidden");
+    expect(menuButton.parentElement?.className).not.toContain("md:hidden");
+
+    const mobilePanel = document.getElementById("mobile-navigation");
+    expect(mobilePanel?.className).toContain("lg:hidden");
+    expect(mobilePanel?.className).not.toContain("md:hidden");
+  });
+
   it("persists valid location changes and ignores unknown location ids", async () => {
     renderHeader();
 
