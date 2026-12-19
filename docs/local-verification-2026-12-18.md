@@ -31,8 +31,8 @@ PR #11 remains open and contains the frontend checkout adapter/gate work. It is 
 Applied only these `main` files, in order:
 
 1. `db/tests/local-auth-bootstrap.sql`
-2. `db/migrations/202612160001_phase2_foundation.sql`
-3. `db/migrations/202612170002_secure_order_storage.sql`
+2. `db/migrations/20261217130527_dawqly_phase2_initial_schema.sql`
+3. `db/migrations/20261217131000_secure_order_storage.sql`
 4. `db/tests/secure-checkout-ci-smoke.sql`
 5. `db/tests/secure-checkout-ci-integration.sql`
 6. `db/tests/secure-checkout-ci-concurrency-seed.sql`
