@@ -2567,6 +2567,130 @@ DECLARE
       ],
       "source_normalized": "BEGINPERFORM1FROMpublic.restaurantsWHEREid=p_restaurant_idFORUPDATE;IFNOTdawqly_private.has_restaurant_role(p_restaurant_id,ARRAY['owner']::public.restaurant_role[])THENRAISEEXCEPTION'Owneraccessrequired'USINGERRCODE='42501';ENDIF;IFp_role='owner'OREXISTS(SELECT1FROMpublic.restaurant_membershipsWHERErestaurant_id=p_restaurant_idANDuser_id=p_user_idANDrole='owner')THENRAISEEXCEPTION'Ownermembershipcannotbeassignedorchangedbythisfunction'USINGERRCODE='42501';ENDIF;IFp_roleISNULLTHENDELETEFROMpublic.restaurant_membershipsWHERErestaurant_id=p_restaurant_idANDuser_id=p_user_id;ELSEINSERTINTOpublic.restaurant_memberships(restaurant_id,user_id,role)VALUES(p_restaurant_id,p_user_id,p_role)ONCONFLICT(restaurant_id,user_id)DOUPDATESETrole=EXCLUDED.role;ENDIF;END;"
     }
+  ],
+  "table_counts": [
+    {
+      "table": "audit_events",
+      "rows": 0
+    },
+    {
+      "table": "branches",
+      "rows": 0
+    },
+    {
+      "table": "business_hours",
+      "rows": 0
+    },
+    {
+      "table": "categories",
+      "rows": 0
+    },
+    {
+      "table": "currencies",
+      "rows": 14
+    },
+    {
+      "table": "delivery_zones",
+      "rows": 0
+    },
+    {
+      "table": "ingredients",
+      "rows": 0
+    },
+    {
+      "table": "menu_item_ingredients",
+      "rows": 0
+    },
+    {
+      "table": "menu_item_modifier_groups",
+      "rows": 0
+    },
+    {
+      "table": "menu_items",
+      "rows": 0
+    },
+    {
+      "table": "modifier_groups",
+      "rows": 0
+    },
+    {
+      "table": "modifier_options",
+      "rows": 0
+    },
+    {
+      "table": "profiles",
+      "rows": 0
+    },
+    {
+      "table": "restaurant_memberships",
+      "rows": 0
+    },
+    {
+      "table": "restaurants",
+      "rows": 0
+    },
+    {
+      "table": "user_roles",
+      "rows": 0
+    }
+  ],
+  "currency_rows": [
+    {
+      "code": "AED",
+      "minor_units": 2
+    },
+    {
+      "code": "BHD",
+      "minor_units": 3
+    },
+    {
+      "code": "CLF",
+      "minor_units": 4
+    },
+    {
+      "code": "EGP",
+      "minor_units": 2
+    },
+    {
+      "code": "EUR",
+      "minor_units": 2
+    },
+    {
+      "code": "GBP",
+      "minor_units": 2
+    },
+    {
+      "code": "ILS",
+      "minor_units": 2
+    },
+    {
+      "code": "JOD",
+      "minor_units": 3
+    },
+    {
+      "code": "JPY",
+      "minor_units": 0
+    },
+    {
+      "code": "KWD",
+      "minor_units": 3
+    },
+    {
+      "code": "OMR",
+      "minor_units": 3
+    },
+    {
+      "code": "QAR",
+      "minor_units": 2
+    },
+    {
+      "code": "SAR",
+      "minor_units": 2
+    },
+    {
+      "code": "USD",
+      "minor_units": 2
+    }
   ]
 }$f16_snapshot$::jsonb;
   v_actual jsonb;
@@ -2649,7 +2773,32 @@ BEGIN
            'protect_identity_and_timestamp','protect_restaurant',
            'restaurant_is_published','validate_money','validate_timezone'
          ))
-    ),'[]'::jsonb)
+    ),'[]'::jsonb),
+    'table_counts',(
+      SELECT jsonb_agg(jsonb_build_object('table',counts.table_name,'rows',counts.row_count) ORDER BY counts.table_name)
+      FROM (
+        SELECT 'audit_events'::text AS table_name, count(*)::bigint AS row_count FROM public.audit_events
+        UNION ALL SELECT 'branches', count(*) FROM public.branches
+        UNION ALL SELECT 'business_hours', count(*) FROM public.business_hours
+        UNION ALL SELECT 'categories', count(*) FROM public.categories
+        UNION ALL SELECT 'currencies', count(*) FROM public.currencies
+        UNION ALL SELECT 'delivery_zones', count(*) FROM public.delivery_zones
+        UNION ALL SELECT 'ingredients', count(*) FROM public.ingredients
+        UNION ALL SELECT 'menu_item_ingredients', count(*) FROM public.menu_item_ingredients
+        UNION ALL SELECT 'menu_item_modifier_groups', count(*) FROM public.menu_item_modifier_groups
+        UNION ALL SELECT 'menu_items', count(*) FROM public.menu_items
+        UNION ALL SELECT 'modifier_groups', count(*) FROM public.modifier_groups
+        UNION ALL SELECT 'modifier_options', count(*) FROM public.modifier_options
+        UNION ALL SELECT 'profiles', count(*) FROM public.profiles
+        UNION ALL SELECT 'restaurant_memberships', count(*) FROM public.restaurant_memberships
+        UNION ALL SELECT 'restaurants', count(*) FROM public.restaurants
+        UNION ALL SELECT 'user_roles', count(*) FROM public.user_roles
+      ) AS counts
+    ),
+    'currency_rows',(
+      SELECT jsonb_agg(jsonb_build_object('code',code,'minor_units',minor_units) ORDER BY code)
+      FROM public.currencies
+    )
   ) INTO v_actual;
 
   IF v_actual IS DISTINCT FROM v_expected THEN
