@@ -1,0 +1,43 @@
+# F22 — Effective ACL and default-privilege hardening (2026-12-19)
+
+## Discovery
+
+A read-only inspection of DAWQLY-Production found 16 tables in `public`, all with RLS enabled. Effective table privileges showed `anon` and `authenticated` holding table-level DML privileges on all 16 tables. The `pg_default_acl` catalog also contained broad table, sequence and function defaults for the `postgres` and `supabase_admin` object-creator roles.
+
+This does **not** by itself prove an unauthorized write path: RLS policies still constrain row access, and the current inspection did not identify a general write policy for `anon`. It does demonstrate ACLs broader than the application needs and a mismatch between the actual Production defaults and the minimal local auth shim used by earlier CI.
+
+Production was queried read-only. No migration, data, grant, policy or setting was changed.
+
+## Change prepared in this PR
+
+Migration `db/migrations/202612190005_least_privilege_public_acl.sql`:
+
+- Revokes existing table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated` in the application schemas.
+- Re-grants the explicit client matrix: public catalog SELECT, authenticated catalog maintenance, profile self-service, read-only memberships/roles/audit events, and read-only order snapshots.
+- Keeps order creation and status changes behind their authenticated RPCs.
+- Retains full service-role table and sequence access.
+- Revokes global and schema-specific default ACL grants for `PUBLIC`, `anon` and `authenticated` from both `postgres` and `supabase_admin`, while preserving service-role defaults.
+
+The rollback file is intentionally a no-op. Restoring the broad ACL defaults would reintroduce the condition this security migration fixes. Rolling back the application schema therefore retains the least-privilege ACL posture.
+
+## Test coverage added
+
+`db/tests/local-auth-bootstrap.sql` now creates synthetic Supabase-style defaults for the two object creators. These settings exist only in the disposable PostgreSQL CI database.
+
+`db/tests/secure-checkout-ci-acl-hardening.sql` asserts:
+
+- Exact effective table privileges for `anon`, `authenticated` and `service_role`.
+- No unintended anon DML and no structural privileges for anon/authenticated.
+- The intended function EXECUTE boundary, including the catalog helper used by anonymous RLS reads.
+- No anon/authenticated CREATE on application schemas.
+- Future tables, sequences and functions created by both `postgres` and `supabase_admin` do not inherit anon/authenticated privileges, while service-role defaults remain available.
+
+The rollback verifier was tightened to inspect application indexes/types and additional auth-shim objects. It tolerates only the expected `auth.users` table, its two bootstrap indexes/constraints, its composite/array types, `auth.uid()`, and service-role-only default ACL entries.
+
+## Release boundary
+
+- This change is a review-only migration and is not applied to Supabase Production.
+- F22 remains **implemented in a branch / awaiting CI evidence** until the new SQL workflow completes successfully.
+- Production schema reconciliation (F16) remains blocked until the owner provides read-only schema output and the migration history mismatch is resolved.
+- Hosted Staging has not been created or tested.
+- Do not run `supabase db push` or apply migrations to Production based on this PR.
