@@ -65,10 +65,11 @@ function readConfig(): SupabasePublicConfig | null {
   } catch {
     return null;
   }
-  const isLocalDevelopmentHost = ["localhost", "127.0.0.1", "[::1]"].includes(
-    parsedUrl.hostname,
-  );
-  if (parsedUrl.protocol !== "https:" && !(parsedUrl.protocol === "http:" && isLocalDevelopmentHost)) {
+  const isLocalDevelopmentHost = ["localhost", "127.0.0.1", "[::1]"].includes(parsedUrl.hostname);
+  if (
+    parsedUrl.protocol !== "https:" &&
+    !(parsedUrl.protocol === "http:" && isLocalDevelopmentHost)
+  ) {
     return null;
   }
 
