@@ -97,6 +97,16 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("refuses privileged keys in the Authorization access token", async () => {
+    const fetcher = vi.fn();
+    for (const accessToken of ["sb_secret_test_key", makeJwt({ role: "service_role" })]) {
+      await expect(
+        submitCheckout({ ...config, accessToken }, payload, fetcher),
+      ).rejects.toMatchObject({ code: "disabled" });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("refuses to submit when live checkout is disabled", async () => {
     const fetcher = vi.fn();
     await expect(
