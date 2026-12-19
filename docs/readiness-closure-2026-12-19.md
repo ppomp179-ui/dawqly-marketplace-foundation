@@ -33,7 +33,8 @@ GitHub Actions on the new commits:
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
 | #25 | `fix/currency-minor-unit-precision` / `ba9d7da` | open, stacked on #16 branch | CI SUCCESS on `ba9d7da` (run 50516190579): audit, typecheck, lint, format, 41 tests, build | Merge after #16; fixes JPY/JOD/KWD/BHD/OMR/CLF precision |
 | #26 | `fix/arabic-search-normalization-integration` / `dd0f4a8` | open, stacked on #16 branch | CI SUCCESS on final head (run 50516700855): audit, typecheck, lint, format, 39 tests, build | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
-| #24 | `security/f22-least-privilege-acl` / `1588230` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP all SUCCESS on latest head (runs 50515011002, 50515003676, 50515003694) | Merge after #22; adds F22 ACL hardening and local Supabase ACL proof |
+| #24 | `security/f22-least-privilege-acl` / `31fb78c` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP SUCCESS (runs 50517183380, 50517183499, 50517183406); 79 HTTP assertions | Merge after #22; F22 ACL hardening plus restaurant/member JWT authorization tests |
+| #27 | `fix/production-currency-index-after-f22` / `3365eb5` | open, stacked on #24 branch | CI + SQL staging SUCCESS (runs 50518249696, 50518249707); local Supabase HTTP running (50518249778) | Merge after #24; represents existing Production currency lookup index and asserts it in CI |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
 | #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
@@ -47,18 +48,19 @@ GitHub Actions on the new commits:
 
 ### Proposed merge order (owner approval required for each step)
 
-1. **#16 → `main`**. Merge commit of `d63382b` keeps the exact CI-tested SHA.
-2. **#25 → `main`** after #16. Retarget PR #25 from the integration branch to `main`, then rerun CI on the new base; it fixes currency minor-unit precision.
-3. **#26 → `main`** after #16 (independently of #25). Retarget PR #26 to `main`, rerun CI, and merge only after Arabic normalization tests pass.
-4. **#22 → `main`** after #16. Retarget the rollback proof to `main` and rerun all three CI gates.
-5. **#24 → `main`** after #22. Retarget it to `main` after #22 merges and rerun CI/SQL/local Supabase gates on the new base. This adds F22 least-privilege ACL hardening.
-6. **#15 → `main`**. Re-run CI on the merge result.
-7. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
-8. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
-9. **#20 → `main`** (audit plan and read-only SQL).
-10. **#21 → `main`** (review record and evidence).
-11. After the merges, close with approval: #17, #2, #11, #12, #13, #14, and #4 (Arabic search feature superseded by #26).
-12. #3 and #7 remain independent.
+1. **#16 → `main`**. Merge the integration candidate only after review and its CI gates.
+2. **#25 → `main`** after #16. Retarget PR #25 to `main`, rerun CI, then merge the currency minor-unit precision fix.
+3. **#26 → `main`** after #16. Retarget PR #26 to `main`, rerun CI, then merge Arabic search normalization.
+4. **#22 → `main`** after #16. Retarget the rollback proof to `main` and rerun all three gates.
+5. **#24 → `main`** after #22. Retarget it to `main` and rerun CI/SQL/local Supabase gates; this adds F22 ACL hardening plus real Auth/PostgREST restaurant/member authorization tests.
+6. **#27 → `main`** after #24. Retarget to `main`, rerun all gates and merge the Production currency-index representation only after #24 is merged.
+7. **#15 → `main`**. Re-run CI on the merge result.
+8. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+9. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
+10. **#20 → `main`** (read-only Production schema comparison findings).
+11. **#21 → `main`** (review record and evidence).
+12. After the merges, close with approval: #17, #2, #11, #12, #13, #14 and #4 (Arabic search behavior superseded by #26).
+13. #3 and #7 remain independent.
 
 Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
 
@@ -174,7 +176,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F25 findings register
+## 8. Detailed F1–F26 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -253,16 +255,18 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Location: `src/lib/checkout-rpc.ts`, `src/lib/checkout-rpc.test.ts` (PR #18).
   - Test: adapter unit tests + CI on PR #18.
   - Evidence: GitHub Actions on `074a69e`; not merged, not wired. Residual risk: wiring needs review, exact Supabase origin in `connect-src`, and live-checkout decision.
-- **F16 — Production schema differs from repository (High).**
-  - Fix prepared: read-only query file + comparison plan; PR #20 now enforces `BEGIN TRANSACTION READ ONLY`, guard on `transaction_read_only`, and `ROLLBACK`.
-  - Location: `db/audit/production-schema-readonly-queries.sql`, `docs/production-schema-comparison-2026-12-18.md` (PR #20 at `666fb1b`).
-  - Test: local PG19 with repository schema; 20 result sets, mode `on`, write rejected with 25006, object count unchanged; CI validate on `666fb1b`.
-  - Evidence: local only; production not contacted. **Status: BLOCKED** until the owner supplies real production read-only output and a comparison is recorded. Residual risk: unknown differences in production tables, functions, grants and migration history.
-- **F17 — No real Supabase Auth/PostgREST test (High).**
-  - Fix: local free Supabase stack (GoTrue + PostgREST + PostgreSQL) workflow with 64 assertions in PR #16.
+- **F16 — Production migration history and schema reconciliation (High; partially verified read-only, still blocked for migration application).**
+  - Read-only Production extraction was executed on 2026-12-19 inside explicit `BEGIN TRANSACTION READ ONLY` / `ROLLBACK` transactions. No schema, data, grants, policies, migration history or settings were changed.
+  - Foundation schema comparison: Production and repository both have the same 16 `public` foundation tables and 125 columns. Table/column names and data types matched 125/125. Constraint counts/types matched per table (72 total); RLS policy names matched 60/60; trigger names 27/27; foundation function names/signatures 10/10. Inspected application functions had empty `search_path` settings.
+  - Confirmed differences: Production has 52 indexes vs 51 represented by the repository foundation migration. The one extra index is `restaurants_currency_code_lookup`; PR #27 adds an idempotent migration and smoke test to represent it. Production does not have `orders`, `order_items`, `submit_order` or `transition_order_status`; these are introduced by repository migration 0002 and are not installed in Production.
+  - Production migration history is `20261217130527_dawqly_phase2_initial_schema` and `20261217130942_dawqly_currency_fk_index`; repository migration filenames/IDs do not fully match these. Do not run `supabase db push` or apply any migration until the historical baseline is reconciled.
+  - Remaining comparison: exact semantic diff of policy expressions, constraint expressions, trigger definitions and function bodies is not complete. Hosted staging is also not available.
+  - Evidence: [PR #20 read-only schema comparison](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/20), [PR #27 currency index reconciliation](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/27). **Status: PARTIALLY VERIFIED from read-only Production catalog; PRODUCTION MIGRATION BLOCKED.**
+- **F17 — Real Supabase Auth/PostgREST verification (High; locally verified, hosted staging pending).**
+  - Fix: disposable local Supabase stack (GoTrue + PostgREST + PostgreSQL) with real synthetic JWT users.
   - Location: `.github/workflows/supabase-local-http.yml`, `db/tests/supabase-local-http-integration.mjs`.
-  - Test: GitHub Actions `local-supabase-http` SUCCESS on `d63382b` and on PR #22.
-  - Evidence: GitHub Actions (local stack). Residual risk: hosted staging not tested; hosted Auth settings, email, quotas and Security Advisor unknown. **Status: VERIFIED locally; hosted staging NOT VERIFIED.**
+  - Latest evidence: PR #24 head `31fb78c`, local Supabase workflow [50517183406](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50517183406) passed **79/79 HTTP assertions**, including create_restaurant and set_restaurant_member authorization boundaries, checkout, tenant isolation, idempotency, direct-write denial and order lifecycle.
+  - Residual risk: hosted Auth settings, email, quotas and hosted Security Advisor behavior are not tested. **Status: VERIFIED locally; hosted staging NOT VERIFIED.**
 - **F18 — Parallel idempotency retry (Medium).**
   - Fix: parallel `psql` retry step with two clients and 4-way parallel HTTP retry.
   - Location: `.github/workflows/secure-checkout-staging.yml`, `db/tests/supabase-local-http-integration.mjs`.
@@ -286,12 +290,10 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
 
 - **F22 — Broad effective table ACLs and default privileges (High; remediation verified in PR branch, not applied to Production).**
   - Discovery: read-only Production catalog inspection found 16/16 public tables with RLS enabled, while effective table ACLs showed `anon` and `authenticated` holding DML privileges on all 16. All 16 current application tables and `audit_events_id_seq` are owned by `postgres`. Broad default ACL entries exist for `postgres` and Supabase-managed `supabase_admin`. This is a least-privilege defect; it does **not** by itself prove unauthorized writes because RLS still constrains rows and no general anon write policy was identified.
-  - Fix: PR #24 adds review-only migration `202612190005_least_privilege_public_acl.sql`. It revokes broad current table/sequence/function ACLs and global/schema defaults for the `postgres` application-migration role, restores the intended client ACL matrix, and explicitly grants future table/sequence/function access to service_role. It deliberately does not alter Supabase-managed `supabase_admin` defaults because the application migration role cannot change that role's defaults.
-  - Tests: latest PR #24 head `1588230`: CI PASS (542 package audit clean, TypeScript, lint, Prettier, 39 tests, build); SQL staging PASS (F22 ACL checks, future postgres-owned objects, RLS/RPC/tenant isolation, concurrency, full rollback and residue verification); local Supabase PostgreSQL F22 ACL/default test PASS; Supabase local Auth/PostgREST PASS (64/64 assertions).
-  - Evidence: [CI run 50515011002](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515011002), [SQL run 50515003676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515003676), [local Supabase HTTP run 50515003694](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515003694). All three runs completed successfully on PR #24 head `1588230`.
-  - **Status: VERIFIED in disposable PostgreSQL and local Supabase; NOT APPLIED to Production.** Residual risk: Supabase-managed `supabase_admin` defaults remain unchanged; do not create DAWQLY application objects under that role. Production ACL remediation still requires F16 schema reconciliation, hosted staging and separate explicit owner approval.
-
-
+  - Fix: PR #24 adds review-only migration `202612190005_least_privilege_public_acl.sql`. It revokes broad current table/sequence/function ACLs and global/schema defaults for the `postgres` application-migration role, restores the intended client ACL matrix, and explicitly grants future table/sequence/function access to service_role. It deliberately does not alter Supabase-managed `supabase_admin` defaults.
+  - Tests: PR #24 head `31fb78c`: CI PASS (542 package audit clean, TypeScript, lint, Prettier, 39 tests, build); SQL staging PASS (F22 ACL checks, tenant isolation, concurrency, full rollback); local Supabase PASS (F22 ACL test and **79/79 HTTP assertions**, including restaurant/member RPC authorization via real JWTs).
+  - Evidence: [CI run 50517183380](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50517183380), [SQL run 50517183499](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50517183499), [local Supabase HTTP run 50517183406](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50517183406). **Status: VERIFIED in disposable PostgreSQL and local Supabase; NOT APPLIED to Production.**
+  - Residual risk: Supabase-managed `supabase_admin` defaults remain unchanged; do not create DAWQLY application objects under that role. Production ACL remediation still requires F16 reconciliation, hosted staging and separate explicit owner approval.
 - **F23 — Currency minor-unit precision mismatch between PostgreSQL and frontend (Medium; fixed in PR #25, CI verified).**
   - Discovery: Production `public.currencies.minor_units` records 0/2/3/4 decimals (JPY=0; ILS/USD/EUR/GBP/AED/SAR/EGP/QAR=2; JOD/KWD/BHD/OMR=3; CLF=4). The integration frontend previously capped formatting and cart rounding at 2 decimals.
   - Fix: PR #25 adds a typed currency precision map matching the 14 database entries; `formatPrice` uses currency precision and cart subtotals round by each currency's minor units.
@@ -312,6 +314,13 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Tests: two regression cases assert both privileged token forms are rejected and the fetcher is never called. Latest PR #18 CI PASS with 29 tests; SQL staging PASS.
   - Evidence: [PR #18 CI run 50516771061](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516771061), [SQL staging run 50516771046](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516771046). **Status: FIX VERIFIED in adapter tests; adapter NOT wired into frontend.**
   - Residual risk: the adapter must remain unwired and live checkout disabled until hosted staging, frontend integration and release approval. This was a latent integration risk, not an observed Production exploit.
+
+- **F26 — Production currency foreign-key index was not represented in repository migrations (Medium; reconciliation added in PR #27, local Supabase check pending).**
+  - Discovery: read-only Production comparison found 52 public indexes. The foundation migration accounts for 51; the sole additional index is `restaurants_currency_code_lookup` on `public.restaurants(currency_code)`. This aligns with Production history entry `20261217130942_dawqly_currency_fk_index`.
+  - Fix: PR #27 adds `202612190006_reconcile_restaurant_currency_fk_index.sql` with `CREATE INDEX IF NOT EXISTS`, an explicit smoke assertion, and an intentionally no-op rollback so a pre-existing Production index is never dropped. On a fresh disposable DB, the subsequent foundation rollback drops the parent table and index automatically.
+  - Tests: PR #27 CI PASS and PostgreSQL SQL staging PASS; local Supabase HTTP workflow is still running at this document revision. Smoke check verifies the index exists on both disposable database stacks.
+  - Evidence: [PR #27 CI run 50518249696](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50518249696), [SQL staging run 50518249707](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50518249707), [Supabase local run 50518249778](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50518249778). **Status: implementation committed; CI/SQL PASS; local Supabase pending.**
+  - Residual risk: this represents the index but does not reconcile the differing historical baseline migration IDs. Do not apply repository migrations to Production until F16 is fully closed.
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
