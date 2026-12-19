@@ -1,6 +1,6 @@
 # DAWQLY secure checkout SQL validation plan
 
-This plan is a release gate for `202612170002_secure_order_storage.sql`. It is not evidence that SQL tests have already run. Run only against a disposable Supabase project seeded with synthetic users, restaurants, branches, zones, categories, menu items, modifier groups/options, and memberships.
+This plan is a release gate for `20261217131000_secure_order_storage.sql`. It is not evidence that SQL tests have already run. Run only against a disposable Supabase project seeded with synthetic users, restaurants, branches, zones, categories, menu items, modifier groups/options, and memberships.
 
 ## Positive-path checks
 
