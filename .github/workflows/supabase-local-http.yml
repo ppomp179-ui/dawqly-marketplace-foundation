@@ -39,12 +39,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s db/migrations/202612160001_phase2_foundation.sql
-          test -s db/migrations/202612170002_secure_order_storage.sql
-          test -s db/migrations/202612170003_harden_checkout_and_currency.sql
-          test -s db/migrations/202612180004_harden_function_acl.sql
-          test -s db/migrations/202612190005_least_privilege_public_acl.sql
-          test -s db/migrations/202612190006_reconcile_restaurant_currency_fk_index.sql
+          test -s db/migrations/20261217130527_dawqly_phase2_initial_schema.sql
+          test -s db/migrations/20261217131000_secure_order_storage.sql
+          test -s db/migrations/20261217131100_harden_checkout_and_currency.sql
+          test -s db/migrations/20261217131200_harden_function_acl.sql
+          test -s db/migrations/20261217131300_least_privilege_public_acl.sql
+          test -s db/migrations/20261217130942_dawqly_currency_fk_index.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
