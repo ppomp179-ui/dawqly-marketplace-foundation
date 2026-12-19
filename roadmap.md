@@ -1,101 +1,94 @@
-# DAWQLY execution roadmap — status 2026-12-18
+# DAWQLY execution roadmap — verified 2026-12-19
 
-## Phase 0–1 — architecture and visual marketplace foundation
+## Current release status
 
-- [x] Document the free-first architecture and backend approval gates
-- [x] Build bilingual Arabic/English localized shell, sample catalog, homepage, restaurant listing, menu details and explainer routes
-- [x] Add routing/data tests and validate app behavior
-- [x] Review desktop/mobile RTL/LTR layouts and core UI actions
-- [x] Keep public deployment separate from production backend activation
+**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no restaurant/customer records and has not been activated for live ordering.
 
-## Phase 2 — Supabase catalog foundation
+Latest verified main commit: 43c46feb1ba2a7ef75800e9a108600c7473e0228. GitHub Actions run 50534220459: typecheck, lint, formatting, unit tests and build all passed.
 
-- [x] Create tenant-safe catalog, memberships, profiles and audit schema/rollback
-- [x] Record the earlier approved catalog foundation migrations applied outside this local audit
-- [x] Add currency lookup/index migration
-- [x] Record the earlier production schema, FK/unique constraint and role-check helper inspection
-- [ ] Run catalog RLS/tenant-isolation tests with synthetic identities in disposable Supabase staging
-- [ ] Complete hosted Supabase security advisor review and document the production rollback procedure
+## Phase 0–1 — foundation and visual marketplace
 
-## Phase 2A — frontend cart draft
+- [x] Arabic RTL default and English LTR.
+- [x] Responsive homepage, restaurant directory, restaurant detail and explainer.
+- [x] Explicit demo fixtures and local-only demo cart.
+- [x] TypeScript, lint, formatting, unit test and production build gates.
 
-- [x] Add typed cart domain and unit tests
-- [x] Connect menu customizer to cart draft storage
-- [x] Add bilingual cart route, item quantity/removal/clear controls and subtotal summary
-- [x] Persist only a browser-local demo cart; revalidate line references against sample catalog
-- [x] Clearly label the cart as a demo: no real checkout, restaurant notification or payment
-- [x] Validate `main` with GitHub Actions Typecheck, Lint, Test and Build
+## Phase 2A — public catalogue
 
-## Phase 3 — secure order backend (`main`; production unchanged by this audit)
+- [x] Supabase read-only PostgREST adapter with exact columns, pagination, response validation and public-key guard.
+- [x] Published restaurant lookup by validated slug.
+- [x] Opt-in live catalogue mode for homepage, restaurant list and restaurant detail.
+- [x] Localized loading, configuration, request-error, empty and not-found states.
+- [x] Live mode does not fall back to fictional demo records.
+- [x] Live-mode cart disabled with a clear read-only notice.
+- [ ] Configure a verified hosting environment with the public Supabase URL and publishable key.
+- [ ] Apply the Production least-privilege ACL migration after staging validation.
+- [ ] Add approved real restaurant, branch and menu records, then perform real anonymous PostgREST read tests.
 
-- [x] Draft tenant-linked orders and order-item snapshots with RLS
-- [x] Add server-side `submit_order` RPC: authenticated caller, tenant/branch/zone/catalog validation, option group limits, catalog row locks and server-calculated totals
-- [x] Add checkout request-key idempotency for retry/concurrent submission protection
-- [x] Add role-gated order status transition RPC and explicit status lifecycle
-- [x] Correct SQL function dollar-quote delimiter and add staging test plan
-- [x] Merge PR #9 after its recorded PostgreSQL 17 CI run; merge commit `8bc42b09a7a08319be4b77c969d72319c0d240d7`
-- [x] Re-run `main` schema/ACL smoke, synthetic RLS/RPC integration and two-client concurrent idempotency checks on disposable PostgreSQL 18.7 with no TCP listener
-- [x] Add `scripts/verify-checkout-local.sh` for repeatable isolated local verification and automatic cleanup
-- [x] Add hardening migration `db/migrations/20261217131100_harden_checkout_and_currency.sql` (explicit NULL customer checks; currency change blocked while orders exist)
-- [x] Add reverse migrations in `db/rollback/` for the secure order storage and hardening migrations
-- [x] Add disposable PostgreSQL negative, tenant-isolation, catalog-policy, money-precision and status-lifecycle tests in `db/tests/secure-checkout-ci-negative.sql`
-- [ ] Execute the complete hardened migration chain in disposable Supabase staging and verify real JWT/PostgREST behavior on the exact candidate for merge
-- [ ] Merge the expanded negative test matrix, rollback chain and catalog-race coverage from the reviewed audit branch after human approval
-- [ ] Run the hosted Supabase security advisor on the exact staged migration chain
-- [ ] Apply any order migration to production only after schema reconciliation, successful staging tests, human approval and a verified rollback/backup plan
+## Phase 2B — authentication and onboarding
 
-### Audit follow-up 2 (branch feature/freebuff-audit-followup, based on 68d36d2)
+- [ ] Implement customer registration/login, session refresh and logout using the supported Supabase Auth integration.
+- [ ] Implement a customer profile/address flow with strict row-level ownership.
+- [ ] Implement restaurant onboarding and owner dashboard entry.
+- [ ] Exercise owner/manager/editor roles using real Auth JWTs in a hosted staging project.
+- [ ] Do not expose self-service onboarding until the Production restaurant-creation quota migration is applied and verified.
 
-- [x] Added real local Auth, PostgREST and RPC HTTP integration test `db/tests/supabase-local-http-integration.mjs` (real GoTrue JWTs, real PostgREST RPC/REST, disposable PostgreSQL; 64 assertions locally)
-- [x] Added free GitHub Actions workflow `.github/workflows/supabase-local-http.yml` using the pinned Supabase CLI 3.7.0 local Docker stack and all three migrations
-- [x] GitHub Actions on `4420d93`: CI, SQL staging and Supabase local HTTP integration all passed
-- [x] Reviewed PR #2 and PR #11 read-only; recorded conflicts, cleanup, merge order and owner decisions in `docs/audit-followup-2026-12-18.md`
-- [x] Ran a headless Chromium review of the ordering flow (desktop and mobile, Arabic RTL and English LTR) and fixed Arabic cart modifier localization
-- [x] Added review-only function ACL and search_path hardening migration `db/migrations/20261217131200_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
-- [x] Reviewed the two Production Security Advisor warnings (`create_restaurant`, `set_restaurant_member`): grants are functionally required, search_path fixed and PUBLIC/anon revoked; residual abuse risk documented
-- [ ] Production schema comparison (F16) — blocked: no read-only production access or schema dump is available
-- [ ] Security headers/CSP (F20) and multi-currency cart display rule (F21) remain open
-- [ ] Owner decisions: public env variable name, PR #2/#11 cleanup permission, F16 schema dump, F20 headers policy, F21 currency rule and merge approval
+## Phase 3 — orders and checkout
 
-## Phase 4 — real checkout and restaurant operations
+- [x] Secure SQL order and order-item schema exists in db/migrations/.
+- [x] Server-authoritative submit_order RPC and role-checked order status transition exist in the repository.
+- [x] Disposable PostgreSQL CI covers RLS, ACLs, tenant isolation, snapshots, idempotency and concurrent retries.
+- [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack.
+- [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
+- [ ] Apply order migrations to hosted staging and verify the real API contract.
+- [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
+- [ ] Integrate an authenticated customer checkout UI; the current demo cart must not call the live RPC.
+- [ ] Add customer order history/tracking and restaurant order queue.
+- [ ] Select and integrate an approved payment approach; do not imply payment exists.
 
-- [ ] Add authenticated customer profile/address flow and checkout form
-- [ ] Connect frontend to `submit_order` RPC with a per-intent UUID request key
-- [ ] Add customer order history/status view and restaurant-side order queue
-- [ ] Connect order state transitions to a secure restaurant dashboard
-- [ ] Add notifications only after order data and role controls are verified
-- [ ] Test delivery fee/minimum order, currency precision, retries and tenant separation end-to-end
+## Phase 4 — restaurant operations and administration
 
-## Phase 5 — release hardening
+- [ ] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
+- [ ] Order lifecycle management with audited, role-checked transitions.
+- [ ] Platform administration, restaurant approval, user/role management and reporting.
+- [ ] Notifications and operational monitoring after core order flows are stable.
 
-- [ ] Review and test PR #14 CSP/security headers in an embedded Lovable preview and on the actual hosting target before merge; `main` currently sends no CSP
-- [ ] Set production secrets only in approved server-side hosting environments; never bundle service-role credentials
-- [ ] Add abuse controls, privacy/data retention policy and monitoring
-- [ ] Complete accessibility, tablet/mobile browser and weak-network testing
-- [ ] Confirm deployment/preview URLs, operational owner and support procedure
-- [ ] Final production launch gate: CI green, staging SQL/HTTP tests green, security review, rollback and backup checks
+## Phase 5 — communications and advanced capabilities
 
-## Open GitHub review state (read-only API inspection; none merged here)
+- [ ] Phone and WhatsApp integrations only after provider eligibility, credentials, consent and webhook security are verified.
+- [ ] AI-assisted intake with server-validated order facts and human handoff.
+- [ ] 3D menu viewing requires a separate specification; it is not currently in the implemented product scope.
+- [ ] Mobile app packaging/PWA and weak-network support after web pilot acceptance.
 
-- PR #12 `68d36d2be23dc3d274deded948690ad42b482288`: audit fixes and expanded SQL tests; open, mergeable, CI and PostgreSQL staging green, no submitted reviews.
-- PR #13 `8d4088c1e5e857d210fd59132295cb065f2bbb14`: real local Supabase Auth/PostgREST HTTP test workflow and follow-up fixes; open, mergeable, all three workflows green, no submitted reviews.
-- PR #14 `582c36c5fbc898b16e9558b9be97c324af617fb0`: CSP/security headers based on PR #12; open, mergeable, CI green, no submitted reviews. Five focused tests were also run locally in an isolated temporary directory.
-- PR #15 `8e56419d9737503be19d91b35d8b7ec511faebe0`: tablet navigation fix; open, mergeable, CI green, no submitted reviews.
-- PR #11 remains the unmerged frontend checkout adapter/gate work. The UI on `main` is not connected to it.
+## Production verification snapshot — 2026-12-19
 
-## Verified environment and evidence boundaries
+Read-only inspection of the connected DAWQLY-Production Supabase project found:
 
-- Local baseline: `main` at `c96b0c01282222a0a8dc762568d9f81d7f0c1085`; GitHub `main` matched that SHA when inspected.
-- `main` CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50142940264 — success.
-- Latest local commands, browser results and PR-specific evidence: `docs/local-verification-2026-12-18.md`.
-- Earlier production history and health statements come from `docs/secure-order-ci-verification.md`; production was not contacted or re-queried during this audit.
-- No order/checkout migration was applied by this audit. No deployment, publish, PR merge, secret change or live checkout activation occurred.
+- Healthy project, Free plan.
+- 16 public tables; RLS enabled on all 16.
+- 14 currency records.
+- Zero Auth users, restaurants, memberships, branches, categories and menu items.
+- No orders or order_items tables.
+- No submit_order or transition_order_status RPCs.
+- Only two migration ledger entries: 20261217130527_dawqly_phase2_initial_schema and 20261217130942_dawqly_currency_fk_index.
+- The repository contains five later migrations: secure order storage, checkout/currency hardening, function ACL hardening, least-privilege ACL and restaurant-creation quota. They are not applied to Production.
+- Direct has_table_privilege inspection found anon and authenticated retain broad table privileges on Production tables, including TRUNCATE. RLS does not control TRUNCATE. The tested F22 ACL migration corrects this in a disposable database but is not yet deployed.
+- Production create_restaurant has not received the repository's 3-per-24-hour rate-limit migration.
+- Two Production Security Advisor warnings remain for the authenticated SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their live definitions have empty search_path, deny anon execution and contain authentication/owner checks; the Advisor findings remain open, not marked resolved.
 
-## Production migration ledger alignment (2026-12-19)
+See docs/production-release-gates-2026-12-19.md for the evidence and safe sequence.
 
-- [x] Align the foundation migration filename with the existing Production ledger entry `20261217130527_dawqly_phase2_initial_schema`.
-- [x] Align the currency foreign-key index migration with the existing Production ledger entry `20261217130942_dawqly_currency_fk_index`.
-- [x] Place future migrations after the Production baseline: secure orders `20261217131000`, checkout hardening `20261217131100`, function ACL `20261217131200`, and least-privilege ACL `20261217131300`.
-- [x] Align rollback filenames and both disposable CI workflows with the same order.
-- [x] Add `db/tests/migration-ledger-alignment.sql` to verify the exact six Supabase migration entries after a clean local reset and reject legacy version duplicates.
-- [ ] Do not run `supabase db push` against Production until the exact live ledger is re-read, the owner approves the migration window, a Production backup/export is verified, and hosted staging is green. This change changes repository filenames only; it does not modify Production.
+## Mandatory release gates
+
+- [ ] Hosted staging or a formally approved equivalent, with real Supabase Auth JWTs and PostgREST.
+- [ ] Exact migration sequence/ledger comparison, migration dry run and rollback verification.
+- [ ] Least-privilege ACL matrix confirmed for anon, authenticated and service_role; no client structural privileges.
+- [ ] Restaurant-creation quota verified with sequential and concurrent requests.
+- [ ] Hosted RLS and cross-tenant tests passed.
+- [ ] Real public catalogue records reviewed and read through anonymous PostgREST.
+- [ ] Auth/session and customer/restaurant UX implemented.
+- [ ] Checkout UI, order lifecycle, payment and delivery policies verified end-to-end.
+- [ ] Public hosting, environment configuration, backup, observability and rollback confirmed.
+- [ ] Human owner approves production migration window and public launch.
+
+**No Production migration, data seed, publish or deployment is performed by this roadmap.**
