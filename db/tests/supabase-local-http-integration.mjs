@@ -6,7 +6,7 @@
 // Optional env: PSQL (default "psql"), RUN_ID (for unique synthetic emails).
 // Never run against production. No tokens are printed.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -893,6 +893,108 @@ let orderB1;
   assert(
     psql(`SELECT name_en FROM public.restaurants WHERE id='${IDS.restaurantA}'`) === "Tenant A",
     "tenant B owner cannot change tenant A restaurant",
+  );
+}
+
+// --- Checkout consistency while a catalog price is edited concurrently ------------
+{
+  const requestKey = "b8000000-0000-4000-8000-000000000002";
+  let updaterOutput = "";
+  let updaterError = "";
+  let updaterClosed = false;
+  let updaterExitCode = null;
+
+  const updater = spawn(
+    PSQL,
+    [
+      DB_URL,
+      "-X",
+      "-qAt",
+      "-v",
+      "ON_ERROR_STOP=1",
+      "-c",
+      `BEGIN;
+       SELECT id FROM public.menu_items
+         WHERE id = '${IDS.itemB}'::uuid
+         FOR UPDATE;
+       SELECT 'PRICE_EDIT_LOCKED';
+       SELECT pg_sleep(2);
+       UPDATE public.menu_items SET price = 31.50
+         WHERE id = '${IDS.itemB}'::uuid;
+       COMMIT;`,
+    ],
+    { stdio: ["ignore", "pipe", "pipe"] },
+  );
+
+  updater.stdout.setEncoding("utf8");
+  updater.stderr.setEncoding("utf8");
+  updater.stdout.on("data", (chunk) => {
+    updaterOutput += chunk;
+  });
+  updater.stderr.on("data", (chunk) => {
+    updaterError += chunk;
+  });
+
+  const updaterDone = new Promise((resolve) => {
+    updater.once("close", (code) => {
+      updaterClosed = true;
+      updaterExitCode = code;
+      resolve({ code, stdout: updaterOutput, stderr: updaterError });
+    });
+  });
+
+  const deadline = Date.now() + 10_000;
+  while (!updaterOutput.includes("PRICE_EDIT_LOCKED") && !updaterClosed) {
+    if (Date.now() >= deadline) {
+      updater.kill("SIGTERM");
+      await updaterDone;
+      fail("concurrent catalog update acquires its row lock", updaterError || "lock marker timed out");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+
+  assert(
+    updaterOutput.includes("PRICE_EDIT_LOCKED"),
+    "catalog price editor holds a FOR UPDATE lock before checkout begins",
+  );
+
+  const race = await rpc("submit_order", users.customer2.token, {
+    ...payloadB,
+    p_request_key: requestKey,
+  });
+  assert(
+    race.status === 200 && typeof race.json === "string" && /^[0-9a-f-]{36}$/i.test(race.json),
+    "checkout waits for the concurrent catalog price update and returns an order",
+    `HTTP ${race.status}`,
+  );
+
+  const updateResult = await updaterDone;
+  assert(
+    updateResult.code === 0,
+    "concurrent catalog price update commits successfully",
+    updateResult.stderr.trim(),
+  );
+
+  const savedAmounts = psql(
+    `SELECT subtotal::text || '|' || delivery_fee::text || '|' || total::text || '|' ||
+      (SELECT unit_price::text FROM public.order_items WHERE order_id = '${race.json}'::uuid)
+     FROM public.orders
+     WHERE id = '${race.json}'::uuid AND request_key = '${requestKey}'::uuid`,
+  );
+  assert(
+    savedAmounts === "31.5000|6.0000|37.5000|31.5000",
+    "checkout snapshots the post-update item price and calculates the matching total",
+    savedAmounts,
+  );
+
+  psql(`UPDATE public.menu_items SET price = 30.00 WHERE id = '${IDS.itemB}'::uuid`);
+  const immutableSnapshot = psql(
+    `SELECT unit_price::text FROM public.order_items WHERE order_id = '${race.json}'::uuid`,
+  );
+  assert(
+    immutableSnapshot === "31.5000",
+    "restoring the catalog price does not rewrite the historical order snapshot",
+    immutableSnapshot,
   );
 }
 
