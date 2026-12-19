@@ -213,7 +213,9 @@ seed({
     p_currency_code: "ILS",
   });
   assert(
-    created.status === 200 && typeof created.json === "string" && /^[0-9a-f-]{36}$/i.test(created.json),
+    created.status === 200 &&
+      typeof created.json === "string" &&
+      /^[0-9a-f-]{36}$/i.test(created.json),
     "signed-in user creates an unpublished restaurant through the RPC",
     `HTTP ${created.status}`,
   );
@@ -242,9 +244,7 @@ seed({
     "create_restaurant automatically assigns auth.uid() as the sole owner",
   );
 
-  const anonymousDraft = await http(
-    `/rest/v1/restaurants?select=id&id=eq.${createdId}`,
-  );
+  const anonymousDraft = await http(`/rest/v1/restaurants?select=id&id=eq.${createdId}`);
   assert(
     anonymousDraft.status === 200 && anonymousDraft.json.length === 0,
     "anonymous catalog cannot read the newly created unpublished restaurant",
@@ -288,7 +288,11 @@ seed({
     p_user_id: users.editorA.userId,
     p_role: "editor",
   });
-  assert(addEditor.status === 204, "restaurant owner can add a non-owner editor", `HTTP ${addEditor.status}`);
+  assert(
+    addEditor.status === 204,
+    "restaurant owner can add a non-owner editor",
+    `HTTP ${addEditor.status}`,
+  );
 
   const editorMembership = await http(
     `/rest/v1/restaurant_memberships?select=role&restaurant_id=eq.${createdId}&user_id=eq.${users.editorA.userId}`,
@@ -317,14 +321,22 @@ seed({
     p_user_id: users.editorA.userId,
     p_role: "manager",
   });
-  assert(updateMember.status === 204, "owner can update a non-owner member role", `HTTP ${updateMember.status}`);
+  assert(
+    updateMember.status === 204,
+    "owner can update a non-owner member role",
+    `HTTP ${updateMember.status}`,
+  );
 
   const removeMember = await rpc("set_restaurant_member", users.customer.token, {
     p_restaurant_id: createdId,
     p_user_id: users.editorA.userId,
     p_role: null,
   });
-  assert(removeMember.status === 204, "owner can remove a non-owner member", `HTTP ${removeMember.status}`);
+  assert(
+    removeMember.status === 204,
+    "owner can remove a non-owner member",
+    `HTTP ${removeMember.status}`,
+  );
 
   const removedMembership = await http(
     `/rest/v1/restaurant_memberships?select=user_id&restaurant_id=eq.${createdId}&user_id=eq.${users.editorA.userId}`,
