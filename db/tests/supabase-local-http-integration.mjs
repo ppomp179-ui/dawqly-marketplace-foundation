@@ -191,6 +191,167 @@ seed({
   );
 }
 
+// --- Restaurant self-service and membership management over real Auth/PostgREST ----
+{
+  const createSlug = `http-created-${RUN_ID.replace(/[^a-z0-9-]/gi, "-").toLowerCase()}`;
+  const anonymousCreate = await rpc("create_restaurant", ANON_KEY, {
+    p_slug: `${createSlug}-anon`,
+    p_name_ar: "مطعم مجهول",
+    p_name_en: "Anonymous Restaurant",
+    p_currency_code: "ILS",
+  });
+  assert(
+    anonymousCreate.status >= 400,
+    "anonymous cannot execute create_restaurant",
+    `HTTP ${anonymousCreate.status}`,
+  );
+
+  const created = await rpc("create_restaurant", users.customer.token, {
+    p_slug: createSlug,
+    p_name_ar: "مطعم جديد",
+    p_name_en: "HTTP Created Restaurant",
+    p_currency_code: "ILS",
+  });
+  assert(
+    created.status === 200 && typeof created.json === "string" && /^[0-9a-f-]{36}$/i.test(created.json),
+    "signed-in user creates an unpublished restaurant through the RPC",
+    `HTTP ${created.status}`,
+  );
+  const createdId = created.json;
+
+  const ownRestaurant = await http(
+    `/rest/v1/restaurants?select=id,slug,is_published&id=eq.${createdId}`,
+    { token: users.customer.token },
+  );
+  assert(
+    ownRestaurant.status === 200 &&
+      ownRestaurant.json.length === 1 &&
+      ownRestaurant.json[0].slug === createSlug &&
+      ownRestaurant.json[0].is_published === false,
+    "new owner reads the unpublished restaurant created for their account",
+  );
+
+  const ownMembership = await http(
+    `/rest/v1/restaurant_memberships?select=role,restaurant_id&restaurant_id=eq.${createdId}&user_id=eq.${users.customer.userId}`,
+    { token: users.customer.token },
+  );
+  assert(
+    ownMembership.status === 200 &&
+      ownMembership.json.length === 1 &&
+      ownMembership.json[0].role === "owner",
+    "create_restaurant automatically assigns auth.uid() as the sole owner",
+  );
+
+  const anonymousDraft = await http(
+    `/rest/v1/restaurants?select=id&id=eq.${createdId}`,
+  );
+  assert(
+    anonymousDraft.status === 200 && anonymousDraft.json.length === 0,
+    "anonymous catalog cannot read the newly created unpublished restaurant",
+  );
+
+  const editorCreate = await rpc("set_restaurant_member", users.editorA.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.customer2.userId,
+    p_role: "editor",
+  });
+  assert(
+    editorCreate.status >= 400,
+    "an editor cannot add members to a restaurant",
+    `HTTP ${editorCreate.status}`,
+  );
+
+  const otherTenantCreate = await rpc("set_restaurant_member", users.ownerB.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.customer2.userId,
+    p_role: "editor",
+  });
+  assert(
+    otherTenantCreate.status >= 400,
+    "another tenant owner cannot manage this restaurant's memberships",
+    `HTTP ${otherTenantCreate.status}`,
+  );
+
+  const promoteToOwner = await rpc("set_restaurant_member", users.customer.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.customer2.userId,
+    p_role: "owner",
+  });
+  assert(
+    promoteToOwner.status >= 400,
+    "restaurant owner RPC cannot assign another owner",
+    `HTTP ${promoteToOwner.status}`,
+  );
+
+  const addEditor = await rpc("set_restaurant_member", users.customer.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.editorA.userId,
+    p_role: "editor",
+  });
+  assert(addEditor.status === 204, "restaurant owner can add a non-owner editor", `HTTP ${addEditor.status}`);
+
+  const editorMembership = await http(
+    `/rest/v1/restaurant_memberships?select=role&restaurant_id=eq.${createdId}&user_id=eq.${users.editorA.userId}`,
+    { token: users.customer.token },
+  );
+  assert(
+    editorMembership.status === 200 &&
+      editorMembership.json.length === 1 &&
+      editorMembership.json[0].role === "editor",
+    "owner-added editor membership is stored with the requested role",
+  );
+
+  const editorManage = await rpc("set_restaurant_member", users.editorA.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.customer2.userId,
+    p_role: "manager",
+  });
+  assert(
+    editorManage.status >= 400,
+    "editor cannot promote another member to manager",
+    `HTTP ${editorManage.status}`,
+  );
+
+  const updateMember = await rpc("set_restaurant_member", users.customer.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.editorA.userId,
+    p_role: "manager",
+  });
+  assert(updateMember.status === 204, "owner can update a non-owner member role", `HTTP ${updateMember.status}`);
+
+  const removeMember = await rpc("set_restaurant_member", users.customer.token, {
+    p_restaurant_id: createdId,
+    p_user_id: users.editorA.userId,
+    p_role: null,
+  });
+  assert(removeMember.status === 204, "owner can remove a non-owner member", `HTTP ${removeMember.status}`);
+
+  const removedMembership = await http(
+    `/rest/v1/restaurant_memberships?select=user_id&restaurant_id=eq.${createdId}&user_id=eq.${users.editorA.userId}`,
+    { token: users.customer.token },
+  );
+  assert(
+    removedMembership.status === 200 && removedMembership.json.length === 0,
+    "removed membership is no longer visible to the owner",
+  );
+
+  const directInsert = await http("/rest/v1/restaurants", {
+    method: "POST",
+    token: users.customer.token,
+    body: {
+      slug: `${createSlug}-direct`,
+      name_ar: "إدخال مباشر",
+      name_en: "Direct Insert",
+      currency_code: "ILS",
+    },
+  });
+  assert(
+    directInsert.status >= 400,
+    "authenticated users cannot bypass create_restaurant with direct table inserts",
+    `HTTP ${directInsert.status}`,
+  );
+}
+
 // --- Unauthorized / anonymous roles -----------------------------------------------
 {
   const anonOrder = await rpc(
