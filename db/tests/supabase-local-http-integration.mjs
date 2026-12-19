@@ -902,7 +902,6 @@ let orderB1;
   let updaterOutput = "";
   let updaterError = "";
   let updaterClosed = false;
-  let updaterExitCode = null;
 
   const updater = spawn(
     PSQL,
@@ -938,7 +937,6 @@ let orderB1;
   const updaterDone = new Promise((resolve) => {
     updater.once("close", (code) => {
       updaterClosed = true;
-      updaterExitCode = code;
       resolve({ code, stdout: updaterOutput, stderr: updaterError });
     });
   });
@@ -956,6 +954,10 @@ let orderB1;
   assert(
     updaterOutput.includes("PRICE_EDIT_LOCKED"),
     "catalog price editor holds a FOR UPDATE lock before checkout begins",
+  );
+  assert(
+    !updaterClosed,
+    "catalog price editor is still holding its row lock when checkout starts",
   );
 
   const race = await rpc("submit_order", users.customer2.token, {
