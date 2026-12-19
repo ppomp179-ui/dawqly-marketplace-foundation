@@ -6,6 +6,16 @@ DECLARE
   v_submit oid := 'public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid)'::regprocedure;
   v_transition oid := 'public.transition_order_status(uuid,public.order_status)'::regprocedure;
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'restaurants_currency_code_lookup'
+      AND indexdef LIKE '%(currency_code)%'
+  ) THEN
+    RAISE EXCEPTION 'restaurants_currency_code_lookup index is missing or has an unexpected definition';
+  END IF;
+
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.orders'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on orders';
   END IF;
