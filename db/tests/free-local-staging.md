@@ -22,7 +22,7 @@ This is a no-Supabase-Branching-cost route for testing PR #9. It uses a disposab
 3. Confirm the CLI reports local API/DB URLs and keys. Use only the local DB connection string.
 4. Apply repository migrations in order with `supabase db reset` if the repository is configured for Supabase migrations. If the app's current schema is maintained elsewhere, first load a sanitized schema-only baseline into the local database; do not improvise missing schema objects.
 5. Apply the checkout migration locally:
-   `psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/202612170002_secure_order_storage.sql`
+   `psql "$LOCAL_DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/20261217131000_secure_order_storage.sql`
 6. Seed synthetic tenants and test identities. Run the RPC, RLS, ACL, invalid-input, idempotency and concurrency scenarios from `secure-order-staging-test-plan.md`.
 7. Save test output and findings in a dated local report. Do not mark a test as passed without recorded execution evidence.
 
