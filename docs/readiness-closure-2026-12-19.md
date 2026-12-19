@@ -31,16 +31,16 @@ GitHub Actions on the new commits:
 <!-- prettier-ignore -->
 | PR | Branch / head | State | CI evidence | Role in merge |
 | ---------- | ----------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean; technical review recorded, human approval pending | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
+| #16 | `integration/audit-prs-12-13-14` / `4631d34` | open, clean; technical review recorded, human approval pending | CI + SQL staging + local Supabase all SUCCESS (runs 50526750399, 50526750348, 50526750416); added collision-safe cart line keys | Main integration candidate; 64/64 local Auth/PostgREST assertions |
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
 | #25 | `fix/currency-minor-unit-precision` / `ba9d7da` | open, stacked on #16 branch | CI SUCCESS on `ba9d7da` (run 50516190579): audit, typecheck, lint, format, 41 tests, build | Merge after #16; fixes JPY/JOD/KWD/BHD/OMR/CLF precision |
 | #26 | `fix/arabic-search-normalization-integration` / `dd0f4a8` | open, stacked on #16 branch | CI SUCCESS on final head (run 50516700855): audit, typecheck, lint, format, 39 tests, build | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `31fb78c` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP SUCCESS (runs 50517183380, 50517183499, 50517183406); 79 HTTP assertions | Merge after #22; F22 ACL hardening plus restaurant/member JWT authorization tests |
-| #27 | `fix/production-currency-index-after-f22` / `7103771` | open, stacked on #24 branch | CI + PostgreSQL F16 complete catalog snapshot + exact-head local Supabase all SUCCESS (runs 50524614196, 50524614161, 50524614176); 85/85 HTTP assertions including observed checkout lock wait and immutable post-update price snapshot | Merge after #24; reconciles currency index and gates complete foundation catalog parity |
+| #27 | `fix/production-currency-index-after-f22` / `73ef249` | open, stacked on #24 branch | CI + PostgreSQL F16 + exact-head local Supabase all SUCCESS (runs 50526788450, 50526788484, 50526788461); 93/93 HTTP assertions including six anonymous catalog-table reads, checkout lock wait and immutable price snapshot | Merge after #24; reconciles currency index and gates complete foundation catalog parity |
 | #28 | `test/mobile-navigation-accessibility` / `ee2bcb8` | open, stacked on #16 branch | CI SUCCESS on latest head (run 50525115376): 542-package audit, typecheck, lint, format, **43 tests/6 files**, build | Merge after #16; adds mobile focus/Escape tests, RTL/LTR and preference tests, plus tablet `md`→`lg` breakpoint fix; supersedes PR #15 |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean; superseded by #28 | CI SUCCESS on `8e56419` | Do not merge separately: tablet breakpoint fix is included and tested in PR #28; close only with owner approval |
 | #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
-| #19 | `fix/pr2-clean-rebuild` / `1e0edae` | open, based on main | CI SUCCESS on latest head (run 50525203478): TypeScript, lint, 37 tests/4 files, build | Read-only catalog client; rejects remote HTTP, allows HTTPS and local dev HTTP; not wired |
+| #19 | `fix/pr2-clean-rebuild` / `4a00e81` | open, based on main | CI SUCCESS (run 50526556745): TypeScript, lint, 41 tests/4 files, build | Complete read-only adapter for restaurant, branch, category, menu, modifier groups/options; remote HTTPS-only; not wired because Production has zero catalog rows |
 | #20 | `docs/production-schema-comparison` / `25a0fd3` | open, clean | SQL staging PASS (run 50519920012); CI running on latest head | Merge after #16; documents exact F16 snapshot proof and historical migration-ledger blocker |
 | #21 | `docs/pr16-integration-review-2026-12-19` / `26af54e` | open, clean | CI SUCCESS on `26af54e` | Merge last; review record, not approval |
 | #17 | `fix/main-prettier-format` / `6608c0d` | open | CI SUCCESS | Superseded by #16; close only with approval |
@@ -178,7 +178,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F29 findings register
+## 8. Detailed F1–F31 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -339,12 +339,26 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - SQL staging [50524614161](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50524614161) and CI [50524614196](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50524614196) passed on latest PR #27 head `7103771`.
   - **Status: VERIFIED on exact PR #27 head.** This verifies one deterministic item-price race, not every possible combination of price, option, branch or delivery-zone changes.
 
-- **F29 — Public catalog client accepted insecure remote HTTP endpoints (Low/Medium; fixed in PR #19 and CI verified).**
-  - Discovery: PR #19's read-only PostgREST client accepted both HTTPS and HTTP for any host. A misconfigured remote HTTP project URL could send public API credentials and catalog requests over cleartext transport.
-  - Fix: `src/lib/supabase-public.ts` now permits remote HTTPS only, and limits HTTP to local development hosts (`localhost`, `127.0.0.1`, `[::1]`). The client still rejects `sb_secret_*` and `service_role` JWT keys, uses bounded pagination, and is not wired into routes.
-  - Tests: remote HTTP rejected before `fetch`; local HTTP addresses remain allowed for local development. Latest PR #19 CI [50525203478](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50525203478) PASS: TypeScript, ESLint, Prettier, **37 tests across 4 files**, production build.
-  - **Status: VERIFIED on latest PR #19 head `1e0edae`; not wired to UI and not merged to main.**
-  - Residual risk: production URL, database RLS, response headers, route wiring, retry/loading/offline UX and real published catalog data remain release gates.
+- **F29 — Public catalog client accepted insecure remote HTTP endpoints and originally covered only the restaurant list (Low/Medium; fixed in PR #19).**
+  - Discovery: the first read-only PostgREST client accepted remote HTTP and queried only restaurant rows, leaving branch/category/menu/modifier mapping incomplete.
+  - Fix: PR #19 now rejects insecure remote HTTP (HTTPS only remotely; HTTP allowed only on `localhost`, `127.0.0.1`, `[::1]`), rejects `sb_secret_*` and `service_role` JWT credentials, and exposes bounded read-only queries for published restaurants, branches, categories, menu items, modifier-group assignments, groups and options. The adapter validates row shapes, parses non-negative numeric prices/deltas, preserves unavailable flags and nested selection limits, uses page-safe related reads and propagates AbortSignal/errors. It deliberately does not invent image URLs or operating hours absent from the schema.
+  - Tests: remote HTTP rejected before fetch; local development HTTP allowed; nested menu/modifier mapping, malformed row filtering, invalid UUID rejection, page boundaries, cancellation and HTTP failures covered. Latest PR #19 CI [50526556745](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50526556745) PASS: TypeScript, ESLint, Prettier, **41 tests across 4 files**, production build.
+  - **Status: adapter verified in CI; not wired to UI and not merged to main.** The adapter remains read-only.
+
+
+- **F30 — Cart line key could collide when modifier labels contained separator characters (Low; fixed in PR #16).**
+  - Discovery: the old line key concatenated sorted modifier strings with `|` and tuple fields with `::`. Different modifier arrays such as `["a|b","c"]` and `["a","b|c"]` could serialize to the same key and incorrectly merge two cart lines.
+  - Fix: `src/lib/cart.ts` now encodes the tuple with `JSON.stringify([restaurantSlug, itemId, sortedModifiers])`, preserving exact array boundaries.
+  - Test: PR #16 adds a regression test proving those two selections remain separate cart lines and have different keys.
+  - Evidence: latest PR #16 CI [50526750399](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50526750399) — PASS; exact-head TypeScript/lint/format/unit tests/build all pass. PostgreSQL staging [50526750348](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50526750348) and local Supabase [50526750416](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50526750416) also PASS.
+  - **Status: VERIFIED on PR #16 head `4631d34`; not merged to main.**
+
+- **F31 — Production public catalog is empty, so live catalog UI cannot yet be activated (High release/data readiness; confirmed read-only).**
+  - Discovery: a 2026-12-19 read-only query inside `BEGIN TRANSACTION READ ONLY` / `ROLLBACK` returned zero rows for restaurants, published restaurants, branches, published branches, categories, published categories, menu items, published menu items and available menu items.
+  - Public SELECT policies exist for anon on restaurants, branches, categories, menu items and modifier tables, and the local Supabase PostgREST suite now verifies these paths. But a correct read API cannot display businesses that have not been entered and approved.
+  - Decision: keep the website's clearly labelled demo data isolated; do not silently replace it with demo fallback when a future live request returns an empty array. Add approved restaurant records, branches, menus, image assets and hours through a reviewed onboarding/data process before wiring the live adapter.
+  - Evidence: Production zero-row/count query was read-only; actual anon PostgREST table reads were verified in PR #27 local run [50526788461](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50526788461), 93/93 assertions.
+  - **Status: RLS/read path verified locally; Production dataset empty; live catalog launch BLOCKED until approved data exists.**
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
