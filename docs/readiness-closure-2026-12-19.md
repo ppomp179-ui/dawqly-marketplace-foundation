@@ -31,8 +31,9 @@ GitHub Actions on the new commits:
 | ---------- | ----------------------------------------------------- | --------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | #16 | `integration/audit-prs-12-13-14` / `d63382b` | open, clean; technical review recorded, human approval pending | 3 checks SUCCESS on `d63382b` (runs 50488763372, 50488763538, 50488763515) | Main integration candidate |
 | #22 | `test/rollback-residue-check` / `cd32360` | open, stacked on #16 branch | 3 checks SUCCESS on `cd32360` | Merge after #16; adds CI rollback-empty assertion |
+| #25 | `fix/currency-minor-unit-precision` / `ba9d7da` | open, stacked on #16 branch | CI SUCCESS on `ba9d7da` (run 50516190579): audit, typecheck, lint, format, 41 tests, build | Merge after #16; fixes JPY/JOD/KWD/BHD/OMR/CLF precision |
+| #26 | `fix/arabic-search-normalization-integration` / `e36c484` | open, stacked on #16 branch | CI queued after final Unicode regex correction | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `1588230` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP all SUCCESS on latest head (runs 50515011002, 50515003676, 50515003694) | Merge after #22; adds F22 ACL hardening and local Supabase ACL proof |
-| #24 | `security/f22-least-privilege-acl` / `c5ba68a` | open, stacked on #22 branch | CI + SQL staging SUCCESS; local Supabase HTTP pending (run 50514468277) | Merge after #22; closes F22 after all checks pass |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `074a69e` | open, clean | 2 checks SUCCESS on `074a69e` | Merge after #16; adapter only, not wired, checkout disabled |
 | #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
@@ -46,16 +47,18 @@ GitHub Actions on the new commits:
 
 ### Proposed merge order (owner approval required for each step)
 
-1. **#16 → `main`**. Merge commit of `d63382b` keeps the exact CI-tested SHA. #22 stays open and targets `integration/audit-prs-12-13-14`; after #16 merges, change #22 base to `main` (or open its change again from the same branch) so #16's SHA is not rewritten.
-2. **#22 → `main`**. Re-run CI on the new base; this turns the rollback empty-state proof into a permanent CI gate.
-3. **#24 → `main`** after #22. PR #24 is currently stacked on #22; retarget it to `main` after #22 merges, then rerun CI on the new base. This adds F22 least-privilege ACL hardening.
-4. **#15 → `main`**. Re-run CI on the merge result.
-5. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
-6. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
-7. **#20 → `main`** (audit plan and read-only queries).
-8. **#21 → `main`** (review record and evidence).
-9. After the merges, close with approval: #17, #2, #11 (superseded by #16, #19, #18), #12, #13, #14 (superseded by #16).
-10. #3, #4, #7 remain separate.
+1. **#16 → `main`**. Merge commit of `d63382b` keeps the exact CI-tested SHA.
+2. **#25 → `main`** after #16. Retarget PR #25 from the integration branch to `main`, then rerun CI on the new base; it fixes currency minor-unit precision.
+3. **#26 → `main`** after #16 (independently of #25). Retarget PR #26 to `main`, rerun CI, and merge only after Arabic normalization tests pass.
+4. **#22 → `main`** after #16. Retarget the rollback proof to `main` and rerun all three CI gates.
+5. **#24 → `main`** after #22. Retarget it to `main` after #22 merges and rerun CI/SQL/local Supabase gates on the new base. This adds F22 least-privilege ACL hardening.
+6. **#15 → `main`**. Re-run CI on the merge result.
+7. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+8. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
+9. **#20 → `main`** (audit plan and read-only SQL).
+10. **#21 → `main`** (review record and evidence).
+11. After the merges, close with approval: #17, #2, #11, #12, #13, #14, and #4 (Arabic search feature superseded by #26).
+12. #3 and #7 remain independent.
 
 Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
 
@@ -171,7 +174,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F22 findings register
+## 8. Detailed F1–F24 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -287,6 +290,21 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Tests: latest PR #24 head `1588230`: CI PASS (542 package audit clean, TypeScript, lint, Prettier, 39 tests, build); SQL staging PASS (F22 ACL checks, future postgres-owned objects, RLS/RPC/tenant isolation, concurrency, full rollback and residue verification); local Supabase PostgreSQL F22 ACL/default test PASS; Supabase local Auth/PostgREST PASS (64/64 assertions).
   - Evidence: [CI run 50515011002](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515011002), [SQL run 50515003676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515003676), [local Supabase HTTP run 50515003694](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50515003694). All three runs completed successfully on PR #24 head `1588230`.
   - **Status: VERIFIED in disposable PostgreSQL and local Supabase; NOT APPLIED to Production.** Residual risk: Supabase-managed `supabase_admin` defaults remain unchanged; do not create DAWQLY application objects under that role. Production ACL remediation still requires F16 schema reconciliation, hosted staging and separate explicit owner approval.
+
+
+- **F23 — Currency minor-unit precision mismatch between PostgreSQL and frontend (Medium; fixed in PR #25, CI verified).**
+  - Discovery: Production `public.currencies.minor_units` records 0/2/3/4 decimals (JPY=0; ILS/USD/EUR/GBP/AED/SAR/EGP/QAR=2; JOD/KWD/BHD/OMR=3; CLF=4). The integration frontend previously capped formatting and cart rounding at 2 decimals.
+  - Fix: PR #25 adds a typed currency precision map matching the 14 database entries; `formatPrice` uses currency precision and cart subtotals round by each currency's minor units.
+  - Tests: JPY, 3-decimal currencies, CLF 4-decimal formatting and 3/4-decimal cart totals. CI PASS on PR #25 head `ba9d7da`: 5 files, 41 tests, TypeScript/lint/format/dependency audit/build all pass.
+  - Evidence: [PR #25 CI run 50516190579](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516190579). **Status: VERIFIED on integration branch PR; not merged to main.**
+  - Residual risk: the current demo menu uses ILS only; live catalog/checkout integration remains disabled. Server-side currency validation will remain authoritative when enabled.
+
+- **F24 — Arabic search normalization (Low/Medium; implementation in PR #26, CI pending).**
+  - Discovery: integration search lowercased and trimmed strings but did not normalize Arabic diacritics/tatweel or common alef/hamza forms; equivalent user spellings could fail to match.
+  - Fix: PR #26 applies NFKC, removes optional tashkeel/tatweel, normalizes أ/إ/آ to ا and ى to ي, to both query and searchable restaurant/menu text. Display strings remain unchanged.
+  - Tests: plain Arabic, tashkeel, hamza/alef variants, category filtering, and existing English query tests. The final Unicode regex was corrected and verified in the file at head `e36c484`.
+  - Evidence: [PR #26](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/26). GitHub Actions CI was queued after the final regex correction; do not mark verified until it passes.
+  - Residual risk: normalization intentionally does not collapse every Arabic letter form (for example, ة and ه) to avoid broad false-positive matching.
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
