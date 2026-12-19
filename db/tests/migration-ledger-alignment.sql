@@ -1,0 +1,58 @@
+-- Assert that a clean Supabase reset creates the exact six migration entries
+-- represented by the DAWQLY Production baseline plus the reviewed future migrations.
+-- Run only against a disposable local Supabase stack after `supabase db reset`.
+-- Never run this as a migration or against Production.
+DO $ledger$
+DECLARE
+  v_missing text;
+  v_count integer;
+BEGIN
+  SELECT string_agg(
+    format('%s (%s)', expected.version, expected.name),
+    ', ' ORDER BY expected.version
+  )
+  INTO v_missing
+  FROM (VALUES
+    ('20261217130527', 'dawqly_phase2_initial_schema'),
+    ('20261217130942', 'dawqly_currency_fk_index'),
+    ('20261217131000', 'secure_order_storage'),
+    ('20261217131100', 'harden_checkout_and_currency'),
+    ('20261217131200', 'harden_function_acl'),
+    ('20261217131300', 'least_privilege_public_acl')
+  ) AS expected(version, name)
+  WHERE NOT EXISTS (
+    SELECT 1
+    FROM supabase_migrations.schema_migrations AS actual
+    WHERE actual.version = expected.version
+      AND actual.name = expected.name
+  );
+
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'Migration ledger is missing or misnaming expected entries: %', v_missing;
+  END IF;
+
+  SELECT count(*) INTO v_count FROM supabase_migrations.schema_migrations;
+  IF v_count <> 6 THEN
+    RAISE EXCEPTION 'Expected exactly 6 DAWQLY migration entries after reset; found %', v_count;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM supabase_migrations.schema_migrations
+    WHERE version IN (
+      '202612160001',
+      '202612170002',
+      '202612170003',
+      '202612180004',
+      '202612190005',
+      '202612190006'
+    )
+  ) THEN
+    RAISE EXCEPTION 'Legacy migration versions must not coexist with the Production-aligned versions';
+  END IF;
+END
+$ledger$;
+
+SELECT version, name
+FROM supabase_migrations.schema_migrations
+ORDER BY version;
