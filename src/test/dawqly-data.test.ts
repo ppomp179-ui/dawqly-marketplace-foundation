@@ -39,7 +39,9 @@ describe("DAWQLY demo data", () => {
     expect(filterRestaurants(restaurants, { query: "اطباق مشوية" })).toHaveLength(1);
     expect(filterRestaurants(restaurants, { query: "أَطْبَاق مشوية" })).toHaveLength(1);
     expect(filterRestaurants(restaurants, { query: "إطباق مشوية" })).toHaveLength(1);
-    expect(filterRestaurants(restaurants, { query: "اطباق مشوية", category: "pizza" })).toHaveLength(0);
+    expect(
+      filterRestaurants(restaurants, { query: "اطباق مشوية", category: "pizza" }),
+    ).toHaveLength(0);
     expect(filterRestaurants(restaurants, { category: "pizza" })).toHaveLength(1);
   });
 
