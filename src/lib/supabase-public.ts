@@ -503,13 +503,15 @@ export async function fetchPublishedRestaurantCatalog(
   const menuItems: PublicMenuItem[] = menuRows.flatMap((item) => {
     const price = parseNonNegativeNumeric(item.price);
     if (price === null || !categoryIds.has(item.category_id)) return [];
-    return [{
-      ...item,
-      price,
-      modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
-        (left, right) => left.sort_order - right.sort_order,
-      ),
-    }];
+    return [
+      {
+        ...item,
+        price,
+        modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
+          (left, right) => left.sort_order - right.sort_order,
+        ),
+      },
+    ];
   });
 
   return { branches, categories, menuItems };
