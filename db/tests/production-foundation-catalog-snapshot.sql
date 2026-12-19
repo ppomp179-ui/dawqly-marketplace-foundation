@@ -2570,7 +2570,6 @@ DECLARE
   ]
 }$f16_snapshot$::jsonb;
   v_actual jsonb;
-  v_diff jsonb;
 BEGIN
   SELECT jsonb_build_object(
     'tables',coalesce((
@@ -2592,7 +2591,6 @@ BEGIN
       ) ORDER BY c.relname)
       FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='public' AND c.relkind IN ('r','p')
-        AND c.relname IN (SELECT value->>'table' FROM jsonb_array_elements(v_expected->'tables'))
     ),'[]'::jsonb),
     'constraints',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
@@ -2602,7 +2600,6 @@ BEGIN
       FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
       JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='public'
-        AND c.relname IN (SELECT value->>'table' FROM jsonb_array_elements(v_expected->'tables'))
     ),'[]'::jsonb),
     'policies',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
@@ -2612,7 +2609,6 @@ BEGIN
       ) ORDER BY tablename,policyname)
       FROM pg_policies
       WHERE schemaname='public'
-        AND tablename IN (SELECT value->>'table' FROM jsonb_array_elements(v_expected->'tables'))
     ),'[]'::jsonb),
     'triggers',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
@@ -2622,7 +2618,6 @@ BEGIN
       FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
       JOIN pg_namespace n ON n.oid=c.relnamespace
       WHERE NOT t.tgisinternal AND n.nspname='public'
-        AND c.relname IN (SELECT value->>'table' FROM jsonb_array_elements(v_expected->'tables'))
     ),'[]'::jsonb),
     'indexes',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
@@ -2630,7 +2625,6 @@ BEGIN
       ) ORDER BY tablename,indexname)
       FROM pg_indexes
       WHERE schemaname='public'
-        AND tablename IN (SELECT value->>'table' FROM jsonb_array_elements(v_expected->'tables'))
     ),'[]'::jsonb),
     'functions',coalesce((
       SELECT jsonb_agg(jsonb_build_object(
@@ -2643,12 +2637,7 @@ BEGIN
       ) ORDER BY n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
       FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
       JOIN pg_language l ON l.oid=p.prolang
-      WHERE (n.nspname='public' AND p.proname IN ('create_restaurant','set_restaurant_member'))
-         OR (n.nspname='dawqly_private' AND p.proname IN (
-           'audit_tenant_change','has_restaurant_role','is_platform_admin',
-           'protect_identity_and_timestamp','protect_restaurant',
-           'restaurant_is_published','validate_money','validate_timezone'
-         ))
+      WHERE n.nspname IN ('public','dawqly_private')
     ),'[]'::jsonb)
   ) INTO v_actual;
 
