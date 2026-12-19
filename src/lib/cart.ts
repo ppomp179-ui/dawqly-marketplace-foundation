@@ -1,5 +1,5 @@
 import type { MenuItem, Restaurant } from "@/data/restaurants";
-import type { CurrencyCode, Locale } from "@/lib/i18n";
+import { getCurrencyMinorUnits, type CurrencyCode, type Locale } from "@/lib/i18n";
 
 /**
  * A client-side order draft only. It is not a submitted order and must never
@@ -104,8 +104,9 @@ export function localizeSelectedModifiers(
   );
 }
 
-function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
+function roundMoney(value: number, currency: CurrencyCode): number {
+  const scale = 10 ** getCurrencyMinorUnits(currency);
+  return Math.round((value + Number.EPSILON) * scale) / scale;
 }
 
 export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartSummary {
@@ -122,7 +123,7 @@ export function summarizeCart(cart: CartDraft, restaurants: Restaurant[]): CartS
   }
 
   const totals = [...subtotalByCurrency.entries()]
-    .map(([currency, subtotal]) => ({ currency, subtotal: roundMoney(subtotal) }))
+    .map(([currency, subtotal]) => ({ currency, subtotal: roundMoney(subtotal, currency) }))
     .sort((left, right) => left.currency.localeCompare(right.currency));
 
   return {
