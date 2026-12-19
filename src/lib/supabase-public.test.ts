@@ -489,9 +489,9 @@ describe("public catalog client", () => {
   describe("published restaurant lookup by slug", () => {
     it("returns a published restaurant by a validated slug", async () => {
       fetchMock.mockResolvedValue(jsonResponse([VALID_RECORD]));
-      await expect(
-        fetchPublishedRestaurantBySlug("Demo-Restaurant"),
-      ).resolves.toEqual(VALID_RECORD);
+      await expect(fetchPublishedRestaurantBySlug("Demo-Restaurant")).resolves.toEqual(
+        VALID_RECORD,
+      );
       const url = fetchMock.mock.calls[0]?.[0] as URL;
       expect(url.searchParams.get("slug")).toBe("eq.demo-restaurant");
       expect(url.searchParams.get("is_published")).toBe("eq.true");
