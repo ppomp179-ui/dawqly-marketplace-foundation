@@ -130,12 +130,6 @@ jobs:
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190007_restaurant_creation_rate_limit.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/restaurant-creation-rate-limit-rollback.sql
 
-      - name: Roll back restaurant creation quota and verify original RPC restored
-        run: |
-          DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190007_restaurant_creation_rate_limit.sql
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/restaurant-creation-rate-limit-rollback.sql
-
       - name: Verify reverse migrations apply cleanly
         run: |
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
