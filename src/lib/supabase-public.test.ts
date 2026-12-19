@@ -105,6 +105,19 @@ describe("public catalog client", () => {
       expect(isPublicCatalogConfigured()).toBe(true);
     });
 
+    it("rejects insecure remote HTTP URLs but allows local development endpoints", async () => {
+      vi.stubEnv("VITE_SUPABASE_URL", "http://api.example.com");
+      expect(isPublicCatalogConfigured()).toBe(false);
+      await expect(fetchPublishedRestaurants()).rejects.toBeInstanceOf(PublicCatalogError);
+      expect(fetchMock).not.toHaveBeenCalled();
+
+      vi.stubEnv("VITE_SUPABASE_URL", "http://127.0.0.1:54321");
+      expect(isPublicCatalogConfigured()).toBe(true);
+
+      vi.stubEnv("VITE_SUPABASE_URL", "http://localhost:54321");
+      expect(isPublicCatalogConfigured()).toBe(true);
+    });
+
     it("rejects malformed or unsupported URLs", async () => {
       vi.stubEnv("VITE_SUPABASE_URL", "not a url");
       expect(isPublicCatalogConfigured()).toBe(false);
