@@ -200,9 +200,7 @@ seed({
   ];
   const publicCatalogRows = new Map();
   for (const table of publicCatalogTables) {
-    const response = await http(
-      `/rest/v1/${table.name}?select=*&order=id.asc`,
-    );
+    const response = await http(`/rest/v1/${table.name}?select=*&order=id.asc`);
     assert(
       response.status === 200 &&
         Array.isArray(response.json) &&
