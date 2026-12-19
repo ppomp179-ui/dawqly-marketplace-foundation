@@ -16,6 +16,7 @@ import {
   type CartDraft,
 } from "@/lib/cart";
 import { createPageHead } from "@/lib/seo";
+import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 
 export const Route = createFileRoute("/cart")({
   head: () =>
@@ -30,6 +31,26 @@ export const Route = createFileRoute("/cart")({
 });
 
 function CartPage() {
+  if (isLiveCatalogEnabled()) return <LiveCartNotice />;
+  return <DemoCartPage />;
+}
+
+function LiveCartNotice() {
+  const { t } = useLocale();
+  return (
+    <main className="container-shell flex min-h-[60vh] items-center justify-center py-12">
+      <section className="max-w-xl rounded-3xl border border-border bg-card p-8 text-center">
+        <h1 className="text-2xl font-bold text-primary">{t.liveCartTitle}</h1>
+        <p className="mt-4 text-sm leading-8 text-muted-foreground">{t.liveCartBody}</p>
+        <Button asChild variant="outline" className="mt-6">
+          <Link to="/restaurants">{t.liveCatalogBack}</Link>
+        </Button>
+      </section>
+    </main>
+  );
+}
+
+function DemoCartPage() {
   const { locale, localize } = useLocale();
   const [cart, setCart] = useState<CartDraft>(emptyCart());
   const [loaded, setLoaded] = useState(false);
