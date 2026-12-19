@@ -37,10 +37,10 @@ GitHub Actions on the new commits:
 | #26 | `fix/arabic-search-normalization-integration` / `dd0f4a8` | open, stacked on #16 branch | CI SUCCESS on final head (run 50516700855): audit, typecheck, lint, format, 39 tests, build | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `31fb78c` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP SUCCESS (runs 50517183380, 50517183499, 50517183406); 79 HTTP assertions | Merge after #22; F22 ACL hardening plus restaurant/member JWT authorization tests |
 | #27 | `fix/production-currency-index-after-f22` / `7103771` | open, stacked on #24 branch | CI + PostgreSQL F16 complete catalog snapshot + exact-head local Supabase all SUCCESS (runs 50524614196, 50524614161, 50524614176); 85/85 HTTP assertions including observed checkout lock wait and immutable post-update price snapshot | Merge after #24; reconciles currency index and gates complete foundation catalog parity |
-| #28 | `test/mobile-navigation-accessibility` / `0b9f865` | open, stacked on #16 branch | CI SUCCESS (run 50520194959): 542-package audit, typecheck, lint, format, 42 tests/6 files, build | Merge after #16; adds tests for mobile menu focus/Escape, RTL/LTR, locale and location preferences |
+| #28 | `test/mobile-navigation-accessibility` / `ee2bcb8` | open, stacked on #16 branch | CI SUCCESS on latest head (run 50525115376): 542-package audit, typecheck, lint, format, **43 tests/6 files**, build | Merge after #16; adds mobile focus/Escape tests, RTL/LTR and preference tests, plus tablet `md`→`lg` breakpoint fix; supersedes PR #15 |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
 | #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
-| #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
+| #19 | `fix/pr2-clean-rebuild` / `1e0edae` | open, based on main | CI SUCCESS on latest head (run 50525203478): TypeScript, lint, 37 tests/4 files, build | Read-only catalog client; rejects remote HTTP, allows HTTPS and local dev HTTP; not wired |
 | #20 | `docs/production-schema-comparison` / `25a0fd3` | open, clean | SQL staging PASS (run 50519920012); CI running on latest head | Merge after #16; documents exact F16 snapshot proof and historical migration-ledger blocker |
 | #21 | `docs/pr16-integration-review-2026-12-19` / `26af54e` | open, clean | CI SUCCESS on `26af54e` | Merge last; review record, not approval |
 | #17 | `fix/main-prettier-format` / `6608c0d` | open | CI SUCCESS | Superseded by #16; close only with approval |
@@ -51,20 +51,18 @@ GitHub Actions on the new commits:
 
 ### Proposed merge order (owner approval required for each step)
 
-1. **#16 → `main`**. Merge the integration candidate only after review and its CI gates.
-2. **#25 → `main`** after #16. Retarget PR #25 to `main`, rerun CI, then merge the currency minor-unit precision fix.
-3. **#26 → `main`** after #16. Retarget PR #26 to `main`, rerun CI, then merge Arabic search normalization.
+1. **#16 → `main`** after human review and final base CI checks.
+2. **#25 and #26 → `main`** after #16. Retarget each from the integration branch to `main`, rerun CI on each new base, then merge currency precision and Arabic normalization.
+3. **#28 → `main`** after #16. Retarget and rerun CI; this PR contains both the tablet breakpoint fix and mobile/accessibility regression tests. PR #15 is now a stale duplicate of the tablet CSS change; keep it open until the owner approves closing it as superseded.
 4. **#22 → `main`** after #16. Retarget the rollback proof to `main` and rerun all three gates.
-5. **#24 → `main`** after #22. Retarget it to `main` and rerun CI/SQL/local Supabase gates; this adds F22 ACL hardening plus real Auth/PostgREST restaurant/member authorization tests.
-6. **#27 → `main`** after #24. Retarget to `main`, rerun all gates and merge the Production currency-index representation only after #24 is merged.
-7. **#28 → `main`** after #16. Retarget the mobile navigation test PR to `main` and rerun CI.
-8. **#15 → `main`**. Re-run CI on the merge result.
-9. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
-10. **#19 → `main`** (read-only client, not wired). Do not add the Supabase origin to `connect-src` until the UI wiring PR is approved.
-11. **#20 → `main`** (read-only Production schema comparison findings).
-12. **#21 → `main`** (review record and evidence).
-13. After the merges, close with approval: #17, #2, #11, #12, #13, #14 and #4 (Arabic search behavior superseded by #26).
-14. #3 and #7 remain independent.
+5. **#24 → `main`** after #22. Retarget and rerun CI/SQL/local Supabase gates; adds F22 ACL hardening and Auth/PostgREST restaurant/member authorization tests.
+6. **#27 → `main`** after #24. Retarget and rerun all three gates; this includes Production foundation catalog parity, the currency index representation and the concurrent checkout/catalog price test.
+7. **#18 → `main`** (adapter, not wired). Keep `VITE_DAWQLY_LIVE_CHECKOUT` unset and do not import the adapter in routes.
+8. **#19 → `main`** (read-only client, not wired). Keep it unwired until a separate UI integration PR is reviewed; enforce HTTPS for remote project URLs.
+9. **#20 → `main`** (read-only Production schema comparison findings).
+10. **#21 → `main`** (review record and evidence).
+11. With owner approval, close superseded PRs #15, #17, #2, #11, #12, #13, #14 and #4 (older Arabic-search implementation superseded by #26).
+12. #3 and #7 remain independent.
 
 Alternative order (not recommended): merge #22 into the #16 branch first. That changes PR #16's head and needs a full CI rerun on the new SHA.
 
@@ -180,7 +178,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F28 findings register
+## 8. Detailed F1–F29 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -327,12 +325,12 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Residual risk: the index is represented and tested, but historical migration IDs still block automated Production migration application. Do not apply repository migrations until the ledger is reconciled.
 
 
-- **F27 — Mobile navigation/accessibility controls lacked DOM regression coverage (Low; tests added in PR #28 and CI verified).**
-  - Discovery: before PR #28, the suite covered routing and locale state but had no rendered-component tests for mobile menu focus management, Escape handling, or header language/location controls.
-  - Fix: PR #28 adds `src/test/site-header.test.tsx` using jsdom and React Testing Library. It covers opening/closing the mobile menu, `aria-expanded`, focus moving into the menu, Escape restoring focus, language switching with correct document `lang`/direction and persistence, and validation/persistence of location selection.
-  - Evidence: [PR #28 CI run 50520194959](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50520194959) — PASS: 542 packages audited, TypeScript, ESLint, Prettier, **42 tests across 6 files**, production build. **Status: VERIFIED on PR #28; not merged to main.**
+- **F27 — Header navigation and tablet-width behavior lacked regression coverage (Low; updated in PR #28 and CI verified).**
+  - Discovery: mobile menu focus/Escape and locale/location controls were not covered; PR #15 separately identified that desktop controls switched on at `md`, causing the header controls to overlap at tablet widths before the main navigation reached `lg`.
+  - Fix: PR #28 adds jsdom/React Testing Library coverage for menu open/close, `aria-expanded`, focus entering the mobile menu, Escape restoring focus, language switching with correct document `lang`/direction and persistence, valid/invalid location handling, and the `md`→`lg` breakpoint contract. It moves the desktop control group to `lg:flex`, and the mobile controls/panel to `lg:hidden`.
+  - Evidence: [PR #28 CI run 50525115376](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50525115376) — PASS: 542 packages audited, TypeScript, ESLint, Prettier, **43 tests across 6 files**, production build. **Status: VERIFIED on PR #28; not merged to main.**
+  - PR #15 contains the earlier duplicate CSS-only fix and is not required in addition to #28; do not merge both. Leave #15 open until owner approves closing it as superseded.
   - Residual risk: these are jsdom component tests, not full cross-browser/device E2E tests. Keep mobile Safari/Chrome and real-device layout checks in the hosted/staging release gate.
-
 
 - **F28 — Checkout price consistency under concurrent catalog edits lacked a real HTTP regression test (Medium; test added in PR #27).**
   - Discovery: `submit_order` already uses row locks on the catalog and delivery rows, but the suite had no deterministic Auth/PostgREST test proving a checkout waits while a catalog price edit is in progress.
@@ -340,6 +338,13 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Result: latest-head local Auth/PostgREST run [50524614176](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50524614176) passed **85/85 assertions**, including observed `pg_stat_activity` evidence that the checkout request was waiting on a PostgreSQL lock, then saved amounts `31.5000 + 6.0000 = 37.5000`; after catalog price was restored, the immutable order-item price snapshot remained `31.5000`.
   - SQL staging [50524614161](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50524614161) and CI [50524614196](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50524614196) passed on latest PR #27 head `7103771`.
   - **Status: VERIFIED on exact PR #27 head.** This verifies one deterministic item-price race, not every possible combination of price, option, branch or delivery-zone changes.
+
+- **F29 — Public catalog client accepted insecure remote HTTP endpoints (Low/Medium; fixed in PR #19 and CI verified).**
+  - Discovery: PR #19's read-only PostgREST client accepted both HTTPS and HTTP for any host. A misconfigured remote HTTP project URL could send public API credentials and catalog requests over cleartext transport.
+  - Fix: `src/lib/supabase-public.ts` now permits remote HTTPS only, and limits HTTP to local development hosts (`localhost`, `127.0.0.1`, `[::1]`). The client still rejects `sb_secret_*` and `service_role` JWT keys, uses bounded pagination, and is not wired into routes.
+  - Tests: remote HTTP rejected before `fetch`; local HTTP addresses remain allowed for local development. Latest PR #19 CI [50525203478](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50525203478) PASS: TypeScript, ESLint, Prettier, **37 tests across 4 files**, production build.
+  - **Status: VERIFIED on latest PR #19 head `1e0edae`; not wired to UI and not merged to main.**
+  - Residual risk: production URL, database RLS, response headers, route wiring, retry/loading/offline UX and real published catalog data remain release gates.
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
