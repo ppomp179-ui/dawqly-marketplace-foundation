@@ -37,7 +37,7 @@ Create Customer A/B and Restaurant X/Y with separate memberships and at least on
 - Restaurant Y staff cannot read X records.
 - Non-member authenticated user sees no tenant orders.
 - Anonymous user sees no orders/order_items.
-- Customer cannot INSERT/UPDATE/DELETE orders and order_items directly.
+- Customer cannot INSERT/UPDATE/DELETE orders or order_items directly.
 - Restaurant editor cannot transition order status; owner/manager can only transition their own tenant's orders.
 - A customer or staff member cannot transition an order belonging to another tenant.
 - Invalid or backward status transitions fail; completed/cancelled are terminal.
