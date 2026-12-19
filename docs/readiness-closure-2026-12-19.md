@@ -35,7 +35,7 @@ GitHub Actions on the new commits:
 | #26 | `fix/arabic-search-normalization-integration` / `e36c484` | open, stacked on #16 branch | CI queued after final Unicode regex correction | Merge after #16; normalizes Arabic tashkeel/hamza/alef search variants |
 | #24 | `security/f22-least-privilege-acl` / `1588230` | open, stacked on #22 branch | CI + SQL staging + local Supabase HTTP all SUCCESS on latest head (runs 50515011002, 50515003676, 50515003694) | Merge after #22; adds F22 ACL hardening and local Supabase ACL proof |
 | #15 | `fix/tablet-navigation-breakpoint` / `8e56419` | open, clean | CI SUCCESS on `8e56419` | Merge after #16; local merge test on #16 tree: 40 tests, typecheck, lint, format:check, build PASS |
-| #18 | `fix/pr11-clean-rebuild` / `074a69e` | open, clean | 2 checks SUCCESS on `074a69e` | Merge after #16; adapter only, not wired, checkout disabled |
+| #18 | `fix/pr11-clean-rebuild` / `3b5ca29` | open, clean | CI + SQL staging SUCCESS on latest head (runs 50516771061, 50516771046); 29 tests | Merge after #16; adapter rejects privileged apikey and Authorization tokens; not wired, checkout disabled |
 | #19 | `fix/pr2-clean-rebuild` / `0d7ae29` | open, clean | CI SUCCESS on `0d7ae29` | Merge after #16; read-only client only, not wired |
 | #20 | `docs/production-schema-comparison` / `666fb1b` | open, clean | CI SUCCESS on `666fb1b` | Merge any time after #16; audit plan and read-only SQL only |
 | #21 | `docs/pr16-integration-review-2026-12-19` / `26af54e` | open, clean | CI SUCCESS on `26af54e` | Merge last; review record, not approval |
@@ -174,7 +174,7 @@ For validation before applying the ruleset, use three sample PR types: documenta
 
 Note: do not require three contexts on all PRs in the current workflow arrangement. The present path filters mean the two database checks are intentionally absent on unrelated changes.
 
-## 8. Detailed F1–F24 findings register
+## 8. Detailed F1–F25 findings register
 
 Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED = proof exists without a new fix in #16; BLOCKED = needs owner input; evidence source is noted per item.
 
@@ -305,6 +305,13 @@ Status glossary: FIXED = fix in PR #16 or named PR with a passing test; VERIFIED
   - Tests: plain Arabic, tashkeel, hamza/alef variants, category filtering, and existing English query tests. The final Unicode regex was corrected and verified in the file at head `e36c484`.
   - Evidence: [PR #26](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/26). GitHub Actions CI was queued after the final regex correction; do not mark verified until it passes.
   - Residual risk: normalization intentionally does not collapse every Arabic letter form (for example, ة and ه) to avoid broad false-positive matching.
+
+- **F25 — Checkout adapter could accept a privileged access token in the Authorization header (High potential impact; fixed in PR #18, adapter remains unwired).**
+  - Discovery: the adapter rejected Supabase secret/service-role values in `anonKey` but did not apply the same guard to `accessToken`, which is sent as `Authorization: Bearer ...`. Supplying a service-role JWT in that field would bypass RLS if the adapter were used.
+  - Fix: PR #18 checks `isPrivilegedKey(config.accessToken)` before any network request and rejects both `sb_secret_*` and JWTs with role `service_role`.
+  - Tests: two regression cases assert both privileged token forms are rejected and the fetcher is never called. Latest PR #18 CI PASS with 29 tests; SQL staging PASS.
+  - Evidence: [PR #18 CI run 50516771061](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516771061), [SQL staging run 50516771046](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50516771046). **Status: FIX VERIFIED in adapter tests; adapter NOT wired into frontend.**
+  - Residual risk: the adapter must remain unwired and live checkout disabled until hosted staging, frontend integration and release approval. This was a latent integration risk, not an observed Production exploit.
 
 ## 9. Hosted staging blockers and production schema comparison needs
 
