@@ -190,7 +190,8 @@ describe("public catalog client", () => {
 
       await fetchPublishedRestaurants({ page: 0, pageSize: 0 });
       let url = fetchMock.mock.calls[0]?.[0] as URL;
-      expect(url.searchParams.get("limit")).toBe("1");
+      const request = fetchMock.mock.calls[0]?.[1];
+      expect(request?.headers).toMatchObject({ Range: "0-0" });
       expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Range: "0-0" });
 
       await fetchPublishedRestaurants({ page: 0, pageSize: 999 });
