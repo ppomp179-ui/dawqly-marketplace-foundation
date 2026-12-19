@@ -6,7 +6,7 @@
 // Optional env: PSQL (default "psql"), RUN_ID (for unique synthetic emails).
 // Never run against production. No tokens are printed.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -188,6 +188,40 @@ seed({
     memberships.status >= 400 || (Array.isArray(memberships.json) && memberships.json.length === 0),
     "anonymous cannot read memberships",
     `HTTP ${memberships.status}`,
+  );
+
+  const publicCatalogTables = [
+    { name: "branches", expectedCount: 2 },
+    { name: "categories", expectedCount: 2 },
+    { name: "menu_items", expectedCount: 2 },
+    { name: "menu_item_modifier_groups", expectedCount: 1 },
+    { name: "modifier_groups", expectedCount: 1 },
+    { name: "modifier_options", expectedCount: 1 },
+  ];
+  const publicCatalogRows = new Map();
+  for (const table of publicCatalogTables) {
+    const response = await http(`/rest/v1/${table.name}?select=*&order=id.asc`);
+    assert(
+      response.status === 200 &&
+        Array.isArray(response.json) &&
+        response.json.length === table.expectedCount,
+      `anonymous can read the published ${table.name} catalog`,
+      `HTTP ${response.status}, rows ${Array.isArray(response.json) ? response.json.length : "invalid"}`,
+    );
+    publicCatalogRows.set(table.name, response.json);
+  }
+  const publicLinks = publicCatalogRows.get("menu_item_modifier_groups");
+  assert(
+    publicLinks[0]?.restaurant_id === IDS.restaurantA &&
+      publicLinks[0]?.menu_item_id === IDS.itemA &&
+      publicLinks[0]?.modifier_group_id === "a6000000-0000-4000-8000-000000000001",
+    "anonymous modifier-group links remain scoped to the published item and restaurant",
+  );
+  const publicOptions = publicCatalogRows.get("modifier_options");
+  assert(
+    publicOptions[0]?.restaurant_id === IDS.restaurantA &&
+      publicOptions[0]?.modifier_group_id === "a6000000-0000-4000-8000-000000000001",
+    "anonymous modifier options remain scoped to their published group",
   );
 }
 
@@ -893,6 +927,137 @@ let orderB1;
   assert(
     psql(`SELECT name_en FROM public.restaurants WHERE id='${IDS.restaurantA}'`) === "Tenant A",
     "tenant B owner cannot change tenant A restaurant",
+  );
+}
+
+// --- Checkout consistency while a catalog price is edited concurrently ------------
+{
+  const requestKey = "b8000000-0000-4000-8000-000000000002";
+  const lockAppName = `dawqly_price_lock_${RUN_ID.replace(/[^a-z0-9_]/gi, "_")}`;
+  let updaterError = "";
+  let updaterClosed = false;
+
+  const updater = spawn(PSQL, [DB_URL, "-X", "-qAt", "-v", "ON_ERROR_STOP=1"], {
+    env: { ...process.env, PGAPPNAME: lockAppName },
+    stdio: ["pipe", "ignore", "pipe"],
+  });
+  updater.stderr.setEncoding("utf8");
+  updater.stderr.on("data", (chunk) => {
+    updaterError += chunk;
+  });
+
+  const updaterDone = new Promise((resolve) => {
+    updater.once("close", (code) => {
+      updaterClosed = true;
+      resolve({ code, stderr: updaterError });
+    });
+  });
+
+  updater.stdin.end(
+    `BEGIN;
+     SELECT id FROM public.menu_items
+       WHERE id = '${IDS.itemB}'::uuid
+       FOR UPDATE;
+     SELECT pg_sleep(8);
+     UPDATE public.menu_items SET price = 31.50
+       WHERE id = '${IDS.itemB}'::uuid;
+     COMMIT;`,
+  );
+
+  const lockDeadline = Date.now() + 10_000;
+  let priceLockHeld = false;
+  while (!priceLockHeld && !updaterClosed && Date.now() < lockDeadline) {
+    priceLockHeld =
+      psql(
+        `SELECT count(*) FROM pg_stat_activity
+         WHERE application_name = '${lockAppName}'
+           AND state = 'active'
+           AND query ILIKE '%pg_sleep(8)%'`,
+      ) === "1";
+    if (!priceLockHeld) await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  if (!priceLockHeld) {
+    updater.kill("SIGTERM");
+    await updaterDone;
+    fail(
+      "concurrent catalog editor reaches its locked sleep after FOR UPDATE",
+      updaterError || "could not observe the editor transaction holding the item row",
+    );
+  }
+  pass("catalog price editor holds FOR UPDATE while its transaction is open");
+
+  let checkoutFinished = false;
+  const raceResponse = rpc("submit_order", users.customer2.token, {
+    ...payloadB,
+    p_request_key: requestKey,
+  }).then(
+    (value) => {
+      checkoutFinished = true;
+      return { value };
+    },
+    (error) => {
+      checkoutFinished = true;
+      return { error };
+    },
+  );
+
+  const checkoutDeadline = Date.now() + 6_000;
+  let checkoutWaitingForLock = false;
+  while (!checkoutWaitingForLock && !checkoutFinished && Date.now() < checkoutDeadline) {
+    checkoutWaitingForLock =
+      Number(
+        psql(
+          `SELECT count(*) FROM pg_stat_activity
+           WHERE state = 'active'
+             AND wait_event_type = 'Lock'
+             AND query ILIKE '%submit_order%'`,
+        ),
+      ) > 0;
+    if (!checkoutWaitingForLock && !checkoutFinished) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  const updateResult = await updaterDone;
+  const raceResult = await raceResponse;
+  assert(
+    checkoutWaitingForLock,
+    "checkout is observed waiting on a PostgreSQL lock while the catalog row is being edited",
+  );
+  assert(
+    updateResult.code === 0,
+    "concurrent catalog price update commits successfully",
+    updateResult.stderr.trim(),
+  );
+  if (raceResult.error) fail("checkout after concurrent catalog update", String(raceResult.error));
+  const race = raceResult.value;
+  assert(
+    race.status === 200 && typeof race.json === "string" && /^[0-9a-f-]{36}$/i.test(race.json),
+    "checkout resumes after the concurrent price edit and returns an order",
+    `HTTP ${race.status}`,
+  );
+
+  const savedAmounts = psql(
+    `SELECT subtotal::text || '|' || delivery_fee::text || '|' || total::text || '|' ||
+      (SELECT unit_price::text FROM public.order_items WHERE order_id = '${race.json}'::uuid)
+     FROM public.orders
+     WHERE id = '${race.json}'::uuid AND request_key = '${requestKey}'::uuid`,
+  );
+  assert(
+    savedAmounts === "31.5000|6.0000|37.5000|31.5000",
+    "checkout snapshots the post-update item price and calculates the matching total",
+    savedAmounts,
+  );
+
+  psql(`UPDATE public.menu_items SET price = 30.00 WHERE id = '${IDS.itemB}'::uuid`);
+  const immutableSnapshot = psql(
+    `SELECT unit_price::text FROM public.order_items WHERE order_id = '${race.json}'::uuid`,
+  );
+  assert(
+    immutableSnapshot === "31.5000",
+    "restoring the catalog price does not rewrite the historical order snapshot",
+    immutableSnapshot,
   );
 }
 
