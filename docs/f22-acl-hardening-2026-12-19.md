@@ -10,7 +10,7 @@ Production was queried read-only. No migration, data, grant, policy or setting w
 
 ## Change prepared in this PR
 
-Migration `db/migrations/202612190005_least_privilege_public_acl.sql`:
+Migration `db/migrations/20261217131300_least_privilege_public_acl.sql`:
 
 - Revokes existing table, sequence and function privileges from `PUBLIC`, `anon` and `authenticated` in the application schemas.
 - Re-grants the explicit client matrix: public catalog SELECT, authenticated catalog maintenance, profile self-service, read-only memberships/roles/audit events, and read-only order snapshots.
@@ -42,6 +42,6 @@ Production catalog inspection shows the current 16 DAWQLY public tables and `aud
 
 - This change is a review-only migration and is not applied to Supabase Production.
 - F22 is **verified in the PR branch**: GitHub Actions CI, disposable PostgreSQL staging (including effective ACL/default checks and rollback residue), and local Supabase Auth/PostgREST HTTP integration all passed on head `c5ba68a`. This is not Production remediation or approval to apply the migration.
-- Production schema reconciliation (F16) remains blocked until the owner provides read-only schema output and the migration history mismatch is resolved.
+- F16 foundation catalog parity is now proven by read-only Production extraction and the exact PR #27 catalog snapshot test. PR #29 aligns repository migration version names with the two recorded Production baseline versions; its local migration-ledger test and full CI are pending. No Production migration has been applied.
 - Hosted Staging has not been created or tested.
 - Do not run `supabase db push` or apply migrations to Production based on this PR.
