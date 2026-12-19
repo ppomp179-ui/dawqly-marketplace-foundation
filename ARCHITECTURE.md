@@ -1,94 +1,113 @@
-# DAWQLY — Phase 0 architecture note
+# DAWQLY — current architecture and delivery boundaries
 
-## 1. Supported application stack
+**Product:** DAWQLY / ذوقلي  
+**Initial market:** Gaza, Palestine  
+**Application stack:** React 19, TypeScript, TanStack Start, TanStack Router, TanStack Query, Vite and Tailwind CSS v4.
 
-DAWQLY uses the stack native to this Lovable project: **React 19, TypeScript, TanStack Start v1 / TanStack Router, TanStack Query, Vite, and Tailwind CSS v4**. It is not Next.js. The current phase is a client-renderable visual prototype with server-side rendering supplied by TanStack Start. All restaurant, menu, category, location, and preparation-time content is fictional sample data held in typed local modules. There is no database connection, checkout, order submission, live availability, payment, AI request, or delivery tracking.
+## 1. Current runtime modes
 
-The design system lives in `src/styles.css`. Reusable layout and commerce components live in `src/components/`; translations and sample content are centralized in `src/lib/` and `src/data/`.
+The application deliberately separates preview data from live public data.
 
-## 2. Component and route structure
+### Demo mode — default
 
-```text
-src/
-  components/
-    layout/       site header, footer, language/location controls
-    marketplace/  restaurant cards, category cards, demo notices
-    ui/           shared primitives
-  contexts/       locale and direction provider
-  data/           fictional restaurants, dishes, and categories
-  lib/            translations and shared types/helpers
-  routes/
-    index.tsx                  /
-    restaurants.index.tsx      /restaurants
-    restaurants.$slug.tsx      /restaurants/:slug
-    cart.tsx                   /cart (browser-local demo draft only)
-    how-it-works.tsx           /how-it-works
-    __root.tsx                 shared document shell and metadata defaults
-```
+- Fictional restaurant, category and menu fixtures.
+- Arabic RTL by default; English LTR is supported.
+- Demo interactions and a browser-local cart draft.
+- No real order submission, payment or restaurant notification.
 
-The locale provider owns Arabic/English copy and sets both `lang` and `dir`; navigation uses TanStack `Link`. Restaurant slugs select local demo records, with unknown slugs rendering a safe not-found state.
+### Live public catalogue — explicit opt-in
 
-## 3. Future backend integration (not connected)
+Setting VITE_DAWQLY_CATALOG_MODE=live switches the homepage, restaurant listing and restaurant detail routes to the Supabase public catalogue adapter.
 
-Enable **Lovable Cloud**, which provides Supabase-backed Postgres, authentication, storage, and server-side capabilities, only after the decisions below are approved. Browser reads will use the generated publishable client; privileged operations will run in TanStack Start server functions. Secrets will remain in Lovable Secrets, never in client code or the repository.
+Required browser-safe build variables:
 
-Proposed bounded modules:
+- VITE_SUPABASE_URL
+- VITE_SUPABASE_PUBLISHABLE_KEY
+- VITE_DAWQLY_CATALOG_MODE=live
 
-- **Catalog:** restaurants, branches, menus, categories, items, modifier groups, modifier options, opening hours.
-- **Ordering:** carts, orders, order items, item modifiers, status history, delivery/dine-in details.
-- **Communication:** conversations, messages, notification preferences.
-- **Operations:** restaurant memberships, admin roles, restaurant-owned delivery zones and drivers.
-- **Integrations:** encrypted provider configuration references, webhook receipts, idempotency keys, audit logs.
+The adapter uses bounded, explicit, read-only PostgREST queries. It selects published restaurant, branch, category, menu-item and modifier data only. The database RLS policy is the security boundary; client filters are not authorization. Missing configuration, request failures and empty results are shown as explicit states. Live mode never falls back to fictional records.
 
-No schema or migration was created during Phase 0. Later review-only SQL now lives in `db/migrations/` with local disposable tests; it is not connected to the frontend and must not be applied to production without the staging and approval gates in `roadmap.md`.
+The /cart route is intentionally unavailable in live catalogue mode. The live catalogue is read-only; it is not a checkout workflow.
 
-## 4. Multi-tenant ownership and RLS principles
+## 2. Route and module structure
 
-- Every tenant-owned row carries an immutable `restaurant_id`; ownership is derived server-side, never trusted from client input.
-- Public catalog policies permit only explicitly published restaurants and catalog content. Published items/options remain readable when temporarily unavailable; `is_available` is exposed separately and checkout must reject unavailable selections. Draft menus and operational data stay private.
-- Customers can read and mutate only their own carts, orders, conversations, and profile rows.
-- Restaurant staff access is authorized through a membership table mapping `user_id` to `restaurant_id` and an approved role; JWT role claims alone are not sufficient.
-- Platform administration uses a separately audited role model and narrowly scoped server functions. Service-role access is never exposed to the browser.
-- Cross-tenant tests must prove that Restaurant A cannot read or change Restaurant B's menus, orders, customers, messages, or delivery records.
-- Order status transitions, price snapshots, totals, and restaurant ownership are validated server-side. Database RLS remains the final authorization boundary.
+| Route/module | Current responsibility |
+| --- | --- |
+| / | Demo homepage, or published restaurant directory in live catalogue mode |
+| /restaurants | Demo discovery page, or published directory in live catalogue mode |
+| /restaurants/:slug | Demo menu detail, or published restaurant/branch/category/menu/modifier detail |
+| /cart | Browser-local demo cart; explicit unavailable notice in live catalogue mode |
+| /how-it-works | Product explainer |
+| src/lib/supabase-public.ts | Read-only public catalogue PostgREST adapter |
+| src/lib/checkout-rpc.ts | Typed secure checkout RPC contract adapter; not wired into UI |
+| src/lib/catalog-mode.ts | Explicit demo/live public-catalogue mode switch |
 
-## 5. Future phone + WhatsApp AI call-center boundary
+TanStack Router owns route generation. Do not edit src/routeTree.gen.ts by hand.
 
-A separate integration adapter will sit behind server-only routes and a queued conversation workflow. Provider webhooks will be signature-verified, timestamp-checked, and idempotent. A normalized internal event model will isolate DAWQLY from any single telephony or WhatsApp provider.
+## 3. Backend architecture and current reality
 
-AI may transcribe, classify, draft responses, and collect structured order intent only after provider eligibility, credentials, consent language, data retention, human handoff, and recording rules are approved. It must not confirm price, availability, payment, or delivery promises without authoritative server validation. Payment credentials will never be handled by the AI layer. No AI gateway, telephony, or WhatsApp calls are made in this prototype.
+The Supabase foundation schema provides the catalogue and tenant model: restaurants, branches, categories, menu items, ingredients, modifier groups/options, business hours, delivery zones, profiles, memberships, roles, audit events and currencies.
 
-## 6. Phased roadmap
+The repository also contains reviewed future migrations for:
 
-- **Phase 0 — foundation (this build):** stack decision, tokens, localization contract, sample-data model, integration boundaries, approval checklist.
-- **Phase 1 — visual prototype (this build):** responsive Arabic-first homepage, restaurant discovery, sample menu detail, language and location interactions, demonstrable navigation.
-- **Phase 2 — catalog backend:** approved schema, seed strategy, authentication, restaurant onboarding, public catalog queries, RLS and tenant-isolation tests.
-- **Phase 3 — ordering operations:** validated carts, customization pricing, checkout and payment decision, order lifecycle, restaurant dashboard, direct-delivery tools, customer tracking.
-- **Phase 4 — platform administration and communications:** admin controls, moderation, messaging, notifications, observability and audit trails.
-- **Phase 5 — communications automation:** provider-approved phone/WhatsApp integration, consented AI assistance, human escalation and measured rollout.
+1. Secure order/order-item storage plus server-authoritative submit_order and role-checked status transitions.
+2. Checkout/currency hardening.
+3. Fixed search_path and function ACL hardening.
+4. Least-privilege public table/sequence/function grants and future default privileges.
+5. A per-account limit of three self-service restaurant creations per rolling 24 hours.
 
-## 7. Acceptance test plan
+Those later migrations are code-reviewed and exercised in disposable PostgreSQL/local Supabase CI, but are **not deployed to the connected Production database**. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, and no Auth users or restaurant records.
 
-Current prototype gates:
+The Production privilege state is also not yet at the repository's intended least-privilege state: direct catalog inspection found broad anon and authenticated table ACLs, including TRUNCATE. RLS does not cover TRUNCATE. The least-privilege migration must be validated against a dedicated staging schema before any Production rollout. See docs/production-release-gates-2026-12-19.md.
 
-1. `/`, `/restaurants`, `/restaurants/:slug`, and `/how-it-works` resolve and navigate without full-page errors.
-2. Arabic is RTL by default; English switches visible navigation, headings, actions, and direction to LTR without mixed-direction layout.
-3. Location selection visibly updates Gaza-area demo choices; account and unavailable ordering features are explicitly demo-only.
-4. Restaurant and category actions lead to meaningful filtered or detail demo views; unknown slugs fail safely.
-5. Desktop and mobile inspections show no horizontal overflow, broken images, clipped controls, or inaccessible contrast.
-6. Route metadata is route-specific. Tests cover route matching and sample-data lookup behavior.
+## 4. Checkout contract — implemented but dormant
 
-Future backend gates add migration review, RLS cross-tenant tests, server-side total verification, idempotent order creation, authorization tests for every role, webhook signature tests, and failure/recovery drills.
+src/lib/checkout-rpc.ts validates identifiers, customer details, quantities and modifier selections before sending an authenticated request to public.submit_order. It sends item IDs and quantities, not trusted client prices. It rejects privileged Supabase keys in browser configuration and confirms an order only when the server returns a valid order UUID.
 
-## 8. Decisions required before backend implementation
+This adapter is not integrated with the cart or UI. Its VITE_DAWQLY_LIVE_CHECKOUT=true gate must not be enabled: the Production database currently has no order tables or RPC, and there is no verified hosted staging deployment.
 
-1. Final launch geography, supported Gaza delivery zones, currency, tax, and price-display rules.
-2. Restaurant onboarding, verification, ownership, staff roles, and platform-admin permissions.
-3. Dine-in versus delivery ordering rules, scheduling, cancellation, refunds, and restaurant-managed delivery statuses.
-4. Payment method and provider policy, including whether cash on delivery is the initial option.
-5. Customer identity model: guest checkout, required verification, account creation, and data-retention policy.
-6. Menu modifier rules, pricing authority, availability overrides, and preparation-time calculation.
-7. Contact channels and approved public business contact details.
-8. Lovable Cloud enablement approval, schema approval, and initial seed-data source.
-9. Phone/WhatsApp provider eligibility, credentials, consent/recording rules, approved AI use cases, and human handoff policy.
-10. Production launch approval; this phase is not published or deployed.
+## 5. Multi-tenant security principles
+
+- Every tenant-owned record is scoped by restaurant_id; the server/database, not the client, derives authority.
+- Customer and restaurant staff data remain protected by RLS and membership-based helpers.
+- Restaurant roles are owner, manager and editor; platform administration is a separate audited role.
+- Clients must not write order rows or membership/admin roles directly.
+- Checkout calculates prices, modifier totals, delivery charges and immutable snapshots on the server.
+- Order status transitions must use the role-checked RPC rather than direct client writes.
+- Never expose Supabase service-role or secret keys in browser/mobile bundles, VITE_* variables or source control.
+- RLS and table ACLs are both required. RLS does not replace least-privilege grants, and does not protect TRUNCATE.
+
+## 6. Target product capabilities not yet implemented
+
+The master product direction includes:
+
+- Customer accounts, addresses, order history and status tracking.
+- Restaurant owner/manager/staff dashboard for menus, branches, business hours, delivery zones and order queue.
+- Platform administration for onboarding, moderation, users, roles, plans and reports.
+- Payment integration, notifications and restaurant-operated delivery workflow.
+- AI-assisted phone and WhatsApp call centre, with verified provider webhooks and human escalation.
+
+These are future product requirements, not current production capabilities. A 3D menu viewer is not part of the current implemented scope and needs a separate product/technical specification before development.
+
+## 7. Delivery phases and release gates
+
+| Phase | Scope | Current state |
+| --- | --- | --- |
+| 0–1 | Foundation, responsive bilingual visual marketplace | Complete as a demo |
+| 2A | Supabase public catalogue reader and live read-only UI mode | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
+| 2B | Auth/session, customer profile and restaurant onboarding | Not implemented in UI |
+| 3 | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated |
+| 4 | Platform admin, notifications and operations | Not implemented |
+| 5 | Phone/WhatsApp AI workflow | Not implemented |
+
+Production release requires, at minimum:
+
+1. A dedicated hosted staging environment or an explicitly approved alternative with real Supabase Auth/PostgREST.
+2. Reconcile the exact Production migration ledger and apply the reviewed migration chain in order.
+3. Resolve the broad Production table ACLs using the tested least-privilege migration; verify effective grants and future defaults.
+4. Apply the restaurant creation quota and re-test the RPC against real Auth identities.
+5. Re-run Supabase Security Advisor and tenant authorization tests.
+6. Seed approved restaurant data using an authorized process.
+7. Implement customer/restaurant authentication and dashboard flows.
+8. Wire checkout only after order schema/RPC and hosted HTTP tests pass.
+9. Confirm hosting, environment variables, monitoring, backup, rollback and operational support.

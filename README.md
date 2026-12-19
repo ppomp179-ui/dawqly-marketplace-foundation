@@ -1,59 +1,76 @@
-# DAWQLY Marketplace Foundation
+# DAWQLY Marketplace
 
-DAWQLY (ذوقلي) is an Arabic-first, bilingual multi-restaurant marketplace prototype for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start, TanStack Router, TanStack Query, Vite and Tailwind CSS v4.
+DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
-## Current `main` scope
+## Current application state
 
-- Fictional restaurant and menu data only; Arabic RTL is the default and English LTR is supported.
-- Demo routes: `/`, `/restaurants`, `/restaurants/:slug`, `/how-it-works` and `/cart`.
-- The cart is stored only in browser-local storage. It does not submit an order, contact a restaurant or collect payment.
-- Review-only PostgreSQL/Supabase-compatible SQL lives under `db/`; the frontend is not connected to it.
-- No live checkout, payment, delivery tracking, AI calling or WhatsApp integration is enabled.
+The main branch contains two deliberately separate runtime modes:
 
-The original Phase 0/1 product brief remains represented in `ARCHITECTURE.md`. The current execution state and release gates are tracked in `roadmap.md`.
+- **Demo mode (default):** fictional restaurant/menu fixtures and a browser-local cart draft. This is the safe preview mode.
+- **Live public catalogue (opt-in):** when VITE_DAWQLY_CATALOG_MODE=live is explicitly configured, the homepage, restaurant directory and restaurant detail routes read published catalogue data from Supabase through a read-only PostgREST adapter. It has localized loading, configuration, request-error, empty and not-found states. It never silently falls back to demo fixtures.
+
+Live catalogue configuration uses only browser-safe values:
+
+- VITE_SUPABASE_URL
+- VITE_SUPABASE_PUBLISHABLE_KEY
+- VITE_DAWQLY_CATALOG_MODE=live
+
+Never put a service-role key or any privileged secret in a VITE_* variable.
+
+### What is not operational yet
+
+- Live catalogue data is empty in the connected Production database; the live pages will show the explicit empty state.
+- The cart remains a demo draft. /cart is intentionally blocked in live catalogue mode.
+- src/lib/checkout-rpc.ts is a typed, validated contract adapter only. It is not wired into the UI, and the live checkout gate must remain disabled until the order migrations are safely deployed and hosted staging verification passes.
+- No customer authentication screens/session management, customer order history, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration or 3D menu viewer is operational.
+- The project is not confirmed as publicly deployed or published.
+
+## Verified backend state
+
+The connected Supabase Production project currently has 16 public tables with RLS enabled and 14 currency records. Read-only inspection found no Auth users, restaurants, restaurant memberships, branches or menu items. It has no orders or order_items tables and no submit_order or transition_order_status RPCs.
+
+Only two migrations are recorded in the Production migration ledger:
+
+- 20261217130527_dawqly_phase2_initial_schema
+- 20261217130942_dawqly_currency_fk_index
+
+The repository contains five later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs and restaurant-creation rate limiting. They have not been applied to Production.
+
+**Important Production release blocker:** direct PostgreSQL privilege inspection found broad table privileges granted to both anon and authenticated, including TRUNCATE. RLS controls row access, but does not govern TRUNCATE. The reviewed least-privilege migration and its disposable-database tests are in the repository; they have not been applied to Production. See docs/production-release-gates-2026-12-19.md before enabling sign-up, onboarding or live operations.
+
+## Current verification
+
+The current main commit was validated by GitHub Actions run 50534220459 (typecheck, lint, format check, unit tests and production build: all passed). The SQL and local Supabase Auth/PostgREST workflows have also passed on their exact reviewed feature heads; they do not imply that Production migrations were applied.
 
 ## Local development
 
 Use Bun 1.4.5 or a compatible Bun release:
 
-```sh
-bun install --frozen-lockfile
-bun run dev
-```
+    bun install --frozen-lockfile
+    bun run dev
 
 Useful checks:
 
-```sh
-bun run lint
-bun run test --maxWorkers=2
-oj typecheck -b --noEmit
-bun run build
-```
+    bun run typecheck
+    bun run lint
+    bun run format:check
+    bun run test
+    bun run build
 
-Do not edit `src/routeTree.gen.ts`; TanStack Router generates it.
+Do not edit src/routeTree.gen.ts; TanStack Router generates it.
 
-## Disposable checkout SQL verification
+## Disposable SQL verification
 
-`scripts/verify-checkout-local.sh` verifies the checkout SQL that is actually present on `main`. It requires local PostgreSQL server binaries (`postgres`, `initdb`, `pg_ctl`) and `psql`; Docker and Supabase credentials are not required.
+scripts/verify-checkout-local.sh creates a temporary local PostgreSQL cluster with a private Unix socket, applies the reviewed schema and checkout migrations, runs the SQL/RLS/idempotency tests, then removes the cluster. It does not read DATABASE_URL or accept a Production connection.
 
-```sh
-bash scripts/verify-checkout-local.sh
-```
+    bash scripts/verify-checkout-local.sh
 
-The script:
+These checks are not a substitute for a hosted Supabase staging run with real Auth JWTs and PostgREST. Never run repository migration files against Production without schema reconciliation, staging verification, an approved maintenance window and a verified rollback/backup plan.
 
-1. Creates a temporary PostgreSQL cluster under `/tmp` with a private Unix socket and no TCP listener.
-2. Loads the synthetic auth-role shim, the Phase 2 foundation and the secure checkout migration.
-3. Runs the schema/RLS/RPC ACL smoke test, the synthetic tenant/checkout integration test and two parallel idempotent submissions.
-4. Stops and deletes the temporary cluster, including when a check fails.
+## Project references
 
-It accepts no database connection argument and does not read `DATABASE_URL`. Never substitute a production connection or run the files in `db/migrations/` against a live system. These tests use mock Supabase roles and synthetic UUIDs; they are not a substitute for real Supabase Auth JWT/PostgREST staging verification.
-
-## Verification and release boundaries
-
-- `docs/secure-order-ci-verification.md` records the earlier PostgreSQL 17 CI evidence for PR #9.
-- `docs/local-verification-2026-12-18.md` records the latest local rerun and the distinction between executed and blocked checks.
-- Open pull requests are reviewed independently; their changes are not part of `main` until explicitly reviewed and merged by the owner.
-- No production schema comparison, hosted staging check, production migration, deployment or publish is implied by a passing local test.
-
-See `ARCHITECTURE.md`, `roadmap.md` and `AGENTS.md` before changing backend boundaries or operational scope.
+- ARCHITECTURE.md — current architecture and integration boundaries.
+- roadmap.md — implementation status and remaining release gates.
+- docs/phase-2-public-catalog-ui.md — live catalogue runtime configuration.
+- docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
+- docs/production-release-gates-2026-12-19.md — read-only Production findings and safe rollout sequence.
