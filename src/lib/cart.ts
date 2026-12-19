@@ -33,9 +33,11 @@ export type CartSummary = {
 export const MAX_CART_QUANTITY = 50;
 
 function lineKey(line: Pick<CartLine, "restaurantSlug" | "itemId" | "selectedModifiers">) {
-  return [line.restaurantSlug, line.itemId, [...line.selectedModifiers].sort().join("|")].join(
-    "::",
-  );
+  return JSON.stringify([
+    line.restaurantSlug,
+    line.itemId,
+    [...line.selectedModifiers].sort(),
+  ]);
 }
 
 export function emptyCart(): CartDraft {
