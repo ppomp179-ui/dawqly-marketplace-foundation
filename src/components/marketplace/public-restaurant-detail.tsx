@@ -78,7 +78,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const isArabic = locale === "ar";
   const restaurantName = data ? (isArabic ? data.restaurant.name_ar : data.restaurant.name_en) : "";
   const restaurantDescription = data
-    ? (isArabic ? data.restaurant.description_ar : data.restaurant.description_en)
+    ? isArabic
+      ? data.restaurant.description_ar
+      : data.restaurant.description_en
     : "";
 
   return (
@@ -97,7 +99,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       ) : null}
 
       {error ? (
-        <div role="alert" className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
+        <div
+          role="alert"
+          className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6"
+        >
           <p className="text-sm leading-7">
             {error === "configuration" ? t.liveCatalogConfigurationError : t.liveCatalogError}
           </p>
@@ -168,7 +173,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
             ) : (
               <div className="mt-4 flex flex-wrap gap-2">
                 {data.catalog.categories.map((category) => (
-                  <span key={category.id} className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold">
+                  <span
+                    key={category.id}
+                    className="rounded-full bg-secondary px-4 py-2 text-sm font-semibold"
+                  >
                     {isArabic ? category.name_ar : category.name_en}
                   </span>
                 ))}
@@ -219,7 +227,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                 <li key={option.id} className="flex justify-between gap-3">
                                   <span>{isArabic ? option.name_ar : option.name_en}</span>
                                   <span dir="ltr">
-                                    {formatLivePrice(option.price_delta, data.restaurant.currency_code, locale)}
+                                    {formatLivePrice(
+                                      option.price_delta,
+                                      data.restaurant.currency_code,
+                                      locale,
+                                    )}
                                   </span>
                                 </li>
                               ))}
@@ -234,7 +246,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
             )}
           </section>
 
-          <p role="note" className="mt-10 rounded-2xl border border-border bg-secondary/60 p-5 text-sm leading-7 text-muted-foreground">
+          <p
+            role="note"
+            className="mt-10 rounded-2xl border border-border bg-secondary/60 p-5 text-sm leading-7 text-muted-foreground"
+          >
             {t.liveCatalogReadOnlyNotice}
           </p>
         </>
