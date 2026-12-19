@@ -36,7 +36,7 @@
 - [x] Merge PR #9 after its recorded PostgreSQL 17 CI run; merge commit `8bc42b09a7a08319be4b77c969d72319c0d240d7`
 - [x] Re-run `main` schema/ACL smoke, synthetic RLS/RPC integration and two-client concurrent idempotency checks on disposable PostgreSQL 18.7 with no TCP listener
 - [x] Add `scripts/verify-checkout-local.sh` for repeatable isolated local verification and automatic cleanup
-- [x] Add hardening migration `db/migrations/202612170003_harden_checkout_and_currency.sql` (explicit NULL customer checks; currency change blocked while orders exist)
+- [x] Add hardening migration `db/migrations/20261217131100_harden_checkout_and_currency.sql` (explicit NULL customer checks; currency change blocked while orders exist)
 - [x] Add reverse migrations in `db/rollback/` for the secure order storage and hardening migrations
 - [x] Add disposable PostgreSQL negative, tenant-isolation, catalog-policy, money-precision and status-lifecycle tests in `db/tests/secure-checkout-ci-negative.sql`
 - [ ] Execute the complete hardened migration chain in disposable Supabase staging and verify real JWT/PostgREST behavior on the exact candidate for merge
@@ -51,11 +51,11 @@
 - [x] GitHub Actions on `4420d93`: CI, SQL staging and Supabase local HTTP integration all passed
 - [x] Reviewed PR #2 and PR #11 read-only; recorded conflicts, cleanup, merge order and owner decisions in `docs/audit-followup-2026-12-18.md`
 - [x] Ran a headless Chromium review of the ordering flow (desktop and mobile, Arabic RTL and English LTR) and fixed Arabic cart modifier localization
-- [x] Added review-only function ACL and search_path hardening migration `db/migrations/202612180004_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
+- [x] Added review-only function ACL and search_path hardening migration `db/migrations/20261217131200_harden_function_acl.sql`, its rollback and `db/tests/secure-checkout-ci-function-acl.sql` (not applied to production)
 - [x] Reviewed the two Production Security Advisor warnings (`create_restaurant`, `set_restaurant_member`): grants are functionally required, search_path fixed and PUBLIC/anon revoked; residual abuse risk documented
-- [ ] Production schema comparison (F16) — blocked: no read-only production access or schema dump is available
+- [x] Production foundation catalog comparison (F16) — read-only Production snapshot matches 16 tables, 125 columns, 72 constraints, 60 policies, 27 triggers, 52 indexes, 10 functions and 14 currency seed rows. Exact snapshot test passed in PR #27; ledger filename alignment is under PR #29.
 - [ ] Security headers/CSP (F20) and multi-currency cart display rule (F21) remain open
-- [ ] Owner decisions: public env variable name, PR #2/#11 cleanup permission, F16 schema dump, F20 headers policy, F21 currency rule and merge approval
+- [ ] Owner decisions: public env variable name, PR #2/#11 cleanup permission, hosted staging/change window, F20 headers policy, F21 currency rule and explicit merge approval
 
 ## Phase 4 — real checkout and restaurant operations
 
