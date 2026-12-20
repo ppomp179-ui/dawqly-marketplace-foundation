@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
@@ -17,17 +17,30 @@ type LoadedRestaurant = {
   catalog: PublicRestaurantCatalog;
 };
 
+const MENU_PAGE_SIZE = 200;
+
 export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const { t, locale } = useLocale();
   const [data, setData] = useState<LoadedRestaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"configuration" | "request" | null>(null);
   const [retry, setRetry] = useState(0);
+  const [menuPage, setMenuPage] = useState(0);
+  const [hasMoreMenuItems, setHasMoreMenuItems] = useState(false);
+  const [loadingMoreMenuItems, setLoadingMoreMenuItems] = useState(false);
+  const [menuLoadError, setMenuLoadError] = useState(false);
+  const menuRequestRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     let active = true;
+    menuRequestRef.current?.abort();
+    menuRequestRef.current = null;
     setData(null);
+    setMenuPage(0);
+    setHasMoreMenuItems(false);
+    setLoadingMoreMenuItems(false);
+    setMenuLoadError(false);
     setError(null);
     setLoading(true);
 
@@ -45,14 +58,17 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
           restaurant.currency_code,
           {
             page: 0,
-            pageSize: 200,
+            pageSize: MENU_PAGE_SIZE,
             signal: controller.signal,
           },
         );
         return { restaurant, catalog };
       })
       .then((result) => {
-        if (active) setData(result);
+        if (!active) return;
+        setData(result);
+        setMenuPage(0);
+        setHasMoreMenuItems(result?.catalog.menuItems.length === MENU_PAGE_SIZE);
       })
       .catch(() => {
         if (!active || controller.signal.aborted) return;
@@ -65,6 +81,8 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     return () => {
       active = false;
       controller.abort();
+      menuRequestRef.current?.abort();
+      menuRequestRef.current = null;
     };
   }, [slug, retry]);
 
@@ -75,6 +93,53 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       ? data.restaurant.description_ar
       : data.restaurant.description_en
     : "";
+
+  async function loadMoreMenuItems() {
+    if (!data || loadingMoreMenuItems || !hasMoreMenuItems) return;
+
+    const controller = new AbortController();
+    menuRequestRef.current?.abort();
+    menuRequestRef.current = controller;
+    setLoadingMoreMenuItems(true);
+    setMenuLoadError(false);
+
+    try {
+      const nextPage = menuPage + 1;
+      const nextCatalog = await fetchPublishedRestaurantCatalog(
+        data.restaurant.id,
+        data.restaurant.currency_code,
+        {
+          page: nextPage,
+          pageSize: MENU_PAGE_SIZE,
+          signal: controller.signal,
+        },
+      );
+
+      if (controller.signal.aborted || menuRequestRef.current !== controller) return;
+
+      setData((current) => {
+        if (!current || current.restaurant.id !== data.restaurant.id) return current;
+        const existingIds = new Set(current.catalog.menuItems.map((item) => item.id));
+        const appendedItems = nextCatalog.menuItems.filter((item) => !existingIds.has(item.id));
+        return {
+          ...current,
+          catalog: {
+            ...current.catalog,
+            menuItems: [...current.catalog.menuItems, ...appendedItems],
+          },
+        };
+      });
+      setMenuPage(nextPage);
+      setHasMoreMenuItems(nextCatalog.menuItems.length === MENU_PAGE_SIZE);
+    } catch {
+      if (!controller.signal.aborted) setMenuLoadError(true);
+    } finally {
+      if (menuRequestRef.current === controller) {
+        menuRequestRef.current = null;
+        setLoadingMoreMenuItems(false);
+      }
+    }
+  }
 
   return (
     <main className="container-shell min-h-[60vh] py-10 md:py-16">
@@ -243,6 +308,23 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                 ))}
               </div>
             )}
+            {hasMoreMenuItems ? (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  disabled={loadingMoreMenuItems}
+                  onClick={loadMoreMenuItems}
+                  className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground disabled:opacity-60"
+                >
+                  {loadingMoreMenuItems ? t.liveCatalogLoading : t.liveCatalogLoadMore}
+                </button>
+              </div>
+            ) : null}
+            {menuLoadError ? (
+              <p role="alert" className="mt-4 text-center text-sm text-destructive">
+                {t.liveCatalogError}
+              </p>
+            ) : null}
           </section>
 
           <p
