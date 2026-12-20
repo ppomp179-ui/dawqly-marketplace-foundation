@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { formatCurrencyAmount } from "@/lib/money";
+import { addLiveCartItem, readLiveCart, LIVE_CART_STORAGE_KEY } from "@/lib/live-cart";
+import { isLiveCheckoutEnabled } from "@/lib/checkout-rpc";
 import {
   fetchPublishedRestaurantBySlug,
   fetchPublishedRestaurantCatalog,
@@ -18,6 +20,12 @@ type LoadedRestaurant = {
 };
 
 const MENU_PAGE_SIZE = 200;
+const LIVE_CHECKOUT_ENABLED = isLiveCheckoutEnabled({
+  VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
+  VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
+  VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+  VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+});
 
 export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const { t, locale } = useLocale();
@@ -29,6 +37,8 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const [hasMoreMenuItems, setHasMoreMenuItems] = useState(false);
   const [loadingMoreMenuItems, setLoadingMoreMenuItems] = useState(false);
   const [menuLoadError, setMenuLoadError] = useState(false);
+  const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
+  const [cartFeedback, setCartFeedback] = useState<string | null>(null);
   const menuRequestRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -94,6 +104,61 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       : data.restaurant.description_en
     : "";
 
+  function toggleOption(menuItemId: string, optionId: string, checked: boolean) {
+    setSelectedOptionIds((current) => {
+      const selected = current[menuItemId] ?? [];
+      const next = checked
+        ? [...new Set([...selected, optionId])]
+        : selected.filter((id) => id !== optionId);
+      return { ...current, [menuItemId]: next };
+    });
+    setCartFeedback(null);
+  }
+
+  function onAddLiveCartItem(menuItemId: string) {
+    if (!data || !LIVE_CHECKOUT_ENABLED || typeof window === "undefined") return;
+    const item = data.catalog.menuItems.find((entry) => entry.id === menuItemId);
+    if (!item || !item.is_available) return;
+    const selected = selectedOptionIds[menuItemId] ?? [];
+    const invalidGroup = item.modifier_groups.find((assignment) => {
+      const count = assignment.group.options.filter(
+        (option) => option.is_available && selected.includes(option.id),
+      ).length;
+      return count < assignment.group.min_selections || count > assignment.group.max_selections;
+    });
+    if (invalidGroup) {
+      setCartFeedback(
+        isArabic
+          ? `اختر من «${invalidGroup.group.name_ar}» عددًا بين ${invalidGroup.group.min_selections} و${invalidGroup.group.max_selections}.`
+          : `Choose between ${invalidGroup.group.min_selections} and ${invalidGroup.group.max_selections} options for “${invalidGroup.group.name_en}”.`,
+      );
+      return;
+    }
+    try {
+      const current = readLiveCart(window.localStorage);
+      const next = addLiveCartItem(current, data.restaurant.id, data.restaurant.slug, item.id, selected);
+      if (!next) {
+        setCartFeedback(
+          current && current.restaurantId !== data.restaurant.id
+            ? isArabic
+              ? "السلة تحتوي على مطعم آخر. أفرغ السلة أولًا للبدء بمطعم واحد."
+              : "Your cart contains another restaurant. Clear it before starting a new restaurant order."
+            : isArabic
+              ? "تعذر إضافة الصنف. تحقق من الخيارات أو أفرغ السلة."
+              : "The item could not be added. Check the selections or clear the cart.",
+        );
+        return;
+      }
+      window.localStorage.setItem(LIVE_CART_STORAGE_KEY, JSON.stringify(next));
+      setCartFeedback(isArabic ? "تمت إضافة الصنف إلى سلة الطلب." : "Item added to your order cart.");
+    } catch {
+      setCartFeedback(
+        isArabic
+          ? "تعذر حفظ السلة على هذا الجهاز. تحقق من إعدادات التخزين."
+          : "The cart could not be saved on this device. Check browser storage settings.",
+      );
+    }
+  }
   async function loadMoreMenuItems() {
     if (!data || loadingMoreMenuItems || !hasMoreMenuItems) return;
 
@@ -200,6 +265,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
             <p className="mt-5 text-sm text-muted-foreground">
               {t.liveCatalogCurrency}: <b dir="ltr">{data.restaurant.currency_code}</b>
             </p>
+            {LIVE_CHECKOUT_ENABLED ? (
+              <Button asChild variant="outline" className="mt-4">
+                <Link to="/cart">{isArabic ? "فتح سلة الطلب" : "Open order cart"}</Link>
+              </Button>
+            ) : null}
           </header>
 
           <section className="mt-9">
@@ -384,11 +454,27 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                             <p className="text-sm font-semibold">
                               {isArabic ? assignment.group.name_ar : assignment.group.name_en}
                             </p>
-                            <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {isArabic
+                                ? `المطلوب: ${assignment.group.min_selections}–${assignment.group.max_selections}`
+                                : `Required: ${assignment.group.min_selections}–${assignment.group.max_selections}`}
+                            </p>
+                            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
                               {assignment.group.options.map((option) => (
-                                <li key={option.id} className="flex justify-between gap-3">
-                                  <span>{isArabic ? option.name_ar : option.name_en}</span>
-                                  <span dir="ltr">
+                                <li key={option.id} className="flex items-center justify-between gap-3">
+                                  <label className="flex min-w-0 items-center gap-2">
+                                    {LIVE_CHECKOUT_ENABLED ? (
+                                      <input
+                                        type="checkbox"
+                                        className="size-4 shrink-0 accent-primary"
+                                        checked={(selectedOptionIds[item.id] ?? []).includes(option.id)}
+                                        disabled={!item.is_available || !option.is_available}
+                                        onChange={(event) => toggleOption(item.id, option.id, event.target.checked)}
+                                      />
+                                    ) : null}
+                                    <span>{isArabic ? option.name_ar : option.name_en}</span>
+                                  </label>
+                                  <span className="shrink-0" dir="ltr">
                                     {formatCurrencyAmount(
                                       option.price_delta,
                                       data.catalog.currency.code,
@@ -402,6 +488,16 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                           </div>
                         ))}
                       </div>
+                    ) : null}
+                    {LIVE_CHECKOUT_ENABLED ? (
+                      <Button
+                        type="button"
+                        className="mt-5 w-full"
+                        disabled={!item.is_available}
+                        onClick={() => onAddLiveCartItem(item.id)}
+                      >
+                        {isArabic ? "إضافة إلى السلة" : "Add to cart"}
+                      </Button>
                     ) : null}
                   </article>
                 ))}
@@ -422,6 +518,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
             {menuLoadError ? (
               <p role="alert" className="mt-4 text-center text-sm text-destructive">
                 {t.liveCatalogError}
+              </p>
+            ) : null}
+            {LIVE_CHECKOUT_ENABLED && cartFeedback ? (
+              <p role="status" className="mt-4 rounded-xl border border-border bg-secondary/60 p-3 text-sm">
+                {cartFeedback}
               </p>
             ) : null}
           </section>
