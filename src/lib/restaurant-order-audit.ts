@@ -6,13 +6,7 @@ import {
 } from "@/lib/supabase-client-security";
 
 export type RestaurantAuditedOrderStatus =
-  | "pending"
-  | "accepted"
-  | "preparing"
-  | "ready"
-  | "out_for_delivery"
-  | "completed"
-  | "cancelled";
+  "pending" | "accepted" | "preparing" | "ready" | "out_for_delivery" | "completed" | "cancelled";
 
 export type RestaurantOrderAuditEvent = {
   id: string;
@@ -164,10 +158,7 @@ export async function fetchRestaurantOrderAuditEvents(
     });
   } catch {
     if (options.signal?.aborted) throw new DOMException("Request aborted", "AbortError");
-    throw new RestaurantOrderAuditError(
-      "Could not reach the restaurant audit service.",
-      "network",
-    );
+    throw new RestaurantOrderAuditError("Could not reach the restaurant audit service.", "network");
   }
 
   if (!response.ok) {
