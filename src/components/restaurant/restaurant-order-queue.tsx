@@ -137,6 +137,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         setLoading(false);
         return;
       }
+      setOrders([]);
       setLoading(true);
       setFeedback(null);
       try {
@@ -272,7 +273,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
       status === "signed-in" &&
       !loading &&
       orders.length === 0 &&
-      !feedback?.kind.includes("error") ? (
+      feedback?.kind !== "error" ? (
         <p className="mt-4 rounded-xl border border-dashed border-input bg-secondary/30 p-5 text-center text-sm text-muted-foreground">
           {copy.empty}
         </p>
