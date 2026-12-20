@@ -54,7 +54,8 @@ The repository also contains reviewed migrations for:
 2. Checkout/currency hardening.
 3. Fixed search_path and function ACL hardening.
 4. Least-privilege public table/sequence/function grants and future default privileges.
-5. A per-account limit of three self-service restaurant creations per rolling 24 hours.\n6. Automatic default profile creation for new Supabase Auth identities.
+5. A per-account limit of three self-service restaurant creations per rolling 24 hours.
+6. Automatic default profile creation for new Supabase Auth identities.
 
 Those later migrations are code-reviewed and exercised in disposable PostgreSQL/local Supabase CI, but are **not deployed to the connected Production database**. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, and no Auth users or restaurant records.
 
