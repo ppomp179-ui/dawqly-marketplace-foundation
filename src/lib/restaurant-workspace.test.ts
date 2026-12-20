@@ -180,7 +180,6 @@ describe("restaurant workspace feature gate and data adapter", () => {
     });
   });
 
-
   it("rejects business hours or delivery zones that reference a branch outside the tenant workspace", async () => {
     const branchId = "a1000000-0000-4000-8000-000000000005";
     const hour = {
@@ -219,9 +218,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([hour]))
       .mockResolvedValueOnce(jsonResponse([]));
 
-    await expect(
-      fetchRestaurantWorkspace(CONFIG, {}, invalidHourFetcher),
-    ).rejects.toMatchObject({ code: "server" });
+    await expect(fetchRestaurantWorkspace(CONFIG, {}, invalidHourFetcher)).rejects.toMatchObject({
+      code: "server",
+    });
   });
 
   it("creates and updates branches with tenant-scoped writes and validated timezone", async () => {
@@ -304,7 +303,6 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-
   it("creates, updates and deletes tenant-scoped business hours", async () => {
     const hour: WorkspaceBusinessHour = {
       id: "a1000000-0000-4000-8000-000000000006",
@@ -368,7 +366,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       is_published: true,
     });
 
-    const deleteFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const deleteFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
       deleteWorkspaceBusinessHour(CONFIG, RESTAURANT_ID, hour.id, deleteFetcher),
     ).resolves.toBeUndefined();
@@ -504,7 +504,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       is_published: true,
     });
 
-    const deleteFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const deleteFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
       deleteWorkspaceDeliveryZone(CONFIG, RESTAURANT_ID, zone.id, deleteFetcher),
     ).resolves.toBeUndefined();

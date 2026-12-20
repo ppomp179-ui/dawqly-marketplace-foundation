@@ -323,7 +323,12 @@ function parseRestaurant(
   role: RestaurantRole,
 ): Omit<
   WorkspaceRestaurant,
-  "currency_minor_units" | "branches" | "businessHours" | "deliveryZones" | "categories" | "menuItems"
+  | "currency_minor_units"
+  | "branches"
+  | "businessHours"
+  | "deliveryZones"
+  | "categories"
+  | "menuItems"
 > {
   if (
     typeof value["id"] !== "string" ||
@@ -429,7 +434,10 @@ function parseBusinessHour(
     typeof value["closes_next_day"] !== "boolean" ||
     typeof value["is_published"] !== "boolean"
   ) {
-    throw new RestaurantWorkspaceError("A business-hours record failed tenant validation.", "server");
+    throw new RestaurantWorkspaceError(
+      "A business-hours record failed tenant validation.",
+      "server",
+    );
   }
   const range = validateBusinessHourRange({
     branch_id: branchId,
@@ -469,7 +477,10 @@ function parseDeliveryZone(
     typeof value["minimum_order"] !== "string" ||
     typeof value["is_published"] !== "boolean"
   ) {
-    throw new RestaurantWorkspaceError("A delivery-zone record failed tenant validation.", "server");
+    throw new RestaurantWorkspaceError(
+      "A delivery-zone record failed tenant validation.",
+      "server",
+    );
   }
   let deliveryFee: string;
   let minimumOrder: string;
@@ -477,7 +488,10 @@ function parseDeliveryZone(
     deliveryFee = validatePrice(value["delivery_fee"], minorUnits);
     minimumOrder = validatePrice(value["minimum_order"], minorUnits);
   } catch {
-    throw new RestaurantWorkspaceError("A delivery-zone amount failed currency validation.", "server");
+    throw new RestaurantWorkspaceError(
+      "A delivery-zone amount failed currency validation.",
+      "server",
+    );
   }
   return {
     id: value["id"],
@@ -928,8 +942,7 @@ export async function createWorkspaceBusinessHour(
     config,
     "business_hours",
     {
-      select:
-        "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+      select: "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
     },
     {
       method: "POST",
@@ -969,8 +982,7 @@ export async function updateWorkspaceBusinessHour(
     {
       id: `eq.${hourId}`,
       restaurant_id: `eq.${restaurantId}`,
-      select:
-        "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+      select: "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
     },
     {
       method: "PATCH",
@@ -1097,7 +1109,11 @@ export async function updateWorkspaceDeliveryZone(
     new Set([input.branch_id]),
     minorUnits,
   );
-  if (zone.id !== zoneId || zone.delivery_fee !== deliveryFee || zone.minimum_order !== minimumOrder) {
+  if (
+    zone.id !== zoneId ||
+    zone.delivery_fee !== deliveryFee ||
+    zone.minimum_order !== minimumOrder
+  ) {
     throw new RestaurantWorkspaceError(
       "The updated delivery zone does not match the submitted values.",
       "server",

@@ -213,7 +213,8 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
         closes_at: hourForm.closes_at,
         closes_next_day: hourForm.closes_next_day,
         is_published: editingHourId
-          ? restaurant.businessHours.find((item) => item.id === editingHourId)?.is_published ?? false
+          ? (restaurant.businessHours.find((item) => item.id === editingHourId)?.is_published ??
+            false)
           : false,
       };
       if (editingHourId) {
@@ -241,7 +242,8 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
       const input = {
         ...zoneForm,
         is_published: editingZoneId
-          ? restaurant.deliveryZones.find((item) => item.id === editingZoneId)?.is_published ?? false
+          ? (restaurant.deliveryZones.find((item) => item.id === editingZoneId)?.is_published ??
+            false)
           : false,
       };
       if (editingZoneId) {
@@ -355,7 +357,9 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
   return (
     <section className="rounded-2xl border border-border bg-card p-5 md:p-6">
       <div>
-        <h2 className="text-xl font-bold text-primary">{isArabic ? "إعدادات التشغيل" : "Service settings"}</h2>
+        <h2 className="text-xl font-bold text-primary">
+          {isArabic ? "إعدادات التشغيل" : "Service settings"}
+        </h2>
         <p className="mt-1 text-xs leading-6 text-muted-foreground">
           {isArabic
             ? "إدارة أوقات العمل ومناطق التوصيل مع الالتزام بصلاحيات المطعم."
@@ -386,15 +390,12 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-bold text-primary">{copy.hours}</h3>
-                <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.hoursDescription}</p>
+                <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                  {copy.hoursDescription}
+                </p>
               </div>
               {canManage ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={resetHourForm}
-                  disabled={saving}
-                >
+                <Button size="sm" variant="outline" onClick={resetHourForm} disabled={saving}>
                   {copy.addHours}
                 </Button>
               ) : null}
@@ -435,7 +436,9 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
                     }
                   >
                     {copy.weekdays.map((day, index) => (
-                      <option key={day} value={index}>{day}</option>
+                      <option key={day} value={index}>
+                        {day}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -500,7 +503,10 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
             ) : (
               <div className="mt-4 space-y-2">
                 {restaurant.businessHours.map((hour) => (
-                  <article key={hour.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+                  <article
+                    key={hour.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"
+                  >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">
                         {branchName(hour.branch_id)} · {copy.weekdays[hour.weekday]}
@@ -515,23 +521,47 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
                     </div>
                     {canManage ? (
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => editHour(hour)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => editHour(hour)}
+                          disabled={saving}
+                        >
                           {copy.editHours}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => void toggleHour(hour)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void toggleHour(hour)}
+                          disabled={saving}
+                        >
                           {hour.is_published ? copy.unpublish : copy.publish}
                         </Button>
                         {confirmDelete?.kind === "hour" && confirmDelete.id === hour.id ? (
                           <>
-                            <Button size="sm" variant="destructive" onClick={() => void deleteRecord("hour", hour.id)} disabled={saving}>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => void deleteRecord("hour", hour.id)}
+                              disabled={saving}
+                            >
                               {copy.confirm}
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmDelete(null)}
+                            >
                               {copy.keep}
                             </Button>
                           </>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => setConfirmDelete({ kind: "hour", id: hour.id })} disabled={saving}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setConfirmDelete({ kind: "hour", id: hour.id })}
+                            disabled={saving}
+                          >
                             {copy.delete}
                           </Button>
                         )}
@@ -547,15 +577,12 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="font-bold text-primary">{copy.zones}</h3>
-                <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.zonesDescription}</p>
+                <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                  {copy.zonesDescription}
+                </p>
               </div>
               {canManage ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={resetZoneForm}
-                  disabled={saving}
-                >
+                <Button size="sm" variant="outline" onClick={resetZoneForm} disabled={saving}>
                   {copy.addZone}
                 </Button>
               ) : null}
@@ -614,7 +641,9 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="service-zone-fee">{copy.fee} ({restaurant.currency_code})</Label>
+                  <Label htmlFor="service-zone-fee">
+                    {copy.fee} ({restaurant.currency_code})
+                  </Label>
                   <Input
                     id="service-zone-fee"
                     inputMode="decimal"
@@ -629,7 +658,9 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="service-zone-minimum">{copy.minimum} ({restaurant.currency_code})</Label>
+                  <Label htmlFor="service-zone-minimum">
+                    {copy.minimum} ({restaurant.currency_code})
+                  </Label>
                   <Input
                     id="service-zone-minimum"
                     inputMode="decimal"
@@ -663,7 +694,10 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
             ) : (
               <div className="mt-4 space-y-2">
                 {restaurant.deliveryZones.map((zone) => (
-                  <article key={zone.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+                  <article
+                    key={zone.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"
+                  >
                     <div className="min-w-0">
                       <p className="text-sm font-semibold">
                         {isArabic ? zone.name_ar : zone.name_en} · {branchName(zone.branch_id)}
@@ -679,23 +713,47 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
                     </div>
                     {canManage ? (
                       <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" onClick={() => editZone(zone)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => editZone(zone)}
+                          disabled={saving}
+                        >
                           {copy.editHours}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => void toggleZone(zone)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void toggleZone(zone)}
+                          disabled={saving}
+                        >
                           {zone.is_published ? copy.unpublish : copy.publish}
                         </Button>
                         {confirmDelete?.kind === "zone" && confirmDelete.id === zone.id ? (
                           <>
-                            <Button size="sm" variant="destructive" onClick={() => void deleteRecord("zone", zone.id)} disabled={saving}>
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => void deleteRecord("zone", zone.id)}
+                              disabled={saving}
+                            >
                               {copy.confirm}
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => setConfirmDelete(null)}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setConfirmDelete(null)}
+                            >
                               {copy.keep}
                             </Button>
                           </>
                         ) : (
-                          <Button size="sm" variant="ghost" onClick={() => setConfirmDelete({ kind: "zone", id: zone.id })} disabled={saving}>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setConfirmDelete({ kind: "zone", id: zone.id })}
+                            disabled={saving}
+                          >
                             {copy.delete}
                           </Button>
                         )}
