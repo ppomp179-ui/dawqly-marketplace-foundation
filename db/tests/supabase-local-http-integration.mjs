@@ -955,6 +955,33 @@ let orderB1;
     cust2.status === 200 && cust2Ids.length === 1 && cust2Ids[0] === orderB1,
     "second customer sees only own tenant B order",
   );
+
+  const customerHistory = await http(
+    `/rest/v1/orders?select=id,customer_id,status,currency_code,subtotal::text,delivery_fee::text,total::text,created_at,updated_at&customer_id=eq.${users.customer.userId}&order=created_at.desc,id.desc&limit=30`,
+    { token: users.customer.token },
+  );
+  assert(
+    customerHistory.status === 200 &&
+      Array.isArray(customerHistory.json) &&
+      customerHistory.json.some((order) => order.id === orderA1) &&
+      customerHistory.json.every((order) => order.customer_id === users.customer.userId) &&
+      customerHistory.json.every((order) => typeof order.total === "string"),
+    "customer order-history query returns only owned orders with exact decimal strings",
+  );
+
+  const historyOrderIds = customerHistory.json.map((order) => order.id);
+  const customerHistoryItems = await http(
+    `/rest/v1/order_items?select=id,order_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,line_total::text&order_id=in.(${historyOrderIds.join(",")})`,
+    { token: users.customer.token },
+  );
+  assert(
+    customerHistoryItems.status === 200 &&
+      Array.isArray(customerHistoryItems.json) &&
+      customerHistoryItems.json.length >= 1 &&
+      customerHistoryItems.json.every((item) => historyOrderIds.includes(item.order_id)) &&
+      customerHistoryItems.json.every((item) => typeof item.line_total === "string"),
+    "customer order-history items query is bounded to owned orders and preserves exact prices",
+  );
   const ownerA = await http("/rest/v1/orders?select=id", { token: users.ownerA.token });
   const ownerAIds = idsOf(ownerA);
   assert(
