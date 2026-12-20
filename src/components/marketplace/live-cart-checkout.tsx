@@ -472,6 +472,7 @@ export function LiveCartCheckout() {
           supabaseUrl: authConfig.url,
           anonKey: authConfig.publishableKey,
           accessToken,
+          userId: user.id,
           liveEnabled: CHECKOUT_ENABLED && isLiveCatalogEnabled(),
         },
         payload,
