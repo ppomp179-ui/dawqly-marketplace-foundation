@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
+import { RestaurantServiceSettings } from "@/components/restaurant/restaurant-service-settings";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
   createWorkspaceBranch,
@@ -798,6 +799,11 @@ export function RestaurantWorkspaceDashboard() {
               </div>
             )}
           </section>
+
+          <RestaurantServiceSettings
+            restaurant={restaurant}
+            onRefresh={() => reloadAfterMutation()}
+          />
 
           <section className="rounded-2xl border border-border bg-card p-5 md:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
