@@ -87,14 +87,23 @@ describe("RestaurantOnboardingForm", () => {
     expect(mocks.onCreated).toHaveBeenCalledTimes(1);
   });
 
-  it("does not submit until supported currency options are available", async () => {
-    mocks.fetchWorkspaceCurrencies.mockResolvedValue([]);
+  it("retries currency loading and keeps creation disabled until options are available", async () => {
+    mocks.fetchWorkspaceCurrencies
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ code: "ILS", minor_units: 2 }]);
     render(<RestaurantOnboardingForm onCreated={mocks.onCreated} />);
+
     expect(
       await screen.findByText("Supported currencies could not be loaded. Retry."),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create restaurant" })).toBeDisabled();
     expect(mocks.createWorkspaceRestaurant).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("option", { name: "ILS" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Create restaurant" })).toBeEnabled();
+    expect(mocks.fetchWorkspaceCurrencies).toHaveBeenCalledTimes(2);
   });
 
   it("shows a safe error and preserves the form when creation is rejected", async () => {
