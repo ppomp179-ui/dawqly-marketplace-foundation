@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
-import { formatCurrencyAmount } from "@/lib/money";
 import { getCurrencyMinorUnits } from "@/lib/i18n";
+import { formatCurrencyAmount } from "@/lib/money";
 import { fetchCustomerOrderHistory, type CustomerOrder } from "@/lib/order-history";
 import { createPageHead } from "@/lib/seo";
 
@@ -61,7 +61,7 @@ function OrderHistoryPage() {
     return () => {
       active = false;
     };
-  }, [status, user, authConfig, accessToken, retry]);
+  }, [status, user, authConfig, accessToken, retry, isArabic]);
 
   const statusLabels: Record<CustomerOrder["status"], { ar: string; en: string }> = {
     pending: { ar: "بانتظار المطعم", en: "Pending" },
@@ -93,7 +93,9 @@ function OrderHistoryPage() {
 
       {status === "disabled" ? (
         <section className="mt-8 rounded-2xl border border-border bg-card p-6">
-          <h2 className="font-bold">{isArabic ? "الحسابات غير مفعّلة" : "Accounts are not enabled"}</h2>
+          <h2 className="font-bold">
+            {isArabic ? "الحسابات غير مفعّلة" : "Accounts are not enabled"}
+          </h2>
           <p className="mt-2 text-sm leading-7 text-muted-foreground">
             {isArabic
               ? "تسجيل الدخول وسجل الطلبات الحقيقيان يتطلبان إعداد Supabase Auth في بيئة نشر معتمدة."
@@ -118,7 +120,10 @@ function OrderHistoryPage() {
       ) : null}
 
       {status === "signed-in" && error ? (
-        <section role="alert" className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6">
+        <section
+          role="alert"
+          className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6"
+        >
           <p className="text-sm leading-7">{error}</p>
           <Button className="mt-4" variant="outline" onClick={() => setRetry((value) => value + 1)}>
             {isArabic ? "إعادة المحاولة" : "Try again"}
@@ -143,11 +148,13 @@ function OrderHistoryPage() {
             <article key={order.id} className="rounded-2xl border border-border bg-card p-5 md:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs text-muted-foreground">{isArabic ? "رقم الطلب" : "Order ID"}</p>
-                  <p className="mt-1 font-mono text-sm" dir="ltr">{order.id}</p>
-                  <p className="mt-3 text-sm font-semibold">
-                    {statusLabels[order.status][locale]}
+                  <p className="text-xs text-muted-foreground">
+                    {isArabic ? "رقم الطلب" : "Order ID"}
                   </p>
+                  <p className="mt-1 font-mono text-sm" dir="ltr">
+                    {order.id}
+                  </p>
+                  <p className="mt-3 text-sm font-semibold">{statusLabels[order.status][locale]}</p>
                 </div>
                 <p className="text-lg font-bold text-primary" dir="ltr">
                   {formatCurrencyAmount(
