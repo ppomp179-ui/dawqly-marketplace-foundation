@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 
 import { useLocale } from "@/contexts/locale-context";
+import { normalizeSearchText } from "@/lib/marketplace";
 import {
   fetchPublishedRestaurants,
   isPublicCatalogConfigured,
@@ -57,13 +58,14 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
   }, [retry]);
 
   const filteredRestaurants = useMemo(() => {
-    const normalizedQuery = query.trim().toLocaleLowerCase();
+    const normalizedQuery = normalizeSearchText(query);
     if (!normalizedQuery) return restaurants;
     return restaurants.filter((restaurant) =>
-      [restaurant.name_ar, restaurant.name_en, restaurant.description_ar, restaurant.description_en]
-        .join(" ")
-        .toLocaleLowerCase()
-        .includes(normalizedQuery),
+      normalizeSearchText(
+        [restaurant.name_ar, restaurant.name_en, restaurant.description_ar, restaurant.description_en].join(
+          " ",
+        ),
+      ).includes(normalizedQuery),
     );
   }, [query, restaurants]);
 
