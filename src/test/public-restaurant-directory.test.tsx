@@ -55,14 +55,14 @@ function restaurant(
   };
 }
 
-const firstPage = [
+const firstPage = Array.from({ length: 50 }, (_, index) =>
   restaurant(
-    "10000000-0000-4000-8000-000000000001",
-    "falafel-house",
-    "مطعم الفلافل",
-    "Falafel House",
+    "10000000-0000-4000-8000-" + String(index + 1).padStart(12, "0"),
+    "falafel-house-" + String(index + 1),
+    "مطعم الفلافل " + String(index + 1),
+    "Falafel House " + String(index + 1),
   ),
-];
+);
 
 const secondPage = [
   restaurant(
@@ -142,7 +142,7 @@ describe("PublicRestaurantDirectory pagination", () => {
     renderDirectory();
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Falafel House" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Falafel House 1" })).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole("searchbox"), {
@@ -157,6 +157,6 @@ describe("PublicRestaurantDirectory pagination", () => {
       expect(screen.getByRole("link", { name: "Pizza Corner" })).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("link", { name: "Falafel House" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Falafel House 1" })).not.toBeInTheDocument();
   });
 });
