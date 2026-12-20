@@ -103,7 +103,7 @@ export function CustomerOrderHistory() {
       try {
         const result = await fetchCustomerOrderHistory(
           { ...authConfig, accessToken, userId },
-          { limit: 30, signal },
+          { limit: 20, signal },
         );
         if (!signal.aborted) {
           setOrders(result);
