@@ -142,7 +142,9 @@ describe("restaurant order queue adapter", () => {
     expect(canTransitionRestaurantOrder("pending", "accepted")).toBe(true);
     expect(canTransitionRestaurantOrder("accepted", "preparing")).toBe(true);
     expect(canTransitionRestaurantOrder("preparing", "ready")).toBe(true);
-    expect(canTransitionRestaurantOrder("ready", "completed")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "out_for_delivery")).toBe(true);
+    expect(canTransitionRestaurantOrder("out_for_delivery", "completed")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "completed")).toBe(false);
     expect(canTransitionRestaurantOrder("pending", "preparing")).toBe(false);
     expect(canTransitionRestaurantOrder("completed", "cancelled")).toBe(false);
   });
