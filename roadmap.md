@@ -44,7 +44,9 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [ ] Apply order migrations to hosted staging and verify the real API contract.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
 - [ ] Integrate an authenticated customer checkout UI; the current demo cart must not call the live RPC.
-- [ ] Add customer order history/tracking and restaurant order queue.
+- [x] Add a read-only customer order-history reader and `/orders` page behind VITE_DAWQLY_ORDER_HISTORY_MODE=live; it cannot submit or modify orders.
+- [ ] Verify order history against hosted Staging with real Auth JWTs after the secure order migration chain is deployed.
+- [ ] Add restaurant order queue and staff-controlled order lifecycle UI.
 - [ ] Select and integrate an approved payment approach; do not imply payment exists.
 
 ## Phase 4 — restaurant operations and administration

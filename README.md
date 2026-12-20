@@ -9,12 +9,16 @@ The application keeps demo mode as the default and exposes separate opt-in live 
 - **Demo mode (default):** fictional restaurant/menu fixtures and a browser-local cart draft. This is the safe preview mode.
 - **Live public catalogue (opt-in):** when VITE_DAWQLY_CATALOG_MODE=live is explicitly configured, the homepage, restaurant directory and restaurant detail routes read published catalogue data from Supabase through a read-only PostgREST adapter. It has localized loading, configuration, request-error, empty and not-found states. It never silently falls back to demo fixtures.
 - **Customer Auth (opt-in):** a bilingual sign-up/sign-in dialog, email-confirmation handling, tab-scoped session restore/refresh and logout are implemented behind VITE_DAWQLY_AUTH_MODE=live. Demo mode remains the default.
+- **Customer profile and addresses:** customers can edit their own profile and manage private delivery addresses with RLS-enforced ownership.
+- **Read-only order history (separately opt-in):** the account panel and `/orders` page show the signed-in customer's orders, item snapshots, statuses and exact currency totals only when VITE_DAWQLY_ORDER_HISTORY_MODE=live is enabled. This is not checkout or order submission.
 
 Live catalogue configuration uses only browser-safe values:
 
 - VITE_SUPABASE_URL
 - VITE_SUPABASE_PUBLISHABLE_KEY
 - VITE_DAWQLY_CATALOG_MODE=live
+- VITE_DAWQLY_AUTH_MODE=live (only after hosted Auth/RLS staging verification)
+- VITE_DAWQLY_ORDER_HISTORY_MODE=live (only after hosted order-schema/PostgREST staging verification)
 
 Never put a service-role key or any privileged secret in a VITE_* variable.
 
@@ -23,7 +27,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable.
 - Live catalogue data is empty in the connected Production database; the live pages will show the explicit empty state.
 - The cart remains a demo draft. /cart is intentionally blocked in live catalogue mode.
 - src/lib/checkout-rpc.ts is a typed, validated contract adapter only. It is not wired into the UI, and the live checkout gate must remain disabled until the order migrations are safely deployed and hosted staging verification passes.
-- Customer Auth, profile editing and private address CRUD are implemented in the repository behind the opt-in Auth flag. The Auth profile-trigger and customer-address migrations are not applied to Production. Customer order history, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration and 3D menu viewer are not operational.
+- Customer Auth, profile editing and private address CRUD are implemented behind the opt-in Auth flag. The read-only order history is separately gated and cannot be enabled against Production because its order tables are not deployed. The Auth profile-trigger, customer-address and order migrations are not applied to Production. Live checkout/order submission, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration and 3D menu viewer are not operational.
 - The project is not confirmed as publicly deployed or published.
 
 ## Verified backend state
