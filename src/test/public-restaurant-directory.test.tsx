@@ -134,9 +134,7 @@ describe("PublicRestaurantDirectory pagination", () => {
     renderDirectory();
 
     await waitFor(() => {
-      expect(
-        document.querySelector('a[href="/restaurants/falafel-house-1"]'),
-      ).toBeInTheDocument();
+      expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole("searchbox"), {
