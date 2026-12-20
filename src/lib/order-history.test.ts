@@ -20,9 +20,9 @@ const order = {
 
 describe("customer order history", () => {
   it("fetches only the signed-in customer's recent orders with exact decimal strings", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify([order]), { status: 200 }),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify([order]), { status: 200 }));
     const result = await fetchCustomerOrderHistory(config, userId, "user-access-token", fetcher);
     const [url, init] = fetcher.mock.calls[0]!;
     const parsedUrl = new URL(String(url));
@@ -37,36 +37,46 @@ describe("customer order history", () => {
 
   it("rejects missing identity or token before making a request", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    await expect(fetchCustomerOrderHistory(config, "bad-id", "token", fetcher)).rejects.toMatchObject({
-      code: "auth",
-    });
+    await expect(
+      fetchCustomerOrderHistory(config, "bad-id", "token", fetcher),
+    ).rejects.toMatchObject({ code: "auth" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("maps session permission failures to an auth error", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("denied", { status: 403 }));
-    await expect(fetchCustomerOrderHistory(config, userId, "token", fetcher)).rejects.toBeInstanceOf(
-      OrderHistoryError,
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("denied", { status: 403 }));
+    await expect(
+      fetchCustomerOrderHistory(config, userId, "token", fetcher),
+    ).rejects.toBeInstanceOf(OrderHistoryError);
   });
 
   it("rejects malformed server records rather than rendering untrusted values", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify([{ ...order, total: 12.5 }]), { status: 200 }),
-    );
-    await expect(fetchCustomerOrderHistory(config, userId, "token", fetcher)).rejects.toMatchObject({
-      code: "invalid",
-    });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(JSON.stringify([{ ...order, total: 12.5 }]), { status: 200 }));
+    await expect(
+      fetchCustomerOrderHistory(config, userId, "token", fetcher),
+    ).rejects.toMatchObject({ code: "invalid" });
   });
 
   it("returns an empty array for a valid empty history", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("[]", { status: 200 }));
-    await expect(fetchCustomerOrderHistory(config, userId, "token", fetcher)).resolves.toEqual([]);
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("[]", { status: 200 }));
+    await expect(
+      fetchCustomerOrderHistory(config, userId, "token", fetcher),
+    ).resolves.toEqual([]);
   });
 
   it("surfaces backend-not-ready response without fake order data", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("missing", { status: 404 }));
-    await expect(fetchCustomerOrderHistory(config, userId, "token", fetcher)).rejects.toMatchObject({
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("missing", { status: 404 }));
+    await expect(
+      fetchCustomerOrderHistory(config, userId, "token", fetcher),
+    ).rejects.toMatchObject({
       message: "Order history is not available on this backend yet.",
       code: "server",
     });
