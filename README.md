@@ -38,9 +38,15 @@ The repository contains five later migrations for secure order storage, checkout
 
 **Important Production release blocker:** direct PostgreSQL privilege inspection found broad table privileges granted to both anon and authenticated, including TRUNCATE. RLS controls row access, but does not govern TRUNCATE. The reviewed least-privilege migration and its disposable-database tests are in the repository; they have not been applied to Production. See docs/production-release-gates-2026-12-19.md before enabling sign-up, onboarding or live operations.
 
+## PWA and offline behavior
+
+The installable PWA shell is implemented. The web app manifest and application icon are served from `public/`, and the service worker pre-caches the offline page and required shell assets. App navigation remains network-first and shows the bilingual offline page when the network is unavailable. Only same-origin static assets under `/assets/` and the explicit shell list are eligible for caching; API and PostgREST paths are excluded. Restaurant, menu, customer, cart and order data are not persisted by the service worker, so this is an offline fallback—not offline ordering or data synchronization.
+
+A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message. This prevents a missing static file from breaking service-worker installation through `cache.addAll()`.
+
 ## Current verification
 
-The current main commit was validated by GitHub Actions run 50534220459 (typecheck, lint, format check, unit tests and production build: all passed). The SQL and local Supabase Auth/PostgREST workflows have also passed on their exact reviewed feature heads; they do not imply that Production migrations were applied.
+The current main commit `104256ea1b15f366a2b52cc9f09facf6a9a8b1a2` was validated by GitHub Actions run `50640345355` (dependency audit, typecheck, lint, format check, unit tests and production build: all passed). The SQL and local Supabase Auth/PostgREST workflows have also passed on their exact reviewed feature heads; they do not imply that Production migrations were applied.
 
 ## Local development
 
