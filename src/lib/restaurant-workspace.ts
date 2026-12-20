@@ -19,6 +19,8 @@ export type WorkspaceRestaurant = {
   is_published: boolean;
   role: RestaurantRole;
   branches: WorkspaceBranch[];
+  businessHours: WorkspaceBusinessHour[];
+  deliveryZones: WorkspaceDeliveryZone[];
   categories: WorkspaceCategory[];
   menuItems: WorkspaceMenuItem[];
 };
@@ -31,6 +33,28 @@ export type WorkspaceBranch = {
   public_address_ar: string;
   public_address_en: string;
   timezone: string;
+  is_published: boolean;
+};
+
+export type WorkspaceBusinessHour = {
+  id: string;
+  restaurant_id: string;
+  branch_id: string;
+  weekday: number;
+  opens_at: string;
+  closes_at: string;
+  closes_next_day: boolean;
+  is_published: boolean;
+};
+
+export type WorkspaceDeliveryZone = {
+  id: string;
+  restaurant_id: string;
+  branch_id: string;
+  name_ar: string;
+  name_en: string;
+  delivery_fee: string;
+  minimum_order: string;
   is_published: boolean;
 };
 
@@ -67,6 +91,24 @@ export type BranchInput = {
   public_address_ar?: string;
   public_address_en?: string;
   timezone?: string;
+  is_published?: boolean;
+};
+
+export type BusinessHourInput = {
+  branch_id: string;
+  weekday: number;
+  opens_at: string;
+  closes_at: string;
+  closes_next_day: boolean;
+  is_published?: boolean;
+};
+
+export type DeliveryZoneInput = {
+  branch_id: string;
+  name_ar: string;
+  name_en: string;
+  delivery_fee: string;
+  minimum_order: string;
   is_published?: boolean;
 };
 
@@ -111,7 +153,7 @@ export function isRestaurantAuthEnabled(env: { VITE_DAWQLY_AUTH_MODE?: string })
 }
 
 type FetchOptions = {
-  method?: "GET" | "POST" | "PATCH";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: Record<string, unknown>;
   signal?: AbortSignal | undefined;
 };
@@ -279,7 +321,15 @@ function parseMembership(
 function parseRestaurant(
   value: Record<string, unknown>,
   role: RestaurantRole,
-): Omit<WorkspaceRestaurant, "currency_minor_units" | "branches" | "categories" | "menuItems"> {
+): Omit<
+  WorkspaceRestaurant,
+  | "currency_minor_units"
+  | "branches"
+  | "businessHours"
+  | "deliveryZones"
+  | "categories"
+  | "menuItems"
+> {
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -329,6 +379,128 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     public_address_ar: value["public_address_ar"],
     public_address_en: value["public_address_en"],
     timezone: value["timezone"],
+    is_published: value["is_published"],
+  };
+}
+
+function normalizeClockTime(value: string, label: string): string {
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/.exec(value.trim());
+  if (!match) {
+    throw new RestaurantWorkspaceError(`${label} must be a valid 24-hour time.`, "invalid");
+  }
+  return `${match[1]}:${match[2]}:${match[3] ?? "00"}`;
+}
+
+function validateBusinessHourRange(input: BusinessHourInput): {
+  opens_at: string;
+  closes_at: string;
+} {
+  if (!UUID.test(input.branch_id)) {
+    throw new RestaurantWorkspaceError("Invalid branch identifier.", "invalid");
+  }
+  if (!Number.isInteger(input.weekday) || input.weekday < 0 || input.weekday > 6) {
+    throw new RestaurantWorkspaceError("Weekday must be between 0 and 6.", "invalid");
+  }
+  const opensAt = normalizeClockTime(input.opens_at, "Opening time");
+  const closesAt = normalizeClockTime(input.closes_at, "Closing time");
+  const openSeconds = opensAt.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+  const closeSeconds = closesAt.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+  if (!input.closes_next_day && closeSeconds <= openSeconds) {
+    throw new RestaurantWorkspaceError(
+      "Closing time must be later than opening time unless it closes the next day.",
+      "invalid",
+    );
+  }
+  return { opens_at: opensAt, closes_at: closesAt };
+}
+
+function parseBusinessHour(
+  value: Record<string, unknown>,
+  restaurantId: string,
+  branchIds: Set<string>,
+): WorkspaceBusinessHour {
+  const branchId = value["branch_id"];
+  if (
+    typeof value["id"] !== "string" ||
+    !UUID.test(value["id"]) ||
+    value["restaurant_id"] !== restaurantId ||
+    typeof branchId !== "string" ||
+    !branchIds.has(branchId) ||
+    !Number.isInteger(value["weekday"]) ||
+    (value["weekday"] as number) < 0 ||
+    (value["weekday"] as number) > 6 ||
+    typeof value["opens_at"] !== "string" ||
+    typeof value["closes_at"] !== "string" ||
+    typeof value["closes_next_day"] !== "boolean" ||
+    typeof value["is_published"] !== "boolean"
+  ) {
+    throw new RestaurantWorkspaceError(
+      "A business-hours record failed tenant validation.",
+      "server",
+    );
+  }
+  const range = validateBusinessHourRange({
+    branch_id: branchId,
+    weekday: value["weekday"] as number,
+    opens_at: value["opens_at"],
+    closes_at: value["closes_at"],
+    closes_next_day: value["closes_next_day"],
+  });
+  return {
+    id: value["id"],
+    restaurant_id: restaurantId,
+    branch_id: branchId,
+    weekday: value["weekday"] as number,
+    opens_at: range.opens_at,
+    closes_at: range.closes_at,
+    closes_next_day: value["closes_next_day"],
+    is_published: value["is_published"],
+  };
+}
+
+function parseDeliveryZone(
+  value: Record<string, unknown>,
+  restaurantId: string,
+  branchIds: Set<string>,
+  minorUnits: number,
+): WorkspaceDeliveryZone {
+  const branchId = value["branch_id"];
+  if (
+    typeof value["id"] !== "string" ||
+    !UUID.test(value["id"]) ||
+    value["restaurant_id"] !== restaurantId ||
+    typeof branchId !== "string" ||
+    !branchIds.has(branchId) ||
+    !isText(value["name_ar"], 160) ||
+    !isText(value["name_en"], 160) ||
+    typeof value["delivery_fee"] !== "string" ||
+    typeof value["minimum_order"] !== "string" ||
+    typeof value["is_published"] !== "boolean"
+  ) {
+    throw new RestaurantWorkspaceError(
+      "A delivery-zone record failed tenant validation.",
+      "server",
+    );
+  }
+  let deliveryFee: string;
+  let minimumOrder: string;
+  try {
+    deliveryFee = validatePrice(value["delivery_fee"], minorUnits);
+    minimumOrder = validatePrice(value["minimum_order"], minorUnits);
+  } catch {
+    throw new RestaurantWorkspaceError(
+      "A delivery-zone amount failed currency validation.",
+      "server",
+    );
+  }
+  return {
+    id: value["id"],
+    restaurant_id: restaurantId,
+    branch_id: branchId,
+    name_ar: value["name_ar"],
+    name_en: value["name_en"],
+    delivery_fee: deliveryFee,
+    minimum_order: minimumOrder,
     is_published: value["is_published"],
   };
 }
@@ -523,7 +695,13 @@ export async function fetchRestaurantWorkspace(
   const restaurants = await Promise.all(
     baseRestaurants.map(async (restaurant) => {
       const baseFilters = { restaurant_id: `eq.${restaurant.id}` };
-      const [branchesPayload, categoriesPayload, menuItemsPayload] = await Promise.all([
+      const [
+        branchesPayload,
+        categoriesPayload,
+        menuItemsPayload,
+        businessHoursPayload,
+        deliveryZonesPayload,
+      ] = await Promise.all([
         request(
           config,
           "branches",
@@ -562,15 +740,55 @@ export async function fetchRestaurantWorkspace(
           { signal: options.signal },
           fetcher,
         ),
+        request(
+          config,
+          "business_hours",
+          {
+            select:
+              "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+            ...baseFilters,
+            order: "branch_id.asc,weekday.asc,opens_at.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
+        request(
+          config,
+          "delivery_zones",
+          {
+            select:
+              "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
+            ...baseFilters,
+            order: "branch_id.asc,name_ar.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
       ]);
       const branches = requireRows(branchesPayload, "branch").map((row) =>
         parseBranch(row, restaurant.id),
       );
+      const branchIds = new Set(branches.map((branch) => branch.id));
       const categories = requireRows(categoriesPayload, "category").map((row) =>
         parseCategory(row, restaurant.id),
       );
       const menuItems = requireRows(menuItemsPayload, "menu item").map((row) =>
         parseMenuItem(row, restaurant.id),
+      );
+      const businessHours = requireRows(businessHoursPayload, "business hours").map((row) =>
+        parseBusinessHour(row, restaurant.id, branchIds),
+      );
+      const currencyMinorUnits = minorUnits.get(restaurant.currency_code);
+      if (currencyMinorUnits === undefined) {
+        throw new RestaurantWorkspaceError(
+          "Restaurant currency metadata is unavailable.",
+          "server",
+        );
+      }
+      const deliveryZones = requireRows(deliveryZonesPayload, "delivery zone").map((row) =>
+        parseDeliveryZone(row, restaurant.id, branchIds, currencyMinorUnits),
       );
       const categoryIds = new Set(categories.map((category) => category.id));
       if (menuItems.some((item) => !categoryIds.has(item.category_id))) {
@@ -579,17 +797,12 @@ export async function fetchRestaurantWorkspace(
           "server",
         );
       }
-      const currencyMinorUnits = minorUnits.get(restaurant.currency_code);
-      if (currencyMinorUnits === undefined) {
-        throw new RestaurantWorkspaceError(
-          "Restaurant currency metadata is unavailable.",
-          "server",
-        );
-      }
       return {
         ...restaurant,
         currency_minor_units: currencyMinorUnits,
         branches,
+        businessHours,
+        deliveryZones,
         categories,
         menuItems,
       };
@@ -713,6 +926,225 @@ export async function updateWorkspaceBranch(
     );
   }
   return branch;
+}
+
+export async function createWorkspaceBusinessHour(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  input: BusinessHourInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceBusinessHour> {
+  if (!UUID.test(restaurantId)) {
+    throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
+  }
+  const range = validateBusinessHourRange(input);
+  const payload = await request(
+    config,
+    "business_hours",
+    {
+      select: "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+    },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        branch_id: input.branch_id,
+        weekday: input.weekday,
+        ...range,
+        closes_next_day: input.closes_next_day,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  const row = requireMutationRow(payload, "business hours");
+  const hour = parseBusinessHour(row, restaurantId, new Set([input.branch_id]));
+  if (hour.branch_id !== input.branch_id) {
+    throw new RestaurantWorkspaceError("The business-hours branch does not match.", "server");
+  }
+  return hour;
+}
+
+export async function updateWorkspaceBusinessHour(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  hourId: string,
+  input: BusinessHourInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceBusinessHour> {
+  if (!UUID.test(restaurantId) || !UUID.test(hourId)) {
+    throw new RestaurantWorkspaceError("Invalid business-hours identifier.", "invalid");
+  }
+  const range = validateBusinessHourRange(input);
+  const payload = await request(
+    config,
+    "business_hours",
+    {
+      id: `eq.${hourId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select: "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+    },
+    {
+      method: "PATCH",
+      body: {
+        branch_id: input.branch_id,
+        weekday: input.weekday,
+        ...range,
+        closes_next_day: input.closes_next_day,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  const hour = parseBusinessHour(
+    requireMutationRow(payload, "business hours"),
+    restaurantId,
+    new Set([input.branch_id]),
+  );
+  if (hour.id !== hourId) {
+    throw new RestaurantWorkspaceError(
+      "The updated business-hours record does not match the requested identifier.",
+      "server",
+    );
+  }
+  return hour;
+}
+
+export async function deleteWorkspaceBusinessHour(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  hourId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (!UUID.test(restaurantId) || !UUID.test(hourId)) {
+    throw new RestaurantWorkspaceError("Invalid business-hours identifier.", "invalid");
+  }
+  await request(
+    config,
+    "business_hours",
+    { id: `eq.${hourId}`, restaurant_id: `eq.${restaurantId}` },
+    { method: "DELETE" },
+    fetcher,
+  );
+}
+
+export async function createWorkspaceDeliveryZone(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  minorUnits: number,
+  input: DeliveryZoneInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceDeliveryZone> {
+  if (!UUID.test(restaurantId) || !UUID.test(input.branch_id)) {
+    throw new RestaurantWorkspaceError("Invalid restaurant or branch identifier.", "invalid");
+  }
+  const nameAr = validateName(input.name_ar, "Arabic delivery zone name");
+  const nameEn = validateName(input.name_en, "English delivery zone name");
+  const deliveryFee = validatePrice(input.delivery_fee, minorUnits);
+  const minimumOrder = validatePrice(input.minimum_order, minorUnits);
+  const payload = await request(
+    config,
+    "delivery_zones",
+    {
+      select:
+        "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
+    },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        branch_id: input.branch_id,
+        name_ar: nameAr,
+        name_en: nameEn,
+        delivery_fee: deliveryFee,
+        minimum_order: minimumOrder,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  const zone = parseDeliveryZone(
+    requireMutationRow(payload, "delivery zone"),
+    restaurantId,
+    new Set([input.branch_id]),
+    minorUnits,
+  );
+  if (zone.delivery_fee !== deliveryFee || zone.minimum_order !== minimumOrder) {
+    throw new RestaurantWorkspaceError("The delivery zone amounts did not match.", "server");
+  }
+  return zone;
+}
+
+export async function updateWorkspaceDeliveryZone(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  zoneId: string,
+  minorUnits: number,
+  input: DeliveryZoneInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceDeliveryZone> {
+  if (!UUID.test(restaurantId) || !UUID.test(zoneId) || !UUID.test(input.branch_id)) {
+    throw new RestaurantWorkspaceError("Invalid delivery-zone identifier.", "invalid");
+  }
+  const deliveryFee = validatePrice(input.delivery_fee, minorUnits);
+  const minimumOrder = validatePrice(input.minimum_order, minorUnits);
+  const payload = await request(
+    config,
+    "delivery_zones",
+    {
+      id: `eq.${zoneId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select:
+        "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
+    },
+    {
+      method: "PATCH",
+      body: {
+        branch_id: input.branch_id,
+        name_ar: validateName(input.name_ar, "Arabic delivery zone name"),
+        name_en: validateName(input.name_en, "English delivery zone name"),
+        delivery_fee: deliveryFee,
+        minimum_order: minimumOrder,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  const zone = parseDeliveryZone(
+    requireMutationRow(payload, "delivery zone"),
+    restaurantId,
+    new Set([input.branch_id]),
+    minorUnits,
+  );
+  if (
+    zone.id !== zoneId ||
+    zone.delivery_fee !== deliveryFee ||
+    zone.minimum_order !== minimumOrder
+  ) {
+    throw new RestaurantWorkspaceError(
+      "The updated delivery zone does not match the submitted values.",
+      "server",
+    );
+  }
+  return zone;
+}
+
+export async function deleteWorkspaceDeliveryZone(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  zoneId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (!UUID.test(restaurantId) || !UUID.test(zoneId)) {
+    throw new RestaurantWorkspaceError("Invalid delivery-zone identifier.", "invalid");
+  }
+  await request(
+    config,
+    "delivery_zones",
+    { id: `eq.${zoneId}`, restaurant_id: `eq.${restaurantId}` },
+    { method: "DELETE" },
+    fetcher,
+  );
 }
 
 export async function createWorkspaceCategory(
