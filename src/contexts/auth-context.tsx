@@ -21,6 +21,7 @@ import {
   signOutFromAuth,
   signUpWithEmail,
   writeStoredAuthSession,
+  type AuthConfig,
   type AuthSession,
   type AuthUser,
   type SignUpResult,
@@ -31,6 +32,8 @@ type AuthStatus = "disabled" | "loading" | "signed-out" | "signed-in";
 type AuthContextValue = {
   status: AuthStatus;
   user: AuthUser | null;
+  authConfig: AuthConfig | null;
+  accessToken: string | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: {
     email: string;
@@ -194,6 +197,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user: session?.user ?? null,
+      authConfig,
+      accessToken: session?.access_token ?? null,
       signIn,
       signUp,
       signOut,
