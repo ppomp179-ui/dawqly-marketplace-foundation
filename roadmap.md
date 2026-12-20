@@ -4,7 +4,7 @@
 
 **Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no restaurant/customer records and has not been activated for live ordering.
 
-Latest verified main commit: 104256ea1b15f366a2b52cc9f09facf6a9a8b1a2. GitHub Actions run 50640345355: dependency audit, typecheck, lint, formatting, unit tests and production build all passed.
+The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
 ## Phase 0–1 — foundation and visual marketplace
 
