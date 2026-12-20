@@ -53,6 +53,14 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'audit_events_entity_lookup index is missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'audit_events_entity_lookup'
+  ) THEN
+    RAISE EXCEPTION 'audit_events_entity_lookup index is missing';
+  END IF;
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.audit_events'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on audit_events';
   END IF;
