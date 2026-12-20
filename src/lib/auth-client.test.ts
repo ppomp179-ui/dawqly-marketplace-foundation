@@ -170,9 +170,9 @@ describe("customer Auth client", () => {
     await expect(
       refreshAuthSession(unsafeConfig, SESSION.refresh_token, fetcher),
     ).rejects.toMatchObject({ code: "configuration" });
-    await expect(
-      signOutFromAuth(unsafeConfig, ACCESS_TOKEN, fetcher),
-    ).rejects.toMatchObject({ code: "configuration" });
+    await expect(signOutFromAuth(unsafeConfig, ACCESS_TOKEN, fetcher)).rejects.toMatchObject({
+      code: "configuration",
+    });
 
     expect(fetcher).not.toHaveBeenCalled();
   });
