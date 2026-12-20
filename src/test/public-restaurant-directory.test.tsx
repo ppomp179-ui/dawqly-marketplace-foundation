@@ -134,7 +134,9 @@ describe("PublicRestaurantDirectory pagination", () => {
     renderDirectory();
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: /مطعم الفلافل 1/ })).toBeInTheDocument();
+      expect(
+        document.querySelector('a[href="/restaurants/falafel-house-1"]'),
+      ).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole("searchbox"), {
@@ -149,6 +151,8 @@ describe("PublicRestaurantDirectory pagination", () => {
       expect(screen.getByRole("link", { name: /ركن البيتزا/ })).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("link", { name: /مطعم الفلافل 1/ })).not.toBeInTheDocument();
+    expect(
+      document.querySelector('a[href="/restaurants/falafel-house-1"]'),
+    ).not.toBeInTheDocument();
   });
 });
