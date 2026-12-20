@@ -6,11 +6,7 @@ export type CustomerOrderConfig = AuthConfig & {
 };
 
 export type CustomerOrderStatus =
-  | "pending"
-  | "accepted"
-  | "preparing"
-  | "ready"
-  | "completed"
+  | "pending" | "accepted" | "preparing" | "ready" | "completed"
   | "cancelled";
 
 export type CustomerOrderItem = {
@@ -60,8 +56,7 @@ export class CustomerOrderError extends Error {
   }
 }
 
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ORDER_STATUSES = new Set<CustomerOrderStatus>([
   "pending",
   "accepted",
@@ -72,9 +67,9 @@ const ORDER_STATUSES = new Set<CustomerOrderStatus>([
 ]);
 const DECIMAL = /^\d+(?:\.\d+)?$/;
 
-export function isCustomerOrderHistoryEnabled(
-  env: { VITE_DAWQLY_ORDER_HISTORY_MODE?: string },
-): boolean {
+export function isCustomerOrderHistoryEnabled(env: {
+  VITE_DAWQLY_ORDER_HISTORY_MODE?: string;
+}): boolean {
   return env.VITE_DAWQLY_ORDER_HISTORY_MODE?.trim().toLowerCase() === "live";
 }
 
@@ -116,7 +111,10 @@ async function getJson(
       ...(signal ? { signal } : {}),
     });
   } catch {
-    throw new CustomerOrderError("Could not reach order history. Check your connection.", "network");
+    throw new CustomerOrderError(
+      "Could not reach order history. Check your connection.",
+      "network",
+    );
   }
 
   const text = await response.text();
@@ -167,7 +165,10 @@ function parseSelectedOptions(value: unknown): CustomerOrderItem["selected_optio
   return parsed;
 }
 
-function parseOrder(value: unknown, userId: string): Omit<CustomerOrder, "currency_minor_units" | "items"> | null {
+function parseOrder(
+  value: unknown,
+  userId: string,
+): Omit<CustomerOrder, "currency_minor_units" | "items"> | null {
   if (!isRecord(value)) return null;
   const status = value["status"];
   if (
@@ -267,7 +268,12 @@ export async function fetchCustomerOrderHistory(
   orderUrl.searchParams.set("order", "created_at.desc,id.desc");
   orderUrl.searchParams.set("limit", String(limit));
 
-  const rawOrders = await getJson(config, orderUrl.pathname + orderUrl.search, fetcher, options.signal);
+  const rawOrders = await getJson(
+    config,
+    orderUrl.pathname + orderUrl.search,
+    fetcher,
+    options.signal,
+  );
   if (!Array.isArray(rawOrders)) {
     throw new CustomerOrderError("The order service returned an unexpected response.", "server");
   }
