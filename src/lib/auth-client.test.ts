@@ -210,12 +210,12 @@ describe("customer Auth client", () => {
     const serviceRole = `header.${btoa(JSON.stringify({ sub: USER.id, role: "service_role" }))}.signature`;
 
     for (const access_token of [wrongSubject, serviceRole]) {
-      const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-        jsonResponse({ ...SESSION, access_token }),
-      );
-      await expect(signInWithPassword(CONFIG, USER.email, "12345678", fetcher)).rejects.toMatchObject({
-        code: "server",
-      });
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(jsonResponse({ ...SESSION, access_token }));
+      await expect(
+        signInWithPassword(CONFIG, USER.email, "12345678", fetcher),
+      ).rejects.toMatchObject({ code: "server" });
     }
   });
 
