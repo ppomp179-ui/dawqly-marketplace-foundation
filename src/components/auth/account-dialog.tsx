@@ -69,10 +69,12 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         submitUp: "Create account",
         switchIn: "Already have an account? Sign in",
         switchUp: "New to DAWQLY? Create an account",
-        disabled: "Accounts are disabled in this runtime. Configure Supabase Auth before enabling sign-up.",
+        disabled:
+          "Accounts are disabled in this runtime. Configure Supabase Auth before enabling sign-up.",
         loading: "Restoring your session...",
         signedIn: "You are signed in.",
-        emailConfirmation: "Account created. Check your email to confirm it, then return to sign in.",
+        emailConfirmation:
+          "Account created. Check your email to confirm it, then return to sign in.",
         signOutDone: "You have signed out on this device.",
         genericError: "The operation could not be completed. Try again.",
         pending: "Working...",
