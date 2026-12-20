@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   fetchRestaurantOrderAuditEvents: vi.fn(),
@@ -50,13 +50,16 @@ const EVENT = {
   occurred_at: "2026-12-20T19:30:00.000Z",
 };
 
-function renderLog(locale: "ar" | "en" = "en") {
-  return render(<RestaurantOrderAuditLog restaurant={RESTAURANT} />, {
-    wrapper: ({ children }) => <>{children}</>,
-  });
+function renderLog() {
+  return render(<RestaurantOrderAuditLog restaurant={RESTAURANT} />);
 }
 
 describe("RestaurantOrderAuditLog", () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
   beforeEach(() => {
     mocks.useLocale.mockReturnValue({ locale: "en" });
     mocks.useAuth.mockReturnValue({
@@ -93,7 +96,7 @@ describe("RestaurantOrderAuditLog", () => {
 
   it("uses Arabic status labels when the active locale is Arabic", async () => {
     mocks.useLocale.mockReturnValue({ locale: "ar" });
-    renderLog("ar");
+    renderLog();
 
     expect(await screen.findByText("سجل تغييرات حالة الطلبات")).toBeInTheDocument();
     expect(await screen.findByText("جاهز")).toBeInTheDocument();
