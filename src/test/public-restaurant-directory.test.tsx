@@ -62,7 +62,7 @@ const firstPage = Array.from({ length: 50 }, (_, index) =>
 );
 
 const secondPage = [
-  restaurant("10000000-0000-4000-8000-000000000002", "pizza-house", "بيتزا هاوس", "Pizza House"),
+  restaurant("10000000-0000-4000-8000-000000000051", "pizza-house", "بيتزا هاوس", "Pizza House"),
 ];
 
 function renderDirectory(initialQuery = "") {
@@ -124,7 +124,7 @@ describe("PublicRestaurantDirectory pagination", () => {
       .mockResolvedValueOnce([
         ...secondPage,
         restaurant(
-          "10000000-0000-4000-8000-000000000003",
+          "10000000-0000-4000-8000-000000000052",
           "pizza-corner",
           "ركن البيتزا",
           "Pizza Corner",
