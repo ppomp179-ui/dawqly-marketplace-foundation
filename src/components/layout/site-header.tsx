@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router";
-import { Languages, MapPin, Menu, UserRound, X } from "lucide-react";
+import { Languages, MapPin, Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
+import { AccountDialog } from "@/components/auth/account-dialog";
 import { useLocale } from "@/contexts/locale-context";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -104,16 +105,7 @@ export function SiteHeader() {
               <Languages aria-hidden="true" />
               <span>{t.language}</span>
             </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled
-              title={t.accountUnavailable}
-              className="rounded-full"
-            >
-              <UserRound aria-hidden="true" />
-              {t.accountDemo}
-            </Button>
+            <AccountDialog />
           </div>
 
           <div className="flex items-center gap-1 lg:hidden">
@@ -189,15 +181,7 @@ export function SiteHeader() {
                   ))}
                 </select>
               </label>
-              <Button
-                variant="outline"
-                disabled
-                title={t.accountUnavailable}
-                className="h-11 rounded-xl"
-              >
-                <UserRound aria-hidden="true" />
-                <span>{t.accountDemo}</span>
-              </Button>
+              <AccountDialog compact />
             </div>
           </nav>
         </div>
