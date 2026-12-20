@@ -159,7 +159,7 @@ async function requestJson(
   options: {
     method?: "GET" | "POST";
     body?: Record<string, unknown>;
-    signal?: AbortSignal;
+    signal?: AbortSignal | undefined;
   } = {},
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
