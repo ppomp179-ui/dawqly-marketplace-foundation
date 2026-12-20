@@ -9,6 +9,7 @@ import { useLocale } from "@/contexts/locale-context";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 
 export function SiteHeader() {
   const { t, locale, locationId, setLocationId, toggleLocale, localize } = useLocale();
@@ -42,13 +43,18 @@ export function SiteHeader() {
     window.requestAnimationFrame(() => menuButtonRef.current?.focus());
   }
 
+  const orderHistoryEnabled = isCustomerOrderHistoryEnabled({
+    VITE_DAWQLY_ORDER_HISTORY_MODE: import.meta.env["VITE_DAWQLY_ORDER_HISTORY_MODE"],
+  });
   const links = [
     { to: "/", label: t.navHome, exact: true },
     { to: "/restaurants", label: t.navRestaurants, exact: false },
     { to: "/cart", label: locale === "ar" ? "السلة التجريبية" : "Demo cart", exact: true },
-    { to: "/orders", label: locale === "ar" ? "طلباتي" : "My orders", exact: true },
+    ...(orderHistoryEnabled
+      ? [{ to: "/orders" as const, label: locale === "ar" ? "طلباتي" : "My orders", exact: true }]
+      : []),
     { to: "/how-it-works", label: t.navHow, exact: true },
-  ] as const;
+  ];
 
   return (
     <>
