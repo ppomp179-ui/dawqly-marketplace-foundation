@@ -1,10 +1,10 @@
-# DAWQLY execution roadmap — verified 2026-12-19
+# DAWQLY execution roadmap — verified 2026-12-20
 
 ## Current release status
 
 **Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no restaurant/customer records and has not been activated for live ordering.
 
-Latest verified main commit: 43c46feb1ba2a7ef75800e9a108600c7473e0228. GitHub Actions run 50534220459: typecheck, lint, formatting, unit tests and build all passed.
+Latest verified main commit: 104256ea1b15f366a2b52cc9f09facf6a9a8b1a2. GitHub Actions run 50640345355: dependency audit, typecheck, lint, formatting, unit tests and production build all passed.
 
 ## Phase 0–1 — foundation and visual marketplace
 
@@ -58,7 +58,10 @@ Latest verified main commit: 43c46feb1ba2a7ef75800e9a108600c7473e0228. GitHub Ac
 - [ ] Phone and WhatsApp integrations only after provider eligibility, credentials, consent and webhook security are verified.
 - [ ] AI-assisted intake with server-validated order facts and human handoff.
 - [ ] 3D menu viewing requires a separate specification; it is not currently in the implemented product scope.
-- [ ] Mobile app packaging/PWA and weak-network support after web pilot acceptance.
+- [x] Installable PWA manifest, application icon, service-worker registration and bilingual offline navigation fallback.
+- [x] Static-asset integrity tests for every manifest icon and service-worker pre-cache entry.
+- [ ] Offline data synchronization, resilient form submission and weak-network workflows after web pilot acceptance.
+- [ ] Native mobile app packaging, if the pilot demonstrates a need.
 
 ## Production verification snapshot — 2026-12-19
 
@@ -90,5 +93,7 @@ See docs/production-release-gates-2026-12-19.md for the evidence and safe sequen
 - [ ] Checkout UI, order lifecycle, payment and delivery policies verified end-to-end.
 - [ ] Public hosting, environment configuration, backup, observability and rollback confirmed.
 - [ ] Human owner approves production migration window and public launch.
+
+**PWA scope clarification:** offline mode currently provides only a static shell fallback. It does not make restaurant/menu records, customer sessions, carts or orders available offline.
 
 **No Production migration, data seed, publish or deployment is performed by this roadmap.**
