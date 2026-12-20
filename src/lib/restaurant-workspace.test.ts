@@ -7,10 +7,13 @@ import {
   createWorkspaceCategory,
   createWorkspaceDeliveryZone,
   createWorkspaceMenuItem,
+  createWorkspaceRestaurant,
   deleteWorkspaceBusinessHour,
   deleteWorkspaceDeliveryZone,
   fetchRestaurantWorkspace,
+  fetchWorkspaceCurrencies,
   isRestaurantAuthEnabled,
+  isRestaurantOnboardingEnabled,
   updateWorkspaceBranch,
   updateWorkspaceBusinessHour,
   updateWorkspaceDeliveryZone,
@@ -76,6 +79,94 @@ function jsonResponse(payload: unknown, status = 200): Response {
 }
 
 describe("restaurant workspace feature gate and data adapter", () => {
+  it("keeps restaurant onboarding disabled unless explicitly enabled", () => {
+    expect(isRestaurantOnboardingEnabled({})).toBe(false);
+    expect(isRestaurantOnboardingEnabled({ VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE: "demo" })).toBe(
+      false,
+    );
+    expect(
+      isRestaurantOnboardingEnabled({ VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE: " LIVE " }),
+    ).toBe(true);
+  });
+
+  it("loads and validates the supported currency options", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse([
+        { code: "ILS", minor_units: 2 },
+        { code: "JOD", minor_units: 3 },
+      ]),
+    );
+    await expect(fetchWorkspaceCurrencies(CONFIG, {}, fetcher)).resolves.toEqual([
+      { code: "ILS", minor_units: 2 },
+      { code: "JOD", minor_units: 3 },
+    ]);
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toContain("/rest/v1/currencies?");
+    expect(init?.method).toBe("GET");
+
+    const invalid = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse([{ code: "ils", minor_units: 8 }]),
+    );
+    await expect(fetchWorkspaceCurrencies(CONFIG, {}, invalid)).rejects.toMatchObject({
+      code: "server",
+    });
+  });
+
+  it("creates a restaurant through the protected RPC and sends no caller identity", async () => {
+    const restaurantId = "a9000000-0000-4000-8000-000000000001";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(restaurantId));
+    await expect(
+      createWorkspaceRestaurant(
+        CONFIG,
+        {
+          slug: "  My New Restaurant  ",
+          name_ar: " مطعم جديد ",
+          name_en: " My New Restaurant ",
+          currency_code: "ils",
+        },
+        fetcher,
+      ),
+    ).resolves.toBe(restaurantId);
+
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://example.supabase.co/rest/v1/rpc/create_restaurant");
+    expect(init?.method).toBe("POST");
+    expect(init?.headers).toMatchObject({
+      apikey: CONFIG.publishableKey,
+      Authorization: `Bearer ${ACCESS_TOKEN}`,
+    });
+    expect(JSON.parse(String(init?.body))).toEqual({
+      p_slug: "my-new-restaurant",
+      p_name_ar: "مطعم جديد",
+      p_name_en: "My New Restaurant",
+      p_currency_code: "ILS",
+    });
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("user_id");
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("owner_id");
+  });
+
+  it("rejects invalid restaurant onboarding fields before contacting Supabase", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const valid = {
+      slug: "new-restaurant",
+      name_ar: "مطعم جديد",
+      name_en: "New Restaurant",
+      currency_code: "ILS",
+    };
+    for (const input of [
+      { ...valid, slug: "Bad Slug!" },
+      { ...valid, slug: "-leading-hyphen" },
+      { ...valid, name_ar: " " },
+      { ...valid, name_en: "N".repeat(161) },
+      { ...valid, currency_code: "IL" },
+    ]) {
+      await expect(createWorkspaceRestaurant(CONFIG, input, fetcher)).rejects.toMatchObject({
+        code: "invalid",
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("keeps the restaurant portal hidden unless Auth is explicitly enabled", () => {
     expect(isRestaurantAuthEnabled({})).toBe(false);
     expect(isRestaurantAuthEnabled({ VITE_DAWQLY_AUTH_MODE: "demo" })).toBe(false);
