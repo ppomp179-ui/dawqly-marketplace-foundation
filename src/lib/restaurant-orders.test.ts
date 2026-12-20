@@ -50,9 +50,7 @@ const ITEM = {
   item_name_en: "Test meal",
   unit_price: "25.00",
   quantity: 1,
-  selected_options: [
-    { id: OPTION_ID, name_ar: "جبنة", name_en: "Cheese", price_delta: 2.5 },
-  ],
+  selected_options: [{ id: OPTION_ID, name_ar: "جبنة", name_en: "Cheese", price_delta: 2.5 }],
   line_total: "25.00",
 };
 
