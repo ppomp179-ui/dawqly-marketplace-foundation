@@ -10,10 +10,12 @@ import {
 const USER_ID = "f3900000-0000-4000-8000-000000000001";
 const ORDER_ID = "f3910000-0000-4000-8000-000000000001";
 const ITEM_ID = "f3920000-0000-4000-8000-000000000001";
+const ACCESS_TOKEN = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "authenticated" }))}.signature`;
+
 const CONFIG: CustomerOrderConfig = {
   url: "https://example.supabase.co",
   publishableKey: "sb_publishable_test_key",
-  accessToken: "customer-access-token",
+  accessToken: ACCESS_TOKEN,
   userId: USER_ID,
 };
 
@@ -66,6 +68,25 @@ describe("customer order history reader", () => {
     expect(isCustomerOrderHistoryEnabled({})).toBe(false);
     expect(isCustomerOrderHistoryEnabled({ VITE_DAWQLY_ORDER_HISTORY_MODE: "demo" })).toBe(false);
     expect(isCustomerOrderHistoryEnabled({ VITE_DAWQLY_ORDER_HISTORY_MODE: "LIVE" })).toBe(true);
+  });
+
+  it("rejects untrusted hosts and privileged or mismatched credentials before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const serviceToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
+    const mismatchedToken = `header.${btoa(JSON.stringify({ sub: ORDER_ID, role: "authenticated" }))}.signature`;
+
+    for (const unsafeConfig of [
+      { ...CONFIG, url: "https://attacker.example" },
+      { ...CONFIG, url: "https://user:password@example.supabase.co" },
+      { ...CONFIG, publishableKey: "sb_secret_test_key" },
+      { ...CONFIG, accessToken: serviceToken },
+      { ...CONFIG, accessToken: mismatchedToken },
+    ]) {
+      await expect(fetchCustomerOrderHistory(unsafeConfig, {}, fetcher)).rejects.toMatchObject({
+        code: "configuration",
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("loads only the current customer's orders, items, and currency metadata", async () => {
