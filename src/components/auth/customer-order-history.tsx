@@ -21,6 +21,7 @@ export function CustomerOrderHistory() {
   const { locale } = useLocale();
   const { status, user, authConfig, accessToken } = useAuth();
   const isArabic = locale === "ar";
+  const userId = user?.id;
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [retry, setRetry] = useState(0);
@@ -85,7 +86,13 @@ export function CustomerOrderHistory() {
 
   const loadOrders = useCallback(
     async (signal: AbortSignal) => {
-      if (!ORDER_HISTORY_ENABLED || status !== "signed-in" || !user || !authConfig || !accessToken) {
+      if (
+        !ORDER_HISTORY_ENABLED ||
+        status !== "signed-in" ||
+        !userId ||
+        !authConfig ||
+        !accessToken
+      ) {
         setOrders([]);
         setLoadState("idle");
         return;
@@ -95,7 +102,7 @@ export function CustomerOrderHistory() {
       setLoadState("loading");
       try {
         const result = await fetchCustomerOrderHistory(
-          { ...authConfig, accessToken, userId: user.id },
+          { ...authConfig, accessToken, userId },
           { limit: 30, signal },
         );
         if (!signal.aborted) {
@@ -106,7 +113,7 @@ export function CustomerOrderHistory() {
         if (!signal.aborted) setLoadState("error");
       }
     },
-    [accessToken, authConfig, status, user?.id],
+    [accessToken, authConfig, status, userId],
   );
 
   useEffect(() => {
@@ -201,7 +208,9 @@ export function CustomerOrderHistory() {
                 <div className="space-y-4 p-4">
                   <div>
                     <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
-                    <p className="mt-1 text-sm leading-6 text-foreground">{order.delivery_address}</p>
+                    <p className="mt-1 text-sm leading-6 text-foreground">
+                      {order.delivery_address}
+                    </p>
                   </div>
 
                   <div className="border-t border-border pt-3">
