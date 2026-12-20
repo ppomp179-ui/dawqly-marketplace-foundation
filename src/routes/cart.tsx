@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
+import { LiveCartCheckout } from "@/components/marketplace/live-cart-checkout";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { restaurants } from "@/data/restaurants";
@@ -20,34 +21,29 @@ import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 
 export const Route = createFileRoute("/cart")({
   head: () =>
-    createPageHead({
-      title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
-      description: {
-        ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.",
-        en: "A local demo cart that does not submit real orders.",
-      },
-    }),
+    createPageHead(
+      isLiveCatalogEnabled()
+        ? {
+            title: { ar: "سلة الطلب | ذوقلي", en: "Order cart | DAWQLY" },
+            description: {
+              ar: "مراجعة أصناف الكتالوج المنشور وإرسال الطلب عبر المسار الآمن عند تفعيله.",
+              en: "Review published catalogue items and submit through the secure checkout when enabled.",
+            },
+          }
+        : {
+            title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
+            description: {
+              ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.",
+              en: "A local demo cart that does not submit real orders.",
+            },
+          },
+    ),
   component: CartPage,
 });
 
 function CartPage() {
-  if (isLiveCatalogEnabled()) return <LiveCartNotice />;
+  if (isLiveCatalogEnabled()) return <LiveCartCheckout />;
   return <DemoCartPage />;
-}
-
-function LiveCartNotice() {
-  const { t } = useLocale();
-  return (
-    <main className="container-shell flex min-h-[60vh] items-center justify-center py-12">
-      <section className="max-w-xl rounded-3xl border border-border bg-card p-8 text-center">
-        <h1 className="text-2xl font-bold text-primary">{t.liveCartTitle}</h1>
-        <p className="mt-4 text-sm leading-8 text-muted-foreground">{t.liveCartBody}</p>
-        <Button asChild variant="outline" className="mt-6">
-          <Link to="/restaurants">{t.liveCatalogBack}</Link>
-        </Button>
-      </section>
-    </main>
-  );
 }
 
 function DemoCartPage() {
