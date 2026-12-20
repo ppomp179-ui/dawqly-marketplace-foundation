@@ -53,6 +53,7 @@ The repository also contains reviewed future migrations for:
 3. Fixed search_path and function ACL hardening.
 4. Least-privilege public table/sequence/function grants and future default privileges.
 5. A per-account limit of three self-service restaurant creations per rolling 24 hours.
+6. Restaurant-managed delivery handoff and actor-bound order-status audit records with previous/next states.
 
 Those later migrations are code-reviewed and exercised in disposable PostgreSQL/local Supabase CI, but are **not deployed to the connected Production database**. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, and no Auth users or restaurant records. The repository now also contains a restaurant delivery lifecycle migration adding an explicit out_for_delivery handoff before completion; it too is not deployed to Production.
 
@@ -72,6 +73,7 @@ The live cart form uses this adapter only when its feature gate is enabled. Its 
 - Clients must not write order rows or membership/admin roles directly.
 - Checkout calculates prices, modifier totals, delivery charges and immutable snapshots on the server.
 - Restaurant-operated delivery uses the explicit ready → out_for_delivery → completed status sequence. This is a manual status handoff; it is not courier dispatch or GPS tracking.
+- Successful order-status changes create an audit_events row in the same transaction, recording actor, previous state and next state. RLS permits owners/managers to read these events; editor/customer access is denied.
 - Order status transitions must use the role-checked RPC rather than direct client writes.
 - Never expose Supabase service-role or secret keys in browser/mobile bundles, VITE_* variables or source control.
 - RLS and table ACLs are both required. RLS does not replace least-privilege grants, and does not protect TRUNCATE.
