@@ -28,10 +28,7 @@ vi.mock("@tanstack/react-router", () => ({
     children: ReactNode;
     className?: string;
   }) => (
-    <a
-      href={params?.slug ? to.replace("$slug", params.slug) : to}
-      className={className}
-    >
+    <a href={params?.slug ? to.replace("$slug", params.slug) : to} className={className}>
       {children}
     </a>
   ),
@@ -65,12 +62,7 @@ const firstPage = Array.from({ length: 50 }, (_, index) =>
 );
 
 const secondPage = [
-  restaurant(
-    "10000000-0000-4000-8000-000000000002",
-    "pizza-house",
-    "بيتزا هاوس",
-    "Pizza House",
-  ),
+  restaurant("10000000-0000-4000-8000-000000000002", "pizza-house", "بيتزا هاوس", "Pizza House"),
 ];
 
 function renderDirectory(initialQuery = "") {
@@ -127,8 +119,9 @@ describe("PublicRestaurantDirectory pagination", () => {
   });
 
   it("keeps the search result set scoped to pages loaded by the user", async () => {
-    mocks.fetchPublishedRestaurants.mockResolvedValueOnce(firstPage).mockResolvedValueOnce(
-      [
+    mocks.fetchPublishedRestaurants
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce([
         ...secondPage,
         restaurant(
           "10000000-0000-4000-8000-000000000003",
@@ -136,8 +129,7 @@ describe("PublicRestaurantDirectory pagination", () => {
           "ركن البيتزا",
           "Pizza Corner",
         ),
-      ],
-    );
+      ]);
 
     renderDirectory();
 
