@@ -73,9 +73,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
   it("loads only the signed-in user's restaurant memberships and tenant-owned records", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse([
-        { restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "editor" },
-      ]))
+      .mockResolvedValueOnce(
+        jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "editor" }]),
+      )
       .mockResolvedValueOnce(jsonResponse([RESTAURANT]))
       .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
       .mockResolvedValueOnce(jsonResponse([]))
@@ -112,9 +112,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
   });
 
   it("returns an empty workspace without querying public or tenant tables", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse([]));
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([]));
 
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).resolves.toEqual({
       restaurants: [],
@@ -123,17 +121,27 @@ describe("restaurant workspace feature gate and data adapter", () => {
   });
 
   it("rejects membership rows that claim another user or an invalid role", async () => {
-    const wrongOwner = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([
-      { restaurant_id: RESTAURANT_ID, user_id: "a1990000-0000-4000-8000-000000000099", role: "owner" },
-    ]));
+    const wrongOwner = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            restaurant_id: RESTAURANT_ID,
+            user_id: "a1990000-0000-4000-8000-000000000099",
+            role: "owner",
+          },
+        ]),
+      );
     await expect(fetchRestaurantWorkspace(CONFIG, {}, wrongOwner)).rejects.toBeInstanceOf(
       RestaurantWorkspaceError,
     );
     expect(wrongOwner).toHaveBeenCalledTimes(1);
 
-    const invalidRole = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([
-      { restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "admin" },
-    ]));
+    const invalidRole = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "admin" }]),
+      );
     await expect(fetchRestaurantWorkspace(CONFIG, {}, invalidRole)).rejects.toMatchObject({
       code: "server",
     });
@@ -141,8 +149,11 @@ describe("restaurant workspace feature gate and data adapter", () => {
 
   it("rejects cross-tenant menu data even if a mocked API returns it", async () => {
     const otherRestaurantItem = { ...ITEM, restaurant_id: "a1990000-0000-4000-8000-000000000099" };
-    const fetcher = vi.fn<typeof fetch>()
-      .mockResolvedValueOnce(jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "owner" }]))
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "owner" }]),
+      )
       .mockResolvedValueOnce(jsonResponse([RESTAURANT]))
       .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
       .mockResolvedValueOnce(jsonResponse([]))
@@ -199,18 +210,22 @@ describe("restaurant workspace feature gate and data adapter", () => {
     });
 
     const invalid = vi.fn<typeof fetch>();
-    await expect(createWorkspaceMenuItem(
-      CONFIG,
-      RESTAURANT_ID,
-      2,
-      { category_id: CATEGORY_ID, name_ar: "عصير", name_en: "Juice", price: "12.505" },
-      invalid,
-    )).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      createWorkspaceMenuItem(
+        CONFIG,
+        RESTAURANT_ID,
+        2,
+        { category_id: CATEGORY_ID, name_ar: "عصير", name_en: "Juice", price: "12.505" },
+        invalid,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
     expect(invalid).not.toHaveBeenCalled();
   });
 
   it("updates only explicit menu fields and scopes the mutation to the restaurant", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([{ ...ITEM, is_available: false }]));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...ITEM, is_available: false }]));
     const updated = await updateWorkspaceMenuItem(
       CONFIG,
       RESTAURANT_ID,
@@ -229,11 +244,13 @@ describe("restaurant workspace feature gate and data adapter", () => {
 
   it("rejects privileged keys and malformed configuration before making a request", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    await expect(fetchRestaurantWorkspace(
-      { ...CONFIG, publishableKey: "sb_secret_not-for-browser" },
-      {},
-      fetcher,
-    )).rejects.toMatchObject({ code: "configuration" });
+    await expect(
+      fetchRestaurantWorkspace(
+        { ...CONFIG, publishableKey: "sb_secret_not-for-browser" },
+        {},
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "configuration" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
