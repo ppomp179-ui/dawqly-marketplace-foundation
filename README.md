@@ -4,56 +4,51 @@ DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace 
 
 ## Current application state
 
-The application keeps demo mode as the default and exposes separate opt-in live features:
+Demo mode remains the default. The application has several implemented features behind independent opt-in gates:
 
-- **Demo mode (default):** fictional restaurant/menu fixtures and a browser-local cart draft. This is the safe preview mode.
-- **Live public catalogue (opt-in):** when VITE_DAWQLY_CATALOG_MODE=live is explicitly configured, the homepage, restaurant directory and restaurant detail routes read published catalogue data from Supabase through a read-only PostgREST adapter. It has localized loading, configuration, request-error, empty and not-found states. It never silently falls back to demo fixtures.
-- **Customer Auth (opt-in):** a bilingual sign-up/sign-in dialog, email-confirmation handling, tab-scoped session restore/refresh and logout are implemented behind VITE_DAWQLY_AUTH_MODE=live. Demo mode remains the default.
-- **Customer profile and addresses:** customers can edit their own profile and manage private delivery addresses with RLS-enforced ownership.
-- **Read-only order history (separately opt-in):** the account panel and `/orders` page show the signed-in customer's orders, item snapshots, statuses and exact currency totals only when VITE_DAWQLY_ORDER_HISTORY_MODE=live is enabled. This is not checkout or order submission.
+- **Demo marketplace:** fictional restaurant/menu fixtures and a browser-local cart draft for preview. It does not create real orders.
+- **Live public catalogue:** when VITE_DAWQLY_CATALOG_MODE=live is configured, the homepage, directory and restaurant detail routes read published catalogue records through a read-only Supabase/PostgREST adapter. Loading, error, empty and not-found states are explicit; a failed live query does not silently fall back to demo fixtures.
+- **Customer accounts:** bilingual sign-up/sign-in, email-confirmation handling, tab-scoped session restore/refresh and logout are behind VITE_DAWQLY_AUTH_MODE=live.
+- **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
+- **Customer order history:** a read-only account panel and /orders page are implemented behind VITE_DAWQLY_ORDER_HISTORY_MODE=live. They display server-stored order/item snapshots and status; they do not submit orders.
+- **Live cart and checkout UI:** /cart renders the live cart/checkout view when live catalogue mode is selected. The form maps a single restaurant's menu and modifier IDs, branch, delivery zone and customer details to the secure submit_order RPC. The submission gate remains OFF until VITE_DAWQLY_LIVE_CHECKOUT=true, Auth is enabled, the signed-in session is valid, and the required backend migrations have passed staging and production release gates.
+- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, plus a role-gated order queue and status-transition RPC client. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
 
-Live catalogue configuration uses only browser-safe values:
+Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
-- VITE_SUPABASE_URL
-- VITE_SUPABASE_PUBLISHABLE_KEY
-- VITE_DAWQLY_CATALOG_MODE=live
-- VITE_DAWQLY_AUTH_MODE=live (only after hosted Auth/RLS staging verification)
-- VITE_DAWQLY_ORDER_HISTORY_MODE=live (only after hosted order-schema/PostgREST staging verification)
+## What is not operational yet
 
-Never put a service-role key or any privileged secret in a VITE_* variable.
+- The connected Production database has no Auth users, restaurants, memberships, branches, categories, menu items or order records. The live catalogue therefore has no restaurant data to display.
+- The order schema and submit_order/transition_order_status RPCs are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
+- The Production database currently grants broad table privileges to both anon and authenticated, including TRUNCATE, REFERENCES and TRIGGER on the 16 inspected public tables. RLS does not govern TRUNCATE. The least-privilege ACL migration exists in the repository but is not applied. This is a release blocker; do not enable live operations before the exact migration chain is staged and verified.
+- No payment gateway, payment capture/refund, courier assignment/location tracking, automated restaurant/customer notifications, AI phone/WhatsApp agent or 3D menu viewer is implemented as an operational service.
+- The PWA provides a cached static shell and offline fallback only. It does not persist private records or support offline ordering/synchronization.
+- Public deployment and production publication have not been verified.
 
-### What is not operational yet
+## Verified Production backend state (2026-12-20)
 
-- Live catalogue data is empty in the connected Production database; the live pages will show the explicit empty state.
-- The cart remains a demo draft. /cart is intentionally blocked in live catalogue mode.
-- src/lib/checkout-rpc.ts is a typed, validated contract adapter only. It is not wired into the UI, and the live checkout gate must remain disabled until the order migrations are safely deployed and hosted staging verification passes.
-- Customer Auth, profile editing and private address CRUD are implemented behind the opt-in Auth flag. The read-only order history is separately gated and cannot be enabled against Production because its order tables are not deployed. The Auth profile-trigger, customer-address and order migrations are not applied to Production. Live checkout/order submission, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration and 3D menu viewer are not operational.
-- The project is not confirmed as publicly deployed or published.
-
-## Verified backend state
-
-The connected Supabase Production project currently has 16 public tables with RLS enabled and 14 currency records. Read-only inspection found no Auth users, restaurants, restaurant memberships, branches or menu items. It has no orders or order_items tables and no submit_order or transition_order_status RPCs.
-
-Only two migrations are recorded in the Production migration ledger:
+The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only inspection found 16 public tables with RLS enabled and 14 currency records. The migration ledger contains only:
 
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains seven later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation and customer addresses. They have not been applied to Production.
+The repository contains seven later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation and customer addresses. They are not recorded as applied in Production.
 
-**Important Production release blocker:** direct PostgreSQL privilege inspection found broad table privileges granted to both anon and authenticated, including TRUNCATE. RLS controls row access, but does not govern TRUNCATE. The reviewed least-privilege migration and its disposable-database tests are in the repository; they have not been applied to Production. See docs/production-release-gates-2026-12-19.md before enabling sign-up, onboarding or live operations. Customer Auth and addresses require the staged profile/address migrations and hosted Auth/PostgREST verification.
+The current Security Advisor reports two warnings for authenticated execution of SECURITY DEFINER functions: create_restaurant and set_restaurant_member. Their current Production definitions use an empty search_path, reject unauthenticated calls, and apply ownership checks where relevant. The warnings remain open. The repository also contains a later restaurant-creation quota migration that Production has not received.
+
+See docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for evidence and rollout constraints.
 
 ## PWA and offline behavior
 
-The installable PWA shell is implemented. The web app manifest and application icon are served from `public/`, and the service worker pre-caches the offline page and required shell assets. App navigation remains network-first and shows the bilingual offline page when the network is unavailable. Only same-origin static assets under `/assets/` and the explicit shell list are eligible for caching; API and PostgREST paths are excluded. Restaurant, menu, customer, cart and order data are not persisted by the service worker, so this is an offline fallback—not offline ordering or data synchronization.
+The installable PWA shell is implemented. The web app manifest and application icon are served from public/, and the service worker pre-caches the offline page and required shell assets. App navigation remains network-first and shows the bilingual offline page when the network is unavailable. Only same-origin static assets under /assets/ and the explicit shell list are eligible for caching; API and PostgREST paths are excluded. Restaurant, menu, customer, cart and order data are not persisted by the service worker, so this is an offline fallback—not offline ordering or data synchronization.
 
-A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message. This prevents a missing static file from breaking service-worker installation through `cache.addAll()`.
+A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message.
 
 ## Current verification
 
-The GitHub Actions `CI` workflow runs on every pull request and push to `main`. It performs the dependency audit, TypeScript check, ESLint, Prettier check, unit tests and production build. Verify the run attached to the exact commit before relying on its result; a green run on an earlier commit does not validate later changes.
+The GitHub Actions CI workflow runs on every pull request and push to main. It performs dependency auditing, TypeScript checks, ESLint, Prettier, unit tests and the production build. Verify the run attached to the exact commit before relying on its result; a green run on an earlier commit does not validate later changes.
 
-The SQL and local Supabase Auth/PostgREST workflows run separately for database-related changes or manual dispatch. Their success demonstrates disposable/local verification only; it does not mean that Production migrations were applied.
+Separate SQL and local Supabase Auth/PostgREST workflows verify disposable environments. Their success does not mean that Production migrations were applied or that hosted Staging has passed. No separate hosted Supabase Staging branch is currently provisioned for this project.
 
 ## Local development
 
@@ -78,12 +73,12 @@ scripts/verify-checkout-local.sh creates a temporary local PostgreSQL cluster wi
 
     bash scripts/verify-checkout-local.sh
 
-These checks are not a substitute for a hosted Supabase staging run with real Auth JWTs and PostgREST. Never run repository migration files against Production without schema reconciliation, staging verification, an approved maintenance window and a verified rollback/backup plan.
+The repository also contains a disposable Supabase CLI workflow that starts local Auth and PostgREST and runs HTTP integration tests. Neither local workflow substitutes for hosted staging with real project configuration. Never run repository migrations against Production without schema reconciliation, staged verification, a verified backup/rollback plan and an approved release window.
 
 ## Project references
 
-- ARCHITECTURE.md — current architecture and integration boundaries.
-- roadmap.md — implementation status and remaining release gates.
-- docs/phase-2-public-catalog-ui.md — live catalogue runtime configuration.
+- ARCHITECTURE.md — system architecture and integration boundaries.
+- roadmap.md — project status and remaining release gates.
+- docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
-- docs/production-release-gates-2026-12-19.md — read-only Production findings and safe rollout sequence.
+- docs/production-readiness-audit-2026-12-20.md — current read-only Production findings and release blockers.
