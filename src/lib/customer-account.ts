@@ -199,7 +199,7 @@ export async function updateCustomerProfile(
     },
     fetcher,
   );
-  const [profile] = requireRows<CustomerProfile>(payload, 1);
+  const profile = requireSingleRow<CustomerProfile>(payload);
   if (profile.user_id !== config.userId) {
     throw new CustomerAccountError("The profile does not belong to the signed-in customer.", "server");
   }
@@ -259,7 +259,7 @@ export async function updateCustomerAddress(
     { method: "PATCH", body: value, prefer: "return=representation" },
     fetcher,
   );
-  const [address] = requireRows<CustomerAddress>(payload, 1);
+  const address = requireSingleRow<CustomerAddress>(payload);
   if (address.id !== addressId || address.user_id !== config.userId) {
     throw new CustomerAccountError("The saved address failed ownership validation.", "server");
   }
