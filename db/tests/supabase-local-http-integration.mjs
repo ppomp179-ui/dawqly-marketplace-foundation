@@ -178,6 +178,219 @@ for (const label of ["customer", "customer2", "ownerA", "managerA", "editorA", "
 }
 pass("7 synthetic users signed up through real GoTrue and received real JWTs");
 
+// --- Customer profile and private address ownership ------------------------------
+{
+  const addressPath = "/rest/v1/customer_addresses?select=id,user_id,label,recipient_name,phone,city,address_line,details,is_default";
+  const addressInput = {
+    label: "home",
+    recipient_name: "HTTP Customer",
+    phone: "0599000000",
+    city: "Gaza",
+    address_line: "Nuseirat - Main Street",
+    details: "Near the market",
+  };
+  const createA = await http(addressPath, {
+    method: "POST",
+    token: users.customer.token,
+    body: { ...addressInput, user_id: users.customer.userId, is_default: false },
+    headers: { Prefer: "return=representation" },
+  });
+  assert(
+    createA.status === 201 && Array.isArray(createA.json) && createA.json.length === 1,
+    "customer A can create a private delivery address",
+    `HTTP ${createA.status}`,
+  );
+  const addressA = createA.json[0];
+  assert(
+    addressA.user_id === users.customer.userId && addressA.is_default === false,
+    "new customer address is owned by the authenticated identity and is not default",
+  );
+
+  const createB = await http(addressPath, {
+    method: "POST",
+    token: users.customer2.token,
+    body: {
+      ...addressInput,
+      recipient_name: "HTTP Customer B",
+      address_line: "Deir al-Balah - Central Street",
+      user_id: users.customer2.userId,
+      is_default: false,
+    },
+    headers: { Prefer: "return=representation" },
+  });
+  assert(
+    createB.status === 201 && Array.isArray(createB.json) && createB.json.length === 1,
+    "customer B can create their own private delivery address",
+    `HTTP ${createB.status}`,
+  );
+  const addressB = createB.json[0];
+
+  const anonymousAddresses = await http("/rest/v1/customer_addresses?select=id");
+  assert(
+    anonymousAddresses.status >= 400,
+    "anonymous users cannot query private customer addresses",
+    `HTTP ${anonymousAddresses.status}`,
+  );
+
+  const customerBReadsA = await http(
+    `/rest/v1/customer_addresses?select=id&id=eq.${addressA.id}`,
+    { token: users.customer2.token },
+  );
+  assert(
+    customerBReadsA.status === 200 &&
+      Array.isArray(customerBReadsA.json) &&
+      customerBReadsA.json.length === 0,
+    "customer B cannot read customer A address",
+  );
+
+  const spoofedInsert = await http(addressPath, {
+    method: "POST",
+    token: users.customer2.token,
+    body: { ...addressInput, user_id: users.customer.userId, is_default: false },
+    headers: { Prefer: "return=representation" },
+  });
+  assert(
+    spoofedInsert.status >= 400,
+    "customer B cannot create an address under customer A identity",
+    `HTTP ${spoofedInsert.status}`,
+  );
+
+  const setDefaultA = await rpc("set_default_customer_address", users.customer.token, {
+    p_address_id: addressA.id,
+  });
+  assert(
+    setDefaultA.status === 200 && setDefaultA.json === addressA.id,
+    "customer A can set their own default address atomically",
+    `HTTP ${setDefaultA.status}`,
+  );
+
+  const secondAddress = await http(addressPath, {
+    method: "POST",
+    token: users.customer.token,
+    body: {
+      ...addressInput,
+      label: "work",
+      recipient_name: "HTTP Customer",
+      address_line: "Gaza - Work Office",
+      user_id: users.customer.userId,
+      is_default: false,
+    },
+    headers: { Prefer: "return=representation" },
+  });
+  assert(
+    secondAddress.status === 201 &&
+      Array.isArray(secondAddress.json) &&
+      secondAddress.json.length === 1,
+    "customer A can add a second address",
+    `HTTP ${secondAddress.status}`,
+  );
+  const addressA2 = secondAddress.json[0];
+
+  const setDefaultA2 = await rpc("set_default_customer_address", users.customer.token, {
+    p_address_id: addressA2.id,
+  });
+  assert(
+    setDefaultA2.status === 200 && setDefaultA2.json === addressA2.id,
+    "switching the default address clears the previous default",
+    `HTTP ${setDefaultA2.status}`,
+  );
+
+  const addressesA = await http(
+    `/rest/v1/customer_addresses?select=id,is_default&user_id=eq.${users.customer.userId}&order=is_default.desc`,
+    { token: users.customer.token },
+  );
+  assert(
+    addressesA.status === 200 &&
+      Array.isArray(addressesA.json) &&
+      addressesA.json.filter((address) => address.is_default).length === 1 &&
+      addressesA.json.find((address) => address.is_default)?.id === addressA2.id,
+    "exactly one customer A address is default after a switch",
+  );
+
+  const crossDefault = await rpc("set_default_customer_address", users.customer2.token, {
+    p_address_id: addressA.id,
+  });
+  assert(
+    crossDefault.status >= 400,
+    "customer B cannot make customer A address their default",
+    `HTTP ${crossDefault.status}`,
+  );
+
+  const crossUpdate = await http(
+    `/rest/v1/customer_addresses?id=eq.${addressA.id}&user_id=eq.${users.customer2.userId}`,
+    {
+      method: "PATCH",
+      token: users.customer2.token,
+      body: { address_line: "Unauthorized edit" },
+      headers: { Prefer: "return=representation" },
+    },
+  );
+  assert(
+    crossUpdate.status === 200 && Array.isArray(crossUpdate.json) && crossUpdate.json.length === 0,
+    "customer B cannot update customer A address",
+  );
+
+  const clearDefault = await rpc("set_default_customer_address", users.customer.token, {
+    p_address_id: null,
+  });
+  assert(clearDefault.status === 200 && clearDefault.json === null, "customer A can clear their default address");
+
+  const ownUpdate = await http(
+    `/rest/v1/customer_addresses?id=eq.${addressA.id}&user_id=eq.${users.customer.userId}`,
+    {
+      method: "PATCH",
+      token: users.customer.token,
+      body: { address_line: "Nuseirat - Updated Street" },
+      headers: { Prefer: "return=representation" },
+    },
+  );
+  assert(
+    ownUpdate.status === 200 &&
+      Array.isArray(ownUpdate.json) &&
+      ownUpdate.json.length === 1 &&
+      ownUpdate.json[0].address_line === "Nuseirat - Updated Street",
+    "customer A can update their own address",
+  );
+
+  const crossDelete = await http(
+    `/rest/v1/customer_addresses?id=eq.${addressA2.id}&user_id=eq.${users.customer2.userId}`,
+    {
+      method: "DELETE",
+      token: users.customer2.token,
+      headers: { Prefer: "return=representation" },
+    },
+  );
+  assert(
+    crossDelete.status === 200 && Array.isArray(crossDelete.json) && crossDelete.json.length === 0,
+    "customer B cannot delete customer A address",
+  );
+
+  const ownDelete = await http(
+    `/rest/v1/customer_addresses?id=eq.${addressA2.id}&user_id=eq.${users.customer.userId}`,
+    {
+      method: "DELETE",
+      token: users.customer.token,
+      headers: { Prefer: "return=representation" },
+    },
+  );
+  assert(
+    ownDelete.status === 200 && Array.isArray(ownDelete.json) && ownDelete.json.length === 1,
+    "customer A can delete their own address",
+  );
+
+  const verifyB = await http(
+    `/rest/v1/customer_addresses?select=id&user_id=eq.${users.customer2.userId}`,
+    { token: users.customer2.token },
+  );
+  assert(
+    verifyB.status === 200 &&
+      Array.isArray(verifyB.json) &&
+      verifyB.json.length === 1 &&
+      verifyB.json[0].id === addressB.id,
+    "customer B retains only their own address after cross-tenant attempts",
+  );
+}
+
 seed({
   customer_id: users.customer.userId,
   customer2_id: users.customer2.userId,
