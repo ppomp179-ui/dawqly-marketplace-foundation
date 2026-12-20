@@ -23,11 +23,11 @@ const MENU_PAGE_SIZE = 200;
 const LIVE_CHECKOUT_ENABLED =
   import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
   isLiveCheckoutEnabled({
-  VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
-  VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
-  VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-  VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
-});
+    VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
+    VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
+    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+    VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  });
 
 export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const { t, locale } = useLocale();
@@ -138,7 +138,13 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     }
     try {
       const current = readLiveCart(window.localStorage);
-      const next = addLiveCartItem(current, data.restaurant.id, data.restaurant.slug, item.id, selected);
+      const next = addLiveCartItem(
+        current,
+        data.restaurant.id,
+        data.restaurant.slug,
+        item.id,
+        selected,
+      );
       if (!next) {
         setCartFeedback(
           current && current.restaurantId !== data.restaurant.id
@@ -152,7 +158,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
         return;
       }
       window.localStorage.setItem(LIVE_CART_STORAGE_KEY, JSON.stringify(next));
-      setCartFeedback(isArabic ? "تمت إضافة الصنف إلى سلة الطلب." : "Item added to your order cart.");
+      setCartFeedback(
+        isArabic ? "تمت إضافة الصنف إلى سلة الطلب." : "Item added to your order cart.",
+      );
     } catch {
       setCartFeedback(
         isArabic
@@ -463,15 +471,22 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                             </p>
                             <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
                               {assignment.group.options.map((option) => (
-                                <li key={option.id} className="flex items-center justify-between gap-3">
+                                <li
+                                  key={option.id}
+                                  className="flex items-center justify-between gap-3"
+                                >
                                   <label className="flex min-w-0 items-center gap-2">
                                     {LIVE_CHECKOUT_ENABLED ? (
                                       <input
                                         type="checkbox"
                                         className="size-4 shrink-0 accent-primary"
-                                        checked={(selectedOptionIds[item.id] ?? []).includes(option.id)}
+                                        checked={(selectedOptionIds[item.id] ?? []).includes(
+                                          option.id,
+                                        )}
                                         disabled={!item.is_available || !option.is_available}
-                                        onChange={(event) => toggleOption(item.id, option.id, event.target.checked)}
+                                        onChange={(event) =>
+                                          toggleOption(item.id, option.id, event.target.checked)
+                                        }
                                       />
                                     ) : null}
                                     <span>{isArabic ? option.name_ar : option.name_en}</span>
@@ -523,7 +538,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
               </p>
             ) : null}
             {LIVE_CHECKOUT_ENABLED && cartFeedback ? (
-              <p role="status" className="mt-4 rounded-xl border border-border bg-secondary/60 p-3 text-sm">
+              <p
+                role="status"
+                className="mt-4 rounded-xl border border-border bg-secondary/60 p-3 text-sm"
+              >
                 {cartFeedback}
               </p>
             ) : null}

@@ -154,7 +154,9 @@ export function removeLiveCartItem(cart: LiveCartDraft, key: string): LiveCartDr
   return setLiveCartQuantity(cart, key, 0);
 }
 
-export function readLiveCart(storage: Pick<Storage, "getItem" | "removeItem"> | null): LiveCartDraft | null {
+export function readLiveCart(
+  storage: Pick<Storage, "getItem" | "removeItem"> | null,
+): LiveCartDraft | null {
   if (!storage) return null;
   try {
     const raw = storage.getItem(LIVE_CART_STORAGE_KEY);

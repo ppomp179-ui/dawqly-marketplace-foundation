@@ -71,13 +71,7 @@ describe("identifier-only live cart", () => {
 
   it("does not exceed the server quantity cap and supports removal", () => {
     const atLimit = { ...cart, lines: [{ ...cart.lines[0]!, quantity: 50 }] };
-    const capped = addLiveCartItem(
-      atLimit,
-      RESTAURANT_ID,
-      "demo-restaurant",
-      ITEM_ID,
-      [OPTION_ID],
-    );
+    const capped = addLiveCartItem(atLimit, RESTAURANT_ID, "demo-restaurant", ITEM_ID, [OPTION_ID]);
     expect(capped?.lines[0]?.quantity).toBe(50);
 
     const removed = setLiveCartQuantity(atLimit, getLiveCartLineKey(atLimit.lines[0]!), 0);
@@ -87,7 +81,10 @@ describe("identifier-only live cart", () => {
 
   it("removes invalid persisted drafts instead of trusting stale browser data", () => {
     const values = new Map<string, string>([
-      [LIVE_CART_STORAGE_KEY, JSON.stringify({ ...cart, lines: [{ ...cart.lines[0], quantity: 999 }] })],
+      [
+        LIVE_CART_STORAGE_KEY,
+        JSON.stringify({ ...cart, lines: [{ ...cart.lines[0], quantity: 999 }] }),
+      ],
     ]);
     const storage = {
       getItem: (key: string) => values.get(key) ?? null,

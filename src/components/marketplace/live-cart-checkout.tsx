@@ -36,11 +36,11 @@ import {
 const CHECKOUT_ENABLED =
   import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
   isLiveCheckoutEnabled({
-  VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
-  VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
-  VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
-  VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
-});
+    VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
+    VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
+    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+    VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  });
 
 type LoadedCart = {
   restaurant: PublicRestaurantRecord;
@@ -84,9 +84,7 @@ function isCheckoutItemValid(item: PublicMenuItem, selectedIds: string[]): boole
   if (!item.is_available) return false;
   const availableOptionIds = new Set(
     item.modifier_groups.flatMap((assignment) =>
-      assignment.group.options
-        .filter((option) => option.is_available)
-        .map((option) => option.id),
+      assignment.group.options.filter((option) => option.is_available).map((option) => option.id),
     ),
   );
   if (selectedIds.some((id) => !availableOptionIds.has(id))) return false;
@@ -157,7 +155,8 @@ export function LiveCartCheckout() {
   const copy = isArabic
     ? {
         title: "سلة الطلب",
-        disabled: "إرسال الطلبات الحقيقية غير مفعّل بعد. تبقى هذه الصفحة للعرض إلى أن تجتاز بيئة الاختبار ومراجعة قاعدة البيانات بوابات الإطلاق.",
+        disabled:
+          "إرسال الطلبات الحقيقية غير مفعّل بعد. تبقى هذه الصفحة للعرض إلى أن تجتاز بيئة الاختبار ومراجعة قاعدة البيانات بوابات الإطلاق.",
         loading: "جارٍ تحميل بيانات المطعم...",
         loadError: "تعذر تحميل بيانات المطعم. أعد المحاولة بعد التحقق من الاتصال.",
         empty: "لا توجد أصناف في سلة الطلب.",
@@ -189,18 +188,23 @@ export function LiveCartCheckout() {
         submit: "إرسال الطلب",
         submitting: "جارٍ إرسال الطلب...",
         authRequired: "يجب تسجيل الدخول قبل إرسال الطلب.",
-        invalidCart: "تحتوي السلة على صنف غير متاح أو خيارات لم تعد صالحة. أعد اختيارها من قائمة المطعم.",
+        invalidCart:
+          "تحتوي السلة على صنف غير متاح أو خيارات لم تعد صالحة. أعد اختيارها من قائمة المطعم.",
         invalidFields: "أكمل الاسم والهاتف والمدينة والعنوان بشكل صحيح.",
         invalidBranch: "اختر فرعًا ومنطقة توصيل صالحة.",
         success: "تم تسجيل الطلب لدى الخادم. احتفظ برقم الطلب التالي.",
         orderNumber: "رقم الطلب",
-        orderNote: "هذه تأكيد عملية تسجيل الطلب فقط؛ الدفع الإلكتروني وتتبع المندوب غير متاحين في هذه المرحلة.",
-        retry: "يمكنك إعادة المحاولة بنفس البيانات؛ تستخدم إعادة المحاولة المفتاح نفسه لمنع إنشاء طلب مكرر.",
-        serverPricing: "الأسعار والرسوم النهائية يحسبها الخادم؛ لا تُرسل السلة أي إجماليات من المتصفح.",
+        orderNote:
+          "هذه تأكيد عملية تسجيل الطلب فقط؛ الدفع الإلكتروني وتتبع المندوب غير متاحين في هذه المرحلة.",
+        retry:
+          "يمكنك إعادة المحاولة بنفس البيانات؛ تستخدم إعادة المحاولة المفتاح نفسه لمنع إنشاء طلب مكرر.",
+        serverPricing:
+          "الأسعار والرسوم النهائية يحسبها الخادم؛ لا تُرسل السلة أي إجماليات من المتصفح.",
       }
     : {
         title: "Your order cart",
-        disabled: "Live order submission is not enabled yet. This page remains a preview until Staging and database security gates are completed.",
+        disabled:
+          "Live order submission is not enabled yet. This page remains a preview until Staging and database security gates are completed.",
         loading: "Loading restaurant details...",
         loadError: "Could not load restaurant details. Check your connection and retry.",
         empty: "Your order cart is empty.",
@@ -228,18 +232,23 @@ export function LiveCartCheckout() {
         fee: "Delivery fee",
         minimumHint: "The server validates the minimum and all prices when the order is submitted.",
         signIn: "Sign in before submitting your order.",
-        accountDisabled: "Customer accounts are not configured; an account-linked order cannot be submitted.",
+        accountDisabled:
+          "Customer accounts are not configured; an account-linked order cannot be submitted.",
         submit: "Submit order",
         submitting: "Submitting order...",
         authRequired: "You must sign in before submitting this order.",
-        invalidCart: "The cart contains an unavailable item or an option that is no longer valid. Re-select it from the restaurant menu.",
+        invalidCart:
+          "The cart contains an unavailable item or an option that is no longer valid. Re-select it from the restaurant menu.",
         invalidFields: "Enter a valid name, phone, city and delivery address.",
         invalidBranch: "Choose a valid branch and delivery zone.",
         success: "The server accepted your order. Keep the order reference below.",
         orderNumber: "Order reference",
-        orderNote: "This confirms order registration only. Online payment and courier tracking are not available in this phase.",
-        retry: "You can retry the same details; safe retries reuse the same key to prevent duplicate orders.",
-        serverPricing: "The server calculates final prices and fees; the browser never sends cart totals.",
+        orderNote:
+          "This confirms order registration only. Online payment and courier tracking are not available in this phase.",
+        retry:
+          "You can retry the same details; safe retries reuse the same key to prevent duplicate orders.",
+        serverPricing:
+          "The server calculates final prices and fees; the browser never sends cart totals.",
       };
 
   const selectedBranch = catalog?.catalog.branches.find((branch) => branch.id === branchId) ?? null;
@@ -515,7 +524,9 @@ export function LiveCartCheckout() {
         <section className="mx-auto max-w-2xl rounded-3xl border border-border bg-card p-8 text-center">
           <h1 className="text-2xl font-bold text-primary">{copy.success}</h1>
           <p className="mt-5 text-sm font-semibold text-muted-foreground">{copy.orderNumber}</p>
-          <p className="mt-2 break-all font-mono text-lg" dir="ltr">{confirmedOrderId}</p>
+          <p className="mt-2 break-all font-mono text-lg" dir="ltr">
+            {confirmedOrderId}
+          </p>
           <p className="mt-5 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
           <Button asChild className="mt-6">
             <Link to="/restaurants">{isArabic ? "العودة إلى المطاعم" : "Back to restaurants"}</Link>
@@ -567,7 +578,10 @@ export function LiveCartCheckout() {
       ) : null}
 
       {catalogState === "error" ? (
-        <p role="alert" className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm">
+        <p
+          role="alert"
+          className="mt-8 rounded-2xl border border-destructive/40 bg-destructive/5 p-6 text-sm"
+        >
           {copy.loadError}
         </p>
       ) : null}
@@ -606,7 +620,9 @@ export function LiveCartCheckout() {
                     <div>
                       <h3 className="font-bold">{isArabic ? item.name_ar : item.name_en}</h3>
                       {selectedNames.length > 0 ? (
-                        <p className="mt-2 text-sm text-muted-foreground">{selectedNames.join(" · ")}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {selectedNames.join(" · ")}
+                        </p>
                       ) : null}
                       <p className="mt-2 text-xs text-muted-foreground">{currency(item.price)}</p>
                     </div>
@@ -623,7 +639,9 @@ export function LiveCartCheckout() {
                       >
                         −
                       </Button>
-                      <span className="min-w-8 text-center font-semibold" dir="ltr">{line.quantity}</span>
+                      <span className="min-w-8 text-center font-semibold" dir="ltr">
+                        {line.quantity}
+                      </span>
                       <Button
                         type="button"
                         size="sm"
@@ -655,7 +673,9 @@ export function LiveCartCheckout() {
           <aside className="h-fit space-y-5 rounded-2xl border border-border bg-secondary/50 p-6">
             <form className="space-y-4" onSubmit={(event) => void onSubmit(event)}>
               <div className="space-y-2">
-                <label htmlFor="live-checkout-branch" className="text-sm font-semibold">{copy.branch}</label>
+                <label htmlFor="live-checkout-branch" className="text-sm font-semibold">
+                  {copy.branch}
+                </label>
                 <select
                   id="live-checkout-branch"
                   value={branchId}
@@ -673,7 +693,9 @@ export function LiveCartCheckout() {
               </div>
 
               <div className="space-y-2">
-                <label htmlFor="live-checkout-zone" className="text-sm font-semibold">{copy.zone}</label>
+                <label htmlFor="live-checkout-zone" className="text-sm font-semibold">
+                  {copy.zone}
+                </label>
                 <select
                   id="live-checkout-zone"
                   value={zoneId}
@@ -692,10 +714,12 @@ export function LiveCartCheckout() {
                 {selectedZone ? (
                   <div className="rounded-xl bg-background p-3 text-xs">
                     <p className="flex justify-between gap-2">
-                      <span>{copy.fee}</span><b dir="ltr">{currency(selectedZone.delivery_fee)}</b>
+                      <span>{copy.fee}</span>
+                      <b dir="ltr">{currency(selectedZone.delivery_fee)}</b>
                     </p>
                     <p className="mt-2 flex justify-between gap-2">
-                      <span>{copy.minOrder}</span><b dir="ltr">{currency(selectedZone.minimum_order)}</b>
+                      <span>{copy.minOrder}</span>
+                      <b dir="ltr">{currency(selectedZone.minimum_order)}</b>
                     </p>
                   </div>
                 ) : null}
@@ -713,24 +737,34 @@ export function LiveCartCheckout() {
                 </div>
               ) : null}
               {status === "disabled" ? (
-                <p role="alert" className="text-sm text-destructive">{copy.accountDisabled}</p>
+                <p role="alert" className="text-sm text-destructive">
+                  {copy.accountDisabled}
+                </p>
               ) : null}
               {status === "loading" ? (
-                <p role="status" className="text-sm text-muted-foreground">{copy.signIn}</p>
+                <p role="status" className="text-sm text-muted-foreground">
+                  {copy.signIn}
+                </p>
               ) : null}
 
               {status === "signed-in" ? (
                 <div className="space-y-3 border-t border-border pt-4">
                   <h2 className="font-bold">{isArabic ? "بيانات التوصيل" : "Delivery details"}</h2>
                   {addressState === "loading" ? (
-                    <p role="status" className="text-xs text-muted-foreground">{copy.addressLoading}</p>
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {copy.addressLoading}
+                    </p>
                   ) : null}
                   {addressState === "error" ? (
-                    <p role="status" className="text-xs text-muted-foreground">{copy.addressError}</p>
+                    <p role="status" className="text-xs text-muted-foreground">
+                      {copy.addressError}
+                    </p>
                   ) : null}
                   {addresses.length > 0 ? (
                     <div className="space-y-2">
-                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">{copy.savedAddress}</label>
+                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">
+                        {copy.savedAddress}
+                      </label>
                       <select
                         id="live-checkout-address"
                         value={selectedAddressId}
@@ -746,12 +780,50 @@ export function LiveCartCheckout() {
                       </select>
                     </div>
                   ) : null}
-                  <LocalizedField id="live-checkout-name" label={copy.name} value={fields.name} onChange={(value) => updateField("name", value)} required maxLength={160} />
-                  <LocalizedField id="live-checkout-phone" label={copy.phone} value={fields.phone} onChange={(value) => updateField("phone", value)} required maxLength={40} dir="ltr" />
-                  <LocalizedField id="live-checkout-city" label={copy.city} value={fields.city} onChange={(value) => updateField("city", value)} required maxLength={120} />
-                  <LocalizedField id="live-checkout-address" label={copy.address} value={fields.addressLine} onChange={(value) => updateField("addressLine", value)} required maxLength={500} />
-                  <LocalizedField id="live-checkout-details" label={copy.details} value={fields.details} onChange={(value) => updateField("details", value)} maxLength={500} />
-                  <label htmlFor="live-checkout-note" className="block space-y-2 text-sm font-semibold">
+                  <LocalizedField
+                    id="live-checkout-name"
+                    label={copy.name}
+                    value={fields.name}
+                    onChange={(value) => updateField("name", value)}
+                    required
+                    maxLength={160}
+                  />
+                  <LocalizedField
+                    id="live-checkout-phone"
+                    label={copy.phone}
+                    value={fields.phone}
+                    onChange={(value) => updateField("phone", value)}
+                    required
+                    maxLength={40}
+                    dir="ltr"
+                  />
+                  <LocalizedField
+                    id="live-checkout-city"
+                    label={copy.city}
+                    value={fields.city}
+                    onChange={(value) => updateField("city", value)}
+                    required
+                    maxLength={120}
+                  />
+                  <LocalizedField
+                    id="live-checkout-address"
+                    label={copy.address}
+                    value={fields.addressLine}
+                    onChange={(value) => updateField("addressLine", value)}
+                    required
+                    maxLength={500}
+                  />
+                  <LocalizedField
+                    id="live-checkout-details"
+                    label={copy.details}
+                    value={fields.details}
+                    onChange={(value) => updateField("details", value)}
+                    maxLength={500}
+                  />
+                  <label
+                    htmlFor="live-checkout-note"
+                    className="block space-y-2 text-sm font-semibold"
+                  >
                     <span>{copy.note}</span>
                     <textarea
                       id="live-checkout-note"
@@ -766,13 +838,19 @@ export function LiveCartCheckout() {
               ) : null}
 
               {hasInvalidItems ? (
-                <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <p
+                  role="alert"
+                  className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                >
                   {copy.invalidCart}
                 </p>
               ) : null}
               <p className="text-xs leading-6 text-muted-foreground">{copy.minimumHint}</p>
               {feedback ? (
-                <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                <p
+                  role="alert"
+                  className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm"
+                >
                   {feedback}
                 </p>
               ) : null}
