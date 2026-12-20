@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
+import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
   createWorkspaceBranch,
@@ -1140,6 +1141,8 @@ export function RestaurantWorkspaceDashboard() {
             ) : null}
             <p className="mt-5 text-xs leading-6 text-muted-foreground">{copy.publishedNote}</p>
           </section>
+
+          <RestaurantOrderQueue restaurant={restaurant} />
         </section>
       ) : null}
     </main>
