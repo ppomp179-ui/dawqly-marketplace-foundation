@@ -19,20 +19,20 @@ BEGIN
 END;
 $profile$;
 
--- Backfill profiles for any Auth identities that predate this trigger.
+REVOKE ALL ON FUNCTION dawqly_private.create_profile_for_auth_user()
+  FROM PUBLIC, anon, authenticated;
+
+-- Install the trigger before backfilling so concurrent Auth signups cannot be missed.
+CREATE TRIGGER dawqly_auth_user_profile_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW
+  EXECUTE FUNCTION dawqly_private.create_profile_for_auth_user();
+
 INSERT INTO public.profiles (user_id, display_name)
 SELECT
   auth_user.id,
   COALESCE(NULLIF(pg_catalog.btrim(auth_user.raw_user_meta_data ->> 'display_name'), ''), '')
 FROM auth.users AS auth_user
 ON CONFLICT (user_id) DO NOTHING;
-
-REVOKE ALL ON FUNCTION dawqly_private.create_profile_for_auth_user()
-  FROM PUBLIC, anon, authenticated;
-
-CREATE TRIGGER dawqly_auth_user_profile_created
-  AFTER INSERT ON auth.users
-  FOR EACH ROW
-  EXECUTE FUNCTION dawqly_private.create_profile_for_auth_user();
 
 COMMIT;
