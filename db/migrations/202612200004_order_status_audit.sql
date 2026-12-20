@@ -19,11 +19,6 @@ AS $function$
 DECLARE
   v_actor uuid := auth.uid();
 BEGIN
-  IF v_actor IS NULL THEN
-    RAISE EXCEPTION 'Authenticated actor required for order status audit'
-      USING ERRCODE = '42501';
-  END IF;
-
   INSERT INTO public.audit_events (
     restaurant_id,
     actor_user_id,
@@ -40,7 +35,11 @@ BEGIN
     'UPDATE',
     pg_catalog.jsonb_build_object(
       'previous_status', OLD.status::text,
-      'new_status', NEW.status::text
+      'new_status', NEW.status::text,
+      'actor_role', COALESCE(
+        NULLIF(pg_catalog.current_setting('request.jwt.claim.role', true), ''),
+        'database'
+      )
     )
   );
 
@@ -50,6 +49,9 @@ $function$;
 
 REVOKE ALL ON FUNCTION dawqly_private.audit_order_status_change()
   FROM PUBLIC, anon, authenticated;
+
+CREATE INDEX audit_events_entity_lookup
+  ON public.audit_events(restaurant_id, entity_type, entity_id, occurred_at DESC, id DESC);
 
 CREATE TRIGGER orders_status_audit
   AFTER UPDATE OF status ON public.orders
