@@ -26,10 +26,11 @@ const RESTAURANT_ID = "a1000000-0000-4000-8000-000000000002";
 const CATEGORY_ID = "a1000000-0000-4000-8000-000000000003";
 const ITEM_ID = "a1000000-0000-4000-8000-000000000004";
 
+const ACCESS_TOKEN = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "authenticated" }))}.signature`;
 const CONFIG: RestaurantWorkspaceConfig = {
   url: "https://example.supabase.co",
   publishableKey: "sb_publishable_test_key",
-  accessToken: "signed-in-user-access-token",
+  accessToken: ACCESS_TOKEN,
   userId: USER_ID,
 };
 
@@ -633,15 +634,23 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(init?.method).toBe("PATCH");
   });
 
-  it("rejects privileged keys and malformed configuration before making a request", async () => {
+  it("rejects privileged keys, mismatched JWTs and unsafe origins before making a request", async () => {
     const fetcher = vi.fn<typeof fetch>();
-    await expect(
-      fetchRestaurantWorkspace(
-        { ...CONFIG, publishableKey: "sb_secret_not-for-browser" },
-        {},
-        fetcher,
-      ),
-    ).rejects.toMatchObject({ code: "configuration" });
+    const serviceToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
+    const mismatchedToken = `header.${btoa(JSON.stringify({ sub: RESTAURANT_ID, role: "authenticated" }))}.signature`;
+
+    for (const config of [
+      { ...CONFIG, publishableKey: "sb_secret_not-for-browser" },
+      { ...CONFIG, accessToken: serviceToken },
+      { ...CONFIG, accessToken: mismatchedToken },
+      { ...CONFIG, url: "https://attacker.example" },
+      { ...CONFIG, url: "https://example.supabase.co:8443" },
+      { ...CONFIG, url: "https://example.supabase.co?next=https://attacker.example" },
+    ]) {
+      await expect(fetchRestaurantWorkspace(config, {}, fetcher)).rejects.toMatchObject({
+        code: "configuration",
+      });
+    }
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
