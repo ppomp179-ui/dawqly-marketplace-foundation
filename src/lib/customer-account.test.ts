@@ -14,10 +14,11 @@ import {
 
 const USER_ID = "f2900000-0000-4000-8000-000000000001";
 const ADDRESS_ID = "f2910000-0000-4000-8000-000000000001";
+const ACCESS_TOKEN = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "authenticated" }))}.signature`;
 const CONFIG: CustomerAccountConfig = {
   url: "https://example.supabase.co",
   publishableKey: "sb_publishable_test_key",
-  accessToken: "signed-in-access-token",
+  accessToken: ACCESS_TOKEN,
   userId: USER_ID,
 };
 const ADDRESS_INPUT = {
@@ -52,6 +53,26 @@ function jsonResponse(payload: unknown, status = 200): Response {
 }
 
 describe("customer profile and address API", () => {
+  it("rejects unsafe Supabase origins and tokens before sending private customer data", async () => {
+    const serviceToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
+    const mismatchedToken = `header.${btoa(JSON.stringify({ sub: ADDRESS_ID, role: "authenticated" }))}.signature`;
+    const fetcher = vi.fn<typeof fetch>();
+
+    for (const config of [
+      { ...CONFIG, url: "https://attacker.example" },
+      { ...CONFIG, url: "https://user:password@example.supabase.co" },
+      { ...CONFIG, url: "https://example.supabase.co/rest/v1" },
+      { ...CONFIG, publishableKey: "sb_secret_test_key" },
+      { ...CONFIG, accessToken: serviceToken },
+      { ...CONFIG, accessToken: mismatchedToken },
+    ]) {
+      await expect(fetchCustomerProfile(config, fetcher)).rejects.toMatchObject({
+        code: "configuration",
+      });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("fetches only the signed-in customer's profile using the access token", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([PROFILE]));
     await expect(fetchCustomerProfile(CONFIG, fetcher)).resolves.toEqual(PROFILE);
