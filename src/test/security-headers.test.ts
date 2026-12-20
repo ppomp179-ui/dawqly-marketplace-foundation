@@ -28,6 +28,45 @@ describe("security headers", () => {
     expect(csp["font-src"]).toContain("https://fonts.gstatic.com");
   });
 
+  it("allows only the configured Supabase HTTPS origin in production", () => {
+    const headers = getSecurityHeaders({
+      supabaseUrl: "https://project-ref.supabase.co/custom/path?ignored=true",
+    });
+    const csp = directives(headers["content-security-policy"] ?? "");
+
+    expect(csp["connect-src"]).toBe("'self' https://project-ref.supabase.co");
+    expect(csp["connect-src"]).not.toContain("custom");
+    expect(csp["connect-src"]).not.toContain("ignored");
+  });
+
+  it("does not widen production connect-src for untrusted or insecure URLs", () => {
+    for (const supabaseUrl of [
+      "https://example.com",
+      "http://project-ref.supabase.co",
+      "javascript:alert(1)",
+      "not-a-url",
+    ]) {
+      const headers = getSecurityHeaders({ supabaseUrl });
+      const csp = directives(headers["content-security-policy"] ?? "");
+      expect(csp["connect-src"]).toBe("'self'");
+    }
+  });
+
+  it("allows a loopback Supabase URL only in development", () => {
+    const devHeaders = getSecurityHeaders({
+      isDev: true,
+      supabaseUrl: "http://127.0.0.1:54321",
+    });
+    const devCsp = directives(devHeaders["content-security-policy"] ?? "");
+    expect(devCsp["connect-src"]).toBe("'self' http://127.0.0.1:54321 ws: wss:");
+
+    const productionHeaders = getSecurityHeaders({
+      supabaseUrl: "http://127.0.0.1:54321",
+    });
+    const productionCsp = directives(productionHeaders["content-security-policy"] ?? "");
+    expect(productionCsp["connect-src"]).toBe("'self'");
+  });
+
   it("sets baseline browser hardening headers and HSTS in production", () => {
     const headers = getSecurityHeaders();
 
