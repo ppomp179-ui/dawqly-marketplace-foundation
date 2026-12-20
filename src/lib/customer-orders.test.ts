@@ -89,6 +89,17 @@ describe("customer order history reader", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("accepts the restaurant delivery handoff status in customer order history", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...ORDER, status: "out_for_delivery" }]))
+      .mockResolvedValueOnce(jsonResponse([ITEM]))
+      .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]));
+
+    const history = await fetchCustomerOrderHistory(CONFIG, {}, fetcher);
+    expect(history[0]?.status).toBe("out_for_delivery");
+  });
+
   it("loads only the current customer's orders, items, and currency metadata", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
