@@ -103,7 +103,7 @@ export function isRestaurantAuthEnabled(env: { VITE_DAWQLY_AUTH_MODE?: string })
 type FetchOptions = {
   method?: "GET" | "POST" | "PATCH";
   body?: Record<string, unknown>;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
