@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  RestaurantOrderAuditError,
   fetchRestaurantOrderAuditEvents,
   type RestaurantOrderAuditConfig,
 } from "@/lib/restaurant-order-audit";
