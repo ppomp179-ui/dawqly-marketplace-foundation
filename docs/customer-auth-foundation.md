@@ -46,7 +46,6 @@ The account dialog supports profile editing and address create/read/update/delet
 - CI applies and rolls back the address migration in the full disposable migration chain.
 - These tests are not hosted staging verification or Production activation. The Auth and address migrations remain unapplied to Production until the exact Production ledger/schema is reconciled and a hosted staging/backup/rollback plan is approved.
 
-
 ## Read-only order history
 
 Customer order history is separately disabled by default and requires `VITE_DAWQLY_ORDER_HISTORY_MODE=live`. The account panel and `/orders` page then read only orders where `customer_id` matches the current Auth identity, followed by the corresponding immutable item snapshots and currency precision. Numeric values remain decimal strings and are formatted using the currency's declared minor units. Every order and item is validated again before rendering.
