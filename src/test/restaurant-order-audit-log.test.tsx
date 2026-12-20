@@ -107,7 +107,9 @@ describe("RestaurantOrderAuditLog", () => {
   it("shows an explicit empty state when there are no events", async () => {
     mocks.fetchRestaurantOrderAuditEvents.mockResolvedValueOnce([]);
     renderLog();
-    expect(await screen.findByText("No order status changes have been recorded yet.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No order status changes have been recorded yet."),
+    ).toBeInTheDocument();
   });
 
   it("shows a permission/network error without rendering stale events", async () => {
