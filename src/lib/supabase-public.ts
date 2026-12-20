@@ -422,7 +422,9 @@ function isPublicBusinessHourRecord(value: unknown): value is PublicBusinessHour
     !validTime(closesAt) ||
     typeof closesNextDay !== "boolean" ||
     value["is_published"] !== true
-  ) return false;
+  ) {
+    return false;
+  }
   const toMinutes = (time: string) => {
     const [hours = "0", minutes = "0"] = time.split(":");
     return Number(hours) * 60 + Number(minutes);
@@ -571,80 +573,80 @@ export async function fetchPublishedRestaurantCatalog(
     businessHourRows,
     deliveryZoneRows,
   ] = await Promise.all([
-      fetchPublicRows(
-        "currencies",
-        "code,minor_units",
-        { code: "eq." + normalizedCurrencyCode },
-        "code.asc",
-        currencyOptions,
-        isPublicCurrencyRecord,
-        { defaultPageSize: 1, maxPageSize: 1 },
-      ),
-      fetchPublicRows(
-        "branches",
-        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "name_ar.asc,id.asc",
-        relatedDataOptions,
-        isPublicBranchRecord,
-      ),
-      fetchPublicRows(
-        "categories",
-        "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "sort_order.asc,name_ar.asc,id.asc",
-        relatedDataOptions,
-        isPublicCategoryRecord,
-      ),
-      fetchPublicRows(
-        "menu_items",
-        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "sort_order.asc,name_ar.asc,id.asc",
-        options,
-        isPublicMenuItemRow,
-      ),
-      fetchPublicRows(
-        "menu_item_modifier_groups",
-        "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "sort_order.asc,id.asc",
-        relatedDataOptions,
-        isPublicMenuItemModifierGroupRow,
-      ),
-      fetchPublicRows(
-        "modifier_groups",
-        "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "name_ar.asc,id.asc",
-        relatedDataOptions,
-        isPublicModifierGroupRow,
-      ),
-      fetchPublicRows(
-        "modifier_options",
-        "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "name_ar.asc,id.asc",
-        relatedDataOptions,
-        isPublicModifierOptionRow,
-      ),
-      fetchPublicRows(
-        "business_hours",
-        "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "branch_id.asc,weekday.asc,opens_at.asc,id.asc",
-        relatedDataOptions,
-        isPublicBusinessHourRecord,
-      ),
-      fetchPublicRows(
-        "delivery_zones",
-        "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
-        { ...restaurantFilter, is_published: "eq.true" },
-        "branch_id.asc,name_ar.asc,id.asc",
-        relatedDataOptions,
-        isPublicDeliveryZoneRecord,
-      ),
-    ]);
+    fetchPublicRows(
+      "currencies",
+      "code,minor_units",
+      { code: "eq." + normalizedCurrencyCode },
+      "code.asc",
+      currencyOptions,
+      isPublicCurrencyRecord,
+      { defaultPageSize: 1, maxPageSize: 1 },
+    ),
+    fetchPublicRows(
+      "branches",
+      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicBranchRecord,
+    ),
+    fetchPublicRows(
+      "categories",
+      "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc,name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicCategoryRecord,
+    ),
+    fetchPublicRows(
+      "menu_items",
+      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc,name_ar.asc,id.asc",
+      options,
+      isPublicMenuItemRow,
+    ),
+    fetchPublicRows(
+      "menu_item_modifier_groups",
+      "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "sort_order.asc,id.asc",
+      relatedDataOptions,
+      isPublicMenuItemModifierGroupRow,
+    ),
+    fetchPublicRows(
+      "modifier_groups",
+      "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicModifierGroupRow,
+    ),
+    fetchPublicRows(
+      "modifier_options",
+      "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicModifierOptionRow,
+    ),
+    fetchPublicRows(
+      "business_hours",
+      "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "branch_id.asc,weekday.asc,opens_at.asc,id.asc",
+      relatedDataOptions,
+      isPublicBusinessHourRecord,
+    ),
+    fetchPublicRows(
+      "delivery_zones",
+      "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "branch_id.asc,name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicDeliveryZoneRecord,
+    ),
+  ]);
 
   const currency = currencyRows[0];
   if (!currency) {
