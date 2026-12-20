@@ -15,6 +15,7 @@ describe("DAWQLY routing", () => {
     ["/restaurants", "/restaurants/"],
     ["/restaurants/ajeena", "/restaurants/$slug"],
     ["/cart", "/cart"],
+    ["/restaurant-dashboard", "/restaurant-dashboard"],
     ["/how-it-works", "/how-it-works"],
   ])("matches %s to a real page", (path, expectedRoute) => {
     expect(leafRoute(path)).toBe(expectedRoute);
