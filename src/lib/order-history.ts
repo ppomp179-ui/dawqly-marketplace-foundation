@@ -50,31 +50,31 @@ function parseOrder(value: unknown): CustomerOrder | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
   if (
-    typeof row.id !== "string" ||
-    !UUID.test(row.id) ||
-    typeof row.restaurant_id !== "string" ||
-    !UUID.test(row.restaurant_id) ||
-    typeof row.status !== "string" ||
-    !STATUSES.has(row.status as CustomerOrder["status"]) ||
-    typeof row.currency_code !== "string" ||
-    !isSupportedCurrency(row.currency_code) ||
-    !isDecimal(row.subtotal) ||
-    !isDecimal(row.delivery_fee) ||
-    !isDecimal(row.total) ||
-    typeof row.created_at !== "string" ||
-    !Number.isFinite(Date.parse(row.created_at))
+    typeof row["id"] !== "string" ||
+    !UUID.test(row["id"]) ||
+    typeof row["restaurant_id"] !== "string" ||
+    !UUID.test(row["restaurant_id"]) ||
+    typeof row["status"] !== "string" ||
+    !STATUSES.has(row["status"] as CustomerOrder["status"]) ||
+    typeof row["currency_code"] !== "string" ||
+    !isSupportedCurrency(row["currency_code"]) ||
+    !isDecimal(row["subtotal"]) ||
+    !isDecimal(row["delivery_fee"]) ||
+    !isDecimal(row["total"]) ||
+    typeof row["created_at"] !== "string" ||
+    !Number.isFinite(Date.parse(row["created_at"]))
   ) {
     return null;
   }
   return {
-    id: row.id,
-    restaurant_id: row.restaurant_id,
-    status: row.status as CustomerOrder["status"],
-    currency_code: row.currency_code as CurrencyCode,
-    subtotal: row.subtotal,
-    delivery_fee: row.delivery_fee,
-    total: row.total,
-    created_at: row.created_at,
+    id: row["id"],
+    restaurant_id: row["restaurant_id"],
+    status: row["status"] as CustomerOrder["status"],
+    currency_code: row["currency_code"] as CurrencyCode,
+    subtotal: row["subtotal"],
+    delivery_fee: row["delivery_fee"],
+    total: row["total"],
+    created_at: row["created_at"],
   };
 }
 
