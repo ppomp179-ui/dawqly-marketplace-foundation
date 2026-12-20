@@ -282,10 +282,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
       {ORDER_QUEUE_ENABLED && status === "signed-in" && orders.length > 0 ? (
         <div className="mt-5 space-y-3">
           {orders.map((order) => {
-            const date = new Date(order.created_at).toLocaleString(
-              isArabic ? "ar-PS" : "en-PS",
-              { dateStyle: "medium", timeStyle: "short" },
-            );
+            const date = new Date(order.created_at).toLocaleString(isArabic ? "ar-PS" : "en-PS", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            });
             const actions = transitionButtons(order);
             return (
               <article key={order.id} className="overflow-hidden rounded-xl border border-border">
@@ -299,7 +299,9 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                       <span>{copy.placed}:</span>
                       <time dateTime={order.created_at}>{date}</time>
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">{branchName(order.branch_id)}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {branchName(order.branch_id)}
+                    </p>
                   </div>
                   <span
                     className={
@@ -322,7 +324,9 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground">{copy.phone}</p>
-                      <p className="mt-1 text-sm" dir="ltr">{order.customer_phone}</p>
+                      <p className="mt-1 text-sm" dir="ltr">
+                        {order.customer_phone}
+                      </p>
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
