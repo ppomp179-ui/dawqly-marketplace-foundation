@@ -2,12 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   RestaurantWorkspaceError,
+  createWorkspaceBranch,
   createWorkspaceCategory,
   createWorkspaceMenuItem,
   fetchRestaurantWorkspace,
   isRestaurantAuthEnabled,
+  updateWorkspaceBranch,
   updateWorkspaceMenuItem,
   type RestaurantWorkspaceConfig,
+  type WorkspaceBranch,
 } from "@/lib/restaurant-workspace";
 
 const USER_ID = "a1000000-0000-4000-8000-000000000001";
@@ -161,6 +164,86 @@ describe("restaurant workspace feature gate and data adapter", () => {
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
       code: "server",
     });
+  });
+
+  it("creates and updates branches with tenant-scoped writes and validated timezone", async () => {
+    const branch: WorkspaceBranch = {
+      id: "a1000000-0000-4000-8000-000000000005",
+      restaurant_id: RESTAURANT_ID,
+      name_ar: "فرع النصيرات",
+      name_en: "Nuseirat branch",
+      public_address_ar: "النصيرات",
+      public_address_en: "Nuseirat",
+      timezone: "Asia/Gaza",
+      is_published: false,
+    };
+    const createFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([branch]));
+    const created = await createWorkspaceBranch(
+      CONFIG,
+      RESTAURANT_ID,
+      {
+        name_ar: " فرع النصيرات ",
+        name_en: " Nuseirat branch ",
+        public_address_ar: "النصيرات",
+        public_address_en: "Nuseirat",
+      },
+      createFetcher,
+    );
+    expect(created).toEqual(branch);
+    const [, createInit] = createFetcher.mock.calls[0] ?? [];
+    expect(createInit?.method).toBe("POST");
+    expect(JSON.parse(String(createInit?.body))).toMatchObject({
+      restaurant_id: RESTAURANT_ID,
+      name_ar: "فرع النصيرات",
+      timezone: "Asia/Gaza",
+      is_published: false,
+    });
+
+    const published = { ...branch, is_published: true };
+    const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([published]));
+    await expect(
+      updateWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        branch.id,
+        { is_published: true },
+        updateFetcher,
+      ),
+    ).resolves.toEqual(published);
+    const [url, updateInit] = updateFetcher.mock.calls[0] ?? [];
+    expect(String(url)).toContain(`id=eq.${branch.id}`);
+    expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
+    expect(JSON.parse(String(updateInit?.body))).toEqual({ is_published: true });
+    expect(updateInit?.method).toBe("PATCH");
+  });
+
+  it("rejects invalid branch timezone and oversized address before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      createWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          name_ar: "فرع",
+          name_en: "Branch",
+          timezone: "Not/A_Real_Zone",
+        },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      createWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          name_ar: "فرع",
+          name_en: "Branch",
+          public_address_ar: "أ".repeat(501),
+        },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("creates a category only with valid bilingual names and validates the returned tenant", async () => {
