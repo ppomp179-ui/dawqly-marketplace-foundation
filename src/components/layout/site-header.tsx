@@ -53,7 +53,17 @@ export function SiteHeader() {
   const links = [
     { to: "/", label: t.navHome, exact: true },
     { to: "/restaurants", label: t.navRestaurants, exact: false },
-    { to: "/cart", label: locale === "ar" ? "السلة التجريبية" : "Demo cart", exact: true },
+    {
+      to: "/cart",
+      label: isLiveCatalogEnabled()
+        ? locale === "ar"
+          ? "سلة الطلب"
+          : "Order cart"
+        : locale === "ar"
+          ? "السلة التجريبية"
+          : "Demo cart",
+      exact: true,
+    },
     ...(orderHistoryEnabled
       ? ([{ to: "/orders", label: locale === "ar" ? "طلباتي" : "My orders", exact: true }] as const)
       : []),
