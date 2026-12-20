@@ -38,6 +38,7 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [currencies, setCurrencies] = useState<WorkspaceCurrency[]>([]);
   const [loadingCurrencies, setLoadingCurrencies] = useState(true);
+  const [currencyRetry, setCurrencyRetry] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +53,7 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
         slugHint: "أحرف إنجليزية صغيرة وأرقام وشرطات فقط، مثل gaza-kitchen.",
         currency: "عملة المطعم",
         loading: "جارٍ تحميل العملات...",
+        retry: "إعادة المحاولة",
         submit: "إنشاء المطعم",
         submitting: "جارٍ إنشاء المطعم...",
         noCurrencies: "تعذر تحميل العملات المدعومة. أعد المحاولة.",
@@ -68,6 +70,7 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
         slugHint: "Use lowercase English letters, numbers and hyphens, for example gaza-kitchen.",
         currency: "Restaurant currency",
         loading: "Loading supported currencies...",
+        retry: "Retry",
         submit: "Create restaurant",
         submitting: "Creating restaurant...",
         noCurrencies: "Supported currencies could not be loaded. Retry.",
@@ -102,7 +105,7 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
         }));
       })
       .catch(() => {
-        if (active && !controller.signal.aborted) setError(copy.noCurrencies);
+        if (active && !controller.signal.aborted) setCurrencies([]);
       })
       .finally(() => {
         if (active) setLoadingCurrencies(false);
@@ -111,7 +114,7 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
       active = false;
       controller.abort();
     };
-  }, [config, copy.noCurrencies]);
+  }, [config, currencyRetry]);
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((current) => ({ ...current, [key]: value }));
@@ -203,9 +206,19 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
               {copy.loading}
             </p>
           ) : currencies.length === 0 ? (
-            <p role="alert" className="text-xs text-destructive">
-              {copy.noCurrencies}
-            </p>
+            <div className="space-y-2">
+              <p role="alert" className="text-xs text-destructive">
+                {copy.noCurrencies}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setCurrencyRetry((value) => value + 1)}
+              >
+                {copy.retry}
+              </Button>
+            </div>
           ) : null}
         </div>
         <p className="text-xs leading-6 text-muted-foreground md:col-span-2">{copy.draft}</p>
