@@ -40,7 +40,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Restaurant delivery handoff status (ready → out_for_delivery → completed) is implemented in a separate review-only migration and mirrored by restaurant/customer UI states; Production activation is still blocked.
 - [x] Server-authoritative submit_order RPC and role-checked order status transition exist in the repository.
 - [x] Disposable PostgreSQL CI covers RLS, ACLs, tenant isolation, snapshots, idempotency and concurrent retries.
-- [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack.
+- [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack, including the restaurant delivery handoff lifecycle.
 - [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
 - [ ] Apply order migrations to hosted staging and verify the real API contract.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
@@ -67,7 +67,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [ ] Offline data synchronization, resilient form submission and weak-network workflows after web pilot acceptance.
 - [ ] Native mobile app packaging, if the pilot demonstrates a need.
 
-## Production verification snapshot — 2026-12-19
+## Production verification snapshot — 2026-12-20
 
 Read-only inspection of the connected DAWQLY-Production Supabase project found:
 
@@ -78,7 +78,7 @@ Read-only inspection of the connected DAWQLY-Production Supabase project found:
 - No orders or order_items tables.
 - No submit_order or transition_order_status RPCs.
 - Only two migration ledger entries: 20261217130527_dawqly_phase2_initial_schema and 20261217130942_dawqly_currency_fk_index.
-- The repository contains seven later migrations: secure order storage, checkout/currency hardening, function ACL hardening, least-privilege ACL, restaurant-creation quota, Auth profile creation and customer addresses. They are not applied to Production.
+- The repository contains eight later migrations: secure order storage, checkout/currency hardening, function ACL hardening, least-privilege ACL, restaurant-creation quota, Auth profile creation, customer addresses and restaurant delivery lifecycle. They are not applied to Production.
 - Direct has_table_privilege inspection found anon and authenticated retain broad table privileges on Production tables, including TRUNCATE. RLS does not control TRUNCATE. The tested F22 ACL migration corrects this in a disposable database but is not yet deployed.
 - Production create_restaurant has not received the repository's 3-per-24-hour rate-limit migration.
 - Two Production Security Advisor warnings remain for the authenticated SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their live definitions have empty search_path, deny anon execution and contain authentication/owner checks; the Advisor findings remain open, not marked resolved.
