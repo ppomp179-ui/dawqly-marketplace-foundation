@@ -401,7 +401,7 @@ BEGIN
     RAISE EXCEPTION 'Status rollback must be rejected';
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
   END;
-END $;
+END $$;
 
 -- The five accepted status changes must each leave one actor-bound audit event.
 DO $audit$
@@ -455,7 +455,7 @@ END
 $audit$;
 
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
-DO $
+DO $$
 DECLARE v_editor_rejected boolean := false;
 BEGIN
   BEGIN
