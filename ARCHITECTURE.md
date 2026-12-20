@@ -31,18 +31,16 @@ The live catalogue remains read-only for browsing. The /cart route exposes a sep
 
 ## 2. Route and module structure
 
-| Route/module               | Current responsibility                                                         |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| /                          | Demo homepage, or published restaurant directory in live catalogue mode        |
-| /restaurants               | Demo discovery page, or published directory in live catalogue mode             |
-| /restaurants/:slug         | Demo menu detail, or published restaurant/branch/category/menu/modifier detail |
-| /cart                      | Browser-local demo cart in demo mode; gated live cart/checkout UI in live catalogue mode |
-| /how-it-works              | Product explainer                                                              |
-| src/lib/supabase-public.ts | Read-only public catalogue PostgREST adapter                                   |
-| src/lib/checkout-rpc.ts    | Typed secure checkout RPC adapter used by the gated live checkout UI           |
-| src/lib/catalog-mode.ts    | Explicit demo/live public-catalogue mode switch                                |
+- `/`: demo homepage, or published restaurant directory in live catalogue mode.
+- `/restaurants`: demo discovery page, or published directory in live catalogue mode.
+- `/restaurants/:slug`: demo menu detail, or published restaurant, branch, category, menu and modifier detail.
+- `/cart`: browser-local demo cart in demo mode; gated live cart and checkout UI in live catalogue mode.
+- `/how-it-works`: product explainer.
+- `src/lib/supabase-public.ts`: read-only public catalogue PostgREST adapter.
+- `src/lib/checkout-rpc.ts`: typed secure checkout RPC adapter used by the gated live checkout UI.
+- `src/lib/catalog-mode.ts`: explicit demo/live public-catalogue mode switch.
 
-TanStack Router owns route generation. Do not edit src/routeTree.gen.ts by hand.
+TanStack Router owns route generation. Do not edit `src/routeTree.gen.ts` by hand.
 
 ## 3. Backend architecture and current reality
 
@@ -80,26 +78,25 @@ The live cart form uses this adapter only when its feature gate is enabled. Its 
 
 ## 6. Target product capabilities not yet implemented
 
-The master product direction includes:
+The master product direction includes capabilities that are not operational today:
 
-- Customer accounts, addresses, order history and status tracking.
-- Platform admin features, staff invitations, payment, notifications and courier assignment/tracking.
-- Platform administration for onboarding, moderation, users, roles, plans and reports.
-- Payment integration, notifications and restaurant-operated delivery workflow.
-- AI-assisted phone and WhatsApp call centre, with verified provider webhooks and human escalation.
+- Platform administration for onboarding, moderation, users, roles, plans and reporting.
+- Staff invitations and membership-management workflows.
+- Payment gateway integration, payment capture/refund and settlement.
+- Automated notifications and operational monitoring.
+- Courier assignment, courier workflows and GPS tracking.
+- AI-assisted phone and WhatsApp call centre with verified provider webhooks and human escalation.
 
-These are future product requirements, not current production capabilities. A 3D menu viewer is not part of the current implemented scope and needs a separate product/technical specification before development.
+The restaurant dashboard and manual delivery-status handoff already exist in code, but they do not provide a courier-tracking service. A 3D menu viewer is not part of the current implemented scope and needs a separate product and technical specification.
 
 ## 7. Delivery phases and release gates
 
-| Phase | Scope                                                                           | Current state                                                                                                      |
-| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 0–1   | Foundation, responsive bilingual visual marketplace                             | Complete as a demo                                                                                                 |
-| 2A    | Supabase public catalogue reader and live read-only UI mode                     | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
-| 2B    | Auth/session, customer profile, addresses and gated restaurant onboarding        | Implemented in code; hosted Staging and Production enablement remain blocked                                      |
-| 3     | Live cart, secure checkout, payment decision, order queue and customer tracking | Gated cart/checkout, order queue and lifecycle UI exist; migrations are absent from Production                  |
-| 4     | Platform admin, notifications and operations                                    | Core restaurant workspace exists; platform admin, notifications and operational tooling remain incomplete      |
-| 5     | Phone/WhatsApp AI workflow                                                      | Not implemented                                                                                                    |
+- **Phase 0–1 — foundation and visual marketplace:** complete as a demo.
+- **Phase 2A — public catalogue:** implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration.
+- **Phase 2B — Auth, customer profile, addresses and gated restaurant onboarding:** implemented in code; hosted Staging and Production enablement remain blocked.
+- **Phase 3 — cart, secure checkout, order queue and tracking:** gated cart/checkout, order queue and lifecycle UI exist; required migrations are absent from Production.
+- **Phase 4 — platform administration and operations:** core restaurant workspace exists; platform administration, notifications and operational tooling remain incomplete.
+- **Phase 5 — phone/WhatsApp AI workflow:** not implemented.
 
 Production release requires, at minimum:
 
