@@ -176,9 +176,12 @@ async function request(
   options: FetchOptions = {},
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
+  // Validate configuration before the network boundary so configuration errors
+  // are not incorrectly reported as transient network failures.
+  const url = endpoint(config, table, filters);
   let response: Response;
   try {
-    response = await fetcher(endpoint(config, table, filters), {
+    response = await fetcher(url, {
       method: options.method ?? "GET",
       cache: "no-store",
       headers: {
