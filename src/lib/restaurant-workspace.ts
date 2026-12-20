@@ -90,6 +90,18 @@ export type WorkspaceData = {
   restaurants: WorkspaceRestaurant[];
 };
 
+export type WorkspaceCurrency = {
+  code: string;
+  minor_units: number;
+};
+
+export type CreateRestaurantInput = {
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  currency_code: string;
+};
+
 export type BranchInput = {
   name_ar: string;
   name_en: string;
@@ -555,6 +567,85 @@ function validateName(value: string, label: string): string {
     throw new RestaurantWorkspaceError(`${label} must contain 1–160 characters.`, "invalid");
   }
   return normalized;
+}
+
+export function isRestaurantOnboardingEnabled(env: {
+  VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE?: string;
+}): boolean {
+  return env.VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE?.trim().toLowerCase() === "live";
+}
+
+export async function fetchWorkspaceCurrencies(
+  config: RestaurantWorkspaceConfig,
+  options: { signal?: AbortSignal } = {},
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceCurrency[]> {
+  const payload = await request(
+    config,
+    "currencies",
+    { select: "code,minor_units", order: "code.asc", limit: "50" },
+    { signal: options.signal },
+    fetcher,
+  );
+  const rows = requireRows(payload, "currency");
+  const currencies = rows.map((row) => {
+    if (
+      typeof row["code"] !== "string" ||
+      !/^[A-Z]{3}$/.test(row["code"]) ||
+      !Number.isInteger(row["minor_units"]) ||
+      (row["minor_units"] as number) < 0 ||
+      (row["minor_units"] as number) > 4
+    ) {
+      throw new RestaurantWorkspaceError("Currency metadata failed validation.", "server");
+    }
+    return { code: row["code"], minor_units: row["minor_units"] as number };
+  });
+  if (currencies.length === 0 || new Set(currencies.map((currency) => currency.code)).size !== currencies.length) {
+    throw new RestaurantWorkspaceError("No valid currency options are available.", "server");
+  }
+  return currencies;
+}
+
+export async function createWorkspaceRestaurant(
+  config: RestaurantWorkspaceConfig,
+  input: CreateRestaurantInput,
+  fetcher: typeof fetch = fetch,
+): Promise<string> {
+  const slug = input.slug.trim().toLowerCase().replace(/\\s+/g, "-");
+  const nameAr = validateName(input.name_ar, "Arabic restaurant name");
+  const nameEn = validateName(input.name_en, "English restaurant name");
+  const currencyCode = input.currency_code.trim().toUpperCase();
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length > 80) {
+    throw new RestaurantWorkspaceError(
+      "Restaurant URL must use 1–80 lowercase letters, numbers and hyphens.",
+      "invalid",
+    );
+  }
+  if (!/^[A-Z]{3}$/.test(currencyCode)) {
+    throw new RestaurantWorkspaceError("Choose a valid three-letter currency code.", "invalid");
+  }
+  const payload = await request(
+    config,
+    "rpc/create_restaurant",
+    {},
+    {
+      method: "POST",
+      body: {
+        p_slug: slug,
+        p_name_ar: nameAr,
+        p_name_en: nameEn,
+        p_currency_code: currencyCode,
+      },
+    },
+    fetcher,
+  );
+  if (typeof payload !== "string" || !UUID.test(payload)) {
+    throw new RestaurantWorkspaceError(
+      "The server did not confirm the new restaurant identity.",
+      "server",
+    );
+  }
+  return payload;
 }
 
 function validatePrice(value: string, minorUnits: number): string {
