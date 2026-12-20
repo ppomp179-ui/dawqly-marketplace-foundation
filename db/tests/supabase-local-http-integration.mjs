@@ -1228,13 +1228,19 @@ let orderB1;
   assert(
     auditResponse.status === 200 &&
       auditHistory.length === 5 &&
-      auditHistory.every((event) => event.entity_type === "order_status" &&
-        event.entity_id === orderA1 && event.action === "UPDATE"),
+      auditHistory.every(
+        (event) =>
+          event.entity_type === "order_status" &&
+          event.entity_id === orderA1 &&
+          event.action === "UPDATE",
+      ),
     "restaurant owner can read exactly five order status audit events",
     `HTTP ${auditResponse.status}, events ${auditHistory.length}`,
   );
   assert(
-    auditHistory.map((event) => `${event.details?.previous_status}->${event.details?.new_status}`).join("|") ===
+    auditHistory
+      .map((event) => `${event.details?.previous_status}->${event.details?.new_status}`)
+      .join("|") ===
       "pending->accepted|accepted->preparing|preparing->ready|ready->out_for_delivery|out_for_delivery->completed",
     "HTTP order audit records the full ordered delivery lifecycle",
   );
