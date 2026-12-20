@@ -25,7 +25,6 @@ export type CustomerOrderItem = {
     id: string;
     name_ar: string;
     name_en: string;
-    price_delta: string;
   }>;
 };
 
@@ -155,8 +154,7 @@ function parseSelectedOptions(value: unknown): CustomerOrderItem["selected_optio
       typeof option["id"] !== "string" ||
       !UUID.test(option["id"]) ||
       typeof option["name_ar"] !== "string" ||
-      typeof option["name_en"] !== "string" ||
-      !isDecimal(option["price_delta"])
+      typeof option["name_en"] !== "string"
     ) {
       return null;
     }
@@ -164,7 +162,6 @@ function parseSelectedOptions(value: unknown): CustomerOrderItem["selected_optio
       id: option["id"],
       name_ar: option["name_ar"],
       name_en: option["name_en"],
-      price_delta: option["price_delta"],
     });
   }
   return parsed;
