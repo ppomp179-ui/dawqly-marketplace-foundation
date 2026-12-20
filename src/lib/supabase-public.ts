@@ -173,7 +173,12 @@ export type PublicCategoryRecord = {
   is_published: true;
 };
 
-type NumericValue = number | string;
+type DecimalValue = string;
+
+export type PublicCurrencyRecord = {
+  code: string;
+  minor_units: number;
+};
 
 type PublicMenuItemRow = {
   id: string;
@@ -183,7 +188,7 @@ type PublicMenuItemRow = {
   name_en: string;
   description_ar: string;
   description_en: string;
-  price: NumericValue;
+  price: DecimalValue;
   is_available: boolean;
   sort_order: number;
   is_published: true;
@@ -214,14 +219,12 @@ type PublicModifierOptionRow = {
   modifier_group_id: string;
   name_ar: string;
   name_en: string;
-  price_delta: NumericValue;
+  price_delta: DecimalValue;
   is_available: boolean;
   is_published: true;
 };
 
-export type PublicModifierOption = Omit<PublicModifierOptionRow, "price_delta"> & {
-  price_delta: number;
-};
+export type PublicModifierOption = PublicModifierOptionRow;
 
 export type PublicModifierGroup = PublicModifierGroupRow & {
   options: PublicModifierOption[];
@@ -234,11 +237,12 @@ export type PublicMenuItemModifierGroup = {
 };
 
 export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
-  price: number;
+  price: string;
   modifier_groups: PublicMenuItemModifierGroup[];
 };
 
 export type PublicRestaurantCatalog = {
+  currency: PublicCurrencyRecord;
   branches: PublicBranchRecord[];
   categories: PublicCategoryRecord[];
   menuItems: PublicMenuItem[];
@@ -335,11 +339,28 @@ function isInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);
 }
 
-function parseNonNegativeNumeric(value: unknown): number | null {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && !/^\d+(?:\.\d+)?$/.test(value.trim())) return null;
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+/**
+ * Keep PostgreSQL NUMERIC values as decimal strings. The PostgREST SELECT casts
+ * ensure JSON parsing never converts money into an imprecise JavaScript number.
+ */
+function parseNonNegativeDecimal(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim();
+  if (normalized.length === 0 || normalized.length > 128 || !/^\d+(?:\.\d+)?$/.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
+function isPublicCurrencyRecord(value: unknown): value is PublicCurrencyRecord {
+  if (!isRecord(value)) return false;
+  return (
+    typeof value["code"] === "string" &&
+    /^[A-Z]{3}$/.test(value["code"]) &&
+    isInteger(value["minor_units"]) &&
+    value["minor_units"] >= 0 &&
+    value["minor_units"] <= 4
+  );
 }
 
 function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
@@ -378,7 +399,7 @@ function isPublicMenuItemRow(value: unknown): value is PublicMenuItemRow {
     isNonEmptyString(value["name_en"]) &&
     typeof value["description_ar"] === "string" &&
     typeof value["description_en"] === "string" &&
-    parseNonNegativeNumeric(value["price"]) !== null &&
+    parseNonNegativeDecimal(value["price"]) !== null &&
     isBoolean(value["is_available"]) &&
     isInteger(value["sort_order"]) &&
     value["is_published"] === true
@@ -420,7 +441,7 @@ function isPublicModifierOptionRow(value: unknown): value is PublicModifierOptio
     isNonEmptyString(value["modifier_group_id"]) &&
     isNonEmptyString(value["name_ar"]) &&
     isNonEmptyString(value["name_en"]) &&
-    parseNonNegativeNumeric(value["price_delta"]) !== null &&
+    parseNonNegativeDecimal(value["price_delta"]) !== null &&
     isBoolean(value["is_available"]) &&
     value["is_published"] === true
   );
@@ -436,13 +457,23 @@ function isPublicModifierOptionRow(value: unknown): value is PublicModifierOptio
  */
 export async function fetchPublishedRestaurantCatalog(
   restaurantId: string,
+  currencyCode: string,
   options?: PublicCatalogPageOptions,
 ): Promise<PublicRestaurantCatalog> {
   if (!UUID_PATTERN.test(restaurantId)) {
     throw new PublicCatalogError("A valid restaurant ID is required to read its catalog.");
   }
+  const normalizedCurrencyCode = currencyCode.trim().toUpperCase();
+  if (!/^[A-Z]{3}$/.test(normalizedCurrencyCode)) {
+    throw new PublicCatalogError("A valid ISO currency code is required to read the catalog.");
+  }
 
   const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
+  const currencyOptions: PublicCatalogPageOptions = {
+    page: 0,
+    pageSize: 1,
+    ...(options?.signal ? { signal: options.signal } : {}),
+  };
   // Child relationships must not share the menu page offset: doing so could
   // return a menu page without the modifier groups/options linked to its rows.
   const relatedDataOptions: PublicCatalogPageOptions = {
@@ -450,65 +481,80 @@ export async function fetchPublishedRestaurantCatalog(
     pageSize: MAX_CATALOG_PAGE_SIZE,
     ...(options?.signal ? { signal: options.signal } : {}),
   };
-  const [branches, categories, menuRows, assignments, groups, optionsRows] = await Promise.all([
-    fetchPublicRows(
-      "branches",
-      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicBranchRecord,
-    ),
-    fetchPublicRows(
-      "categories",
-      "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc,name_ar.asc",
-      relatedDataOptions,
-      isPublicCategoryRecord,
-    ),
-    fetchPublicRows(
-      "menu_items",
-      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price,is_available,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc,name_ar.asc",
-      options,
-      isPublicMenuItemRow,
-    ),
-    fetchPublicRows(
-      "menu_item_modifier_groups",
-      "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc",
-      relatedDataOptions,
-      isPublicMenuItemModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_groups",
-      "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_options",
-      "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta,is_available,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicModifierOptionRow,
-    ),
-  ]);
+  const [currencyRows, branches, categories, menuRows, assignments, groups, optionsRows] =
+    await Promise.all([
+      fetchPublicRows(
+        "currencies",
+        "code,minor_units",
+        { code: "eq." + normalizedCurrencyCode },
+        "code.asc",
+        currencyOptions,
+        isPublicCurrencyRecord,
+        { defaultPageSize: 1, maxPageSize: 1 },
+      ),
+      fetchPublicRows(
+        "branches",
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicBranchRecord,
+      ),
+      fetchPublicRows(
+        "categories",
+        "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc,name_ar.asc",
+        relatedDataOptions,
+        isPublicCategoryRecord,
+      ),
+      fetchPublicRows(
+        "menu_items",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc,name_ar.asc",
+        options,
+        isPublicMenuItemRow,
+      ),
+      fetchPublicRows(
+        "menu_item_modifier_groups",
+        "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc",
+        relatedDataOptions,
+        isPublicMenuItemModifierGroupRow,
+      ),
+      fetchPublicRows(
+        "modifier_groups",
+        "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicModifierGroupRow,
+      ),
+      fetchPublicRows(
+        "modifier_options",
+        "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicModifierOptionRow,
+      ),
+    ]);
+
+  const currency = currencyRows[0];
+  if (!currency) {
+    throw new PublicCatalogError(
+      "Currency metadata for " + normalizedCurrencyCode + " is not available.",
+    );
+  }
 
   const categoryIds = new Set(categories.map((category) => category.id));
   const groupRowsById = new Map(groups.map((group) => [group.id, group]));
   const optionsByGroupId = new Map<string, PublicModifierOption[]>();
   for (const option of optionsRows) {
-    const priceDelta = parseNonNegativeNumeric(option.price_delta);
-    if (priceDelta === null) continue;
     const bucket = optionsByGroupId.get(option.modifier_group_id) ?? [];
-    bucket.push({ ...option, price_delta: priceDelta });
+    bucket.push(option);
     optionsByGroupId.set(option.modifier_group_id, bucket);
   }
 
@@ -529,12 +575,10 @@ export async function fetchPublishedRestaurantCatalog(
   }
 
   const menuItems: PublicMenuItem[] = menuRows.flatMap((item) => {
-    const price = parseNonNegativeNumeric(item.price);
-    if (price === null || !categoryIds.has(item.category_id)) return [];
+    if (!categoryIds.has(item.category_id)) return [];
     return [
       {
         ...item,
-        price,
         modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
           (left, right) => left.sort_order - right.sort_order,
         ),
@@ -542,5 +586,5 @@ export async function fetchPublishedRestaurantCatalog(
     ];
   });
 
-  return { branches, categories, menuItems };
+  return { currency, branches, categories, menuItems };
 }
