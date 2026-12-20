@@ -1,0 +1,239 @@
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  RestaurantWorkspaceError,
+  createWorkspaceCategory,
+  createWorkspaceMenuItem,
+  fetchRestaurantWorkspace,
+  isRestaurantAuthEnabled,
+  updateWorkspaceMenuItem,
+  type RestaurantWorkspaceConfig,
+} from "@/lib/restaurant-workspace";
+
+const USER_ID = "a1000000-0000-4000-8000-000000000001";
+const RESTAURANT_ID = "a1000000-0000-4000-8000-000000000002";
+const CATEGORY_ID = "a1000000-0000-4000-8000-000000000003";
+const ITEM_ID = "a1000000-0000-4000-8000-000000000004";
+
+const CONFIG: RestaurantWorkspaceConfig = {
+  url: "https://example.supabase.co",
+  publishableKey: "sb_publishable_test_key",
+  accessToken: "signed-in-user-access-token",
+  userId: USER_ID,
+};
+
+const RESTAURANT = {
+  id: RESTAURANT_ID,
+  slug: "demo-restaurant",
+  name_ar: "مطعم تجريبي",
+  name_en: "Demo Restaurant",
+  description_ar: "",
+  description_en: "",
+  currency_code: "ILS",
+  is_published: true,
+};
+
+const CATEGORY = {
+  id: CATEGORY_ID,
+  restaurant_id: RESTAURANT_ID,
+  name_ar: "المشروبات",
+  name_en: "Drinks",
+  sort_order: 0,
+  is_published: true,
+};
+
+const ITEM = {
+  id: ITEM_ID,
+  restaurant_id: RESTAURANT_ID,
+  category_id: CATEGORY_ID,
+  name_ar: "عصير",
+  name_en: "Juice",
+  description_ar: "",
+  description_en: "",
+  price: "12.50",
+  sort_order: 0,
+  is_available: true,
+  is_published: true,
+};
+
+function jsonResponse(payload: unknown, status = 200): Response {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+describe("restaurant workspace feature gate and data adapter", () => {
+  it("keeps the restaurant portal hidden unless Auth is explicitly enabled", () => {
+    expect(isRestaurantAuthEnabled({})).toBe(false);
+    expect(isRestaurantAuthEnabled({ VITE_DAWQLY_AUTH_MODE: "demo" })).toBe(false);
+    expect(isRestaurantAuthEnabled({ VITE_DAWQLY_AUTH_MODE: " LIVE " })).toBe(true);
+  });
+
+  it("loads only the signed-in user's restaurant memberships and tenant-owned records", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([
+        { restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "editor" },
+      ]))
+      .mockResolvedValueOnce(jsonResponse([RESTAURANT]))
+      .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([CATEGORY]))
+      .mockResolvedValueOnce(jsonResponse([ITEM]));
+
+    const result = await fetchRestaurantWorkspace(CONFIG, {}, fetcher);
+
+    expect(result.restaurants).toHaveLength(1);
+    expect(result.restaurants[0]).toMatchObject({
+      id: RESTAURANT_ID,
+      role: "editor",
+      currency_minor_units: 2,
+      categories: [CATEGORY],
+      menuItems: [ITEM],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(6);
+
+    const [membershipUrl, membershipInit] = fetcher.mock.calls[0] ?? [];
+    expect(String(membershipUrl)).toContain("/rest/v1/restaurant_memberships?");
+    expect(String(membershipUrl)).toContain(`user_id=eq.${USER_ID}`);
+    expect(membershipInit?.headers).toMatchObject({
+      apikey: CONFIG.publishableKey,
+      Authorization: `Bearer ${CONFIG.accessToken}`,
+    });
+    expect(membershipInit?.cache).toBe("no-store");
+
+    const [restaurantUrl] = fetcher.mock.calls[1] ?? [];
+    expect(String(restaurantUrl)).toContain(`id=in.(${RESTAURANT_ID})`);
+
+    const [menuUrl] = fetcher.mock.calls[5] ?? [];
+    expect(String(menuUrl)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
+    expect(String(menuUrl)).toContain("price%3A%3Atext");
+  });
+
+  it("returns an empty workspace without querying public or tenant tables", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).resolves.toEqual({
+      restaurants: [],
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects membership rows that claim another user or an invalid role", async () => {
+    const wrongOwner = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([
+      { restaurant_id: RESTAURANT_ID, user_id: "a1990000-0000-4000-8000-000000000099", role: "owner" },
+    ]));
+    await expect(fetchRestaurantWorkspace(CONFIG, {}, wrongOwner)).rejects.toBeInstanceOf(
+      RestaurantWorkspaceError,
+    );
+    expect(wrongOwner).toHaveBeenCalledTimes(1);
+
+    const invalidRole = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([
+      { restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "admin" },
+    ]));
+    await expect(fetchRestaurantWorkspace(CONFIG, {}, invalidRole)).rejects.toMatchObject({
+      code: "server",
+    });
+  });
+
+  it("rejects cross-tenant menu data even if a mocked API returns it", async () => {
+    const otherRestaurantItem = { ...ITEM, restaurant_id: "a1990000-0000-4000-8000-000000000099" };
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "owner" }]))
+      .mockResolvedValueOnce(jsonResponse([RESTAURANT]))
+      .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([CATEGORY]))
+      .mockResolvedValueOnce(jsonResponse([otherRestaurantItem]));
+
+    await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
+      code: "server",
+    });
+  });
+
+  it("creates a category only with valid bilingual names and validates the returned tenant", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([CATEGORY]));
+    const created = await createWorkspaceCategory(
+      CONFIG,
+      RESTAURANT_ID,
+      { name_ar: " المشروبات ", name_en: " Drinks ", sort_order: 0 },
+      fetcher,
+    );
+    expect(created).toEqual(CATEGORY);
+    const [, init] = fetcher.mock.calls[0] ?? [];
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      restaurant_id: RESTAURANT_ID,
+      name_ar: "المشروبات",
+      name_en: "Drinks",
+      is_published: false,
+    });
+  });
+
+  it("creates menu items with exact decimal strings and does not use floating-point values", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([ITEM]));
+    const created = await createWorkspaceMenuItem(
+      CONFIG,
+      RESTAURANT_ID,
+      2,
+      {
+        category_id: CATEGORY_ID,
+        name_ar: "عصير",
+        name_en: "Juice",
+        price: "12.50",
+      },
+      fetcher,
+    );
+    expect(created.price).toBe("12.50");
+    const [, init] = fetcher.mock.calls[0] ?? [];
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      restaurant_id: RESTAURANT_ID,
+      category_id: CATEGORY_ID,
+      price: "12.50",
+      is_available: true,
+      is_published: false,
+    });
+
+    const invalid = vi.fn<typeof fetch>();
+    await expect(createWorkspaceMenuItem(
+      CONFIG,
+      RESTAURANT_ID,
+      2,
+      { category_id: CATEGORY_ID, name_ar: "عصير", name_en: "Juice", price: "12.505" },
+      invalid,
+    )).rejects.toMatchObject({ code: "invalid" });
+    expect(invalid).not.toHaveBeenCalled();
+  });
+
+  it("updates only explicit menu fields and scopes the mutation to the restaurant", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([{ ...ITEM, is_available: false }]));
+    const updated = await updateWorkspaceMenuItem(
+      CONFIG,
+      RESTAURANT_ID,
+      ITEM_ID,
+      { is_available: false },
+      2,
+      fetcher,
+    );
+    expect(updated.is_available).toBe(false);
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toContain(`id=eq.${ITEM_ID}`);
+    expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
+    expect(JSON.parse(String(init?.body))).toEqual({ is_available: false });
+    expect(init?.method).toBe("PATCH");
+  });
+
+  it("rejects privileged keys and malformed configuration before making a request", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(fetchRestaurantWorkspace(
+      { ...CONFIG, publishableKey: "sb_secret_not-for-browser" },
+      {},
+      fetcher,
+    )).rejects.toMatchObject({ code: "configuration" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+});
