@@ -104,6 +104,8 @@ describe("restaurant workspace feature gate and data adapter", () => {
       currency_minor_units: 2,
       categories: [CATEGORY],
       menuItems: [ITEM],
+      businessHours: [],
+      deliveryZones: [],
     });
     expect(fetcher).toHaveBeenCalledTimes(8);
 
@@ -176,6 +178,50 @@ describe("restaurant workspace feature gate and data adapter", () => {
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
       code: "server",
     });
+  });
+
+
+  it("rejects business hours or delivery zones that reference a branch outside the tenant workspace", async () => {
+    const branchId = "a1000000-0000-4000-8000-000000000005";
+    const hour = {
+      id: "a1000000-0000-4000-8000-000000000006",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: "a1990000-0000-4000-8000-000000000099",
+      weekday: 1,
+      opens_at: "09:00:00",
+      closes_at: "17:00:00",
+      closes_next_day: false,
+      is_published: false,
+    };
+    const invalidHourFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ restaurant_id: RESTAURANT_ID, user_id: USER_ID, role: "owner" }]),
+      )
+      .mockResolvedValueOnce(jsonResponse([RESTAURANT]))
+      .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: branchId,
+            restaurant_id: RESTAURANT_ID,
+            name_ar: "فرع",
+            name_en: "Branch",
+            public_address_ar: "",
+            public_address_en: "",
+            timezone: "Asia/Gaza",
+            is_published: false,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([hour]))
+      .mockResolvedValueOnce(jsonResponse([]));
+
+    await expect(
+      fetchRestaurantWorkspace(CONFIG, {}, invalidHourFetcher),
+    ).rejects.toMatchObject({ code: "server" });
   });
 
   it("creates and updates branches with tenant-scoped writes and validated timezone", async () => {
