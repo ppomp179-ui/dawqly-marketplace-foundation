@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "DAWQLY | ذوقلي",
+  "short_name": "ذوقلي",
+  "description": "اكتشف المطاعم وخصّص وجبتك. Discover restaurants and customize your meal.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#102a43",
+  "categories": ["food", "shopping"],
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
