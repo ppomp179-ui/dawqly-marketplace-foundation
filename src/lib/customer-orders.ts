@@ -102,9 +102,7 @@ function isPublicKey(key: string): boolean {
 
 function isAuthenticatedTokenForUser(token: string, userId: string): boolean {
   const claims = decodeJwtClaims(token);
-  return Boolean(
-    claims && claims["role"] === "authenticated" && claims["sub"] === userId,
-  );
+  return Boolean(claims && claims["role"] === "authenticated" && claims["sub"] === userId);
 }
 
 function requestUrl(config: CustomerOrderConfig, path: string): URL {
