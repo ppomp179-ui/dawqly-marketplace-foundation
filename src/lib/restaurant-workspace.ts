@@ -657,7 +657,10 @@ export async function createWorkspaceBranch(
   );
   const branch = parseBranch(requireMutationRow(payload, "branch"), restaurantId);
   if (branch.name_ar !== nameAr || branch.name_en !== nameEn) {
-    throw new RestaurantWorkspaceError("The created branch did not match the submitted data.", "server");
+    throw new RestaurantWorkspaceError(
+      "The created branch did not match the submitted data.",
+      "server",
+    );
   }
   return branch;
 }
@@ -673,8 +676,12 @@ export async function updateWorkspaceBranch(
     throw new RestaurantWorkspaceError("Invalid branch or restaurant identifier.", "invalid");
   }
   const body: Record<string, unknown> = {};
-  if (patch.name_ar !== undefined) body["name_ar"] = validateName(patch.name_ar, "Arabic branch name");
-  if (patch.name_en !== undefined) body["name_en"] = validateName(patch.name_en, "English branch name");
+  if (patch.name_ar !== undefined) {
+    body["name_ar"] = validateName(patch.name_ar, "Arabic branch name");
+  }
+  if (patch.name_en !== undefined) {
+    body["name_en"] = validateName(patch.name_en, "English branch name");
+  }
   if (patch.public_address_ar !== undefined) {
     body["public_address_ar"] = validateAddress(patch.public_address_ar, "Arabic branch address");
   }
@@ -700,7 +707,10 @@ export async function updateWorkspaceBranch(
   );
   const branch = parseBranch(requireMutationRow(payload, "branch"), restaurantId);
   if (branch.id !== branchId || branch.restaurant_id !== restaurantId) {
-    throw new RestaurantWorkspaceError("The updated branch does not belong to this restaurant.", "server");
+    throw new RestaurantWorkspaceError(
+      "The updated branch does not belong to this restaurant.",
+      "server",
+    );
   }
   return branch;
 }
