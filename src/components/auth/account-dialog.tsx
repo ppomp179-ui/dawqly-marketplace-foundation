@@ -2,7 +2,13 @@ import { useState, type FormEvent } from "react";
 import { UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
@@ -39,7 +45,8 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         submitUp: "إنشاء الحساب",
         switchIn: "لديك حساب؟ سجل الدخول",
         switchUp: "ليس لديك حساب؟ أنشئ حسابًا",
-        disabled: "خدمة الحسابات غير مفعّلة في بيئة التشغيل الحالية. يجب تفعيل إعداد Supabase Auth أولاً.",
+        disabled:
+          "خدمة الحسابات غير مفعّلة في بيئة التشغيل الحالية. يجب تفعيل إعداد Supabase Auth أولاً.",
         loading: "جارٍ استعادة الجلسة...",
         signedIn: "تم تسجيل الدخول",
         emailConfirmation: "تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيده، ثم ارجع لتسجيل الدخول.",
@@ -123,20 +130,29 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md" dir={isArabic ? "rtl" : "ltr"}>
+        <DialogContent
+          className="max-h-[85vh] overflow-y-auto sm:max-w-md"
+          dir={isArabic ? "rtl" : "ltr"}
+        >
           <DialogHeader className={isArabic ? "text-right" : "text-left"}>
             <DialogTitle>{copy.title}</DialogTitle>
             <DialogDescription>{copy.description}</DialogDescription>
           </DialogHeader>
 
           {status === "disabled" ? (
-            <div role="status" className="rounded-xl border border-border bg-secondary/50 p-4 text-sm leading-7 text-muted-foreground">
+            <div
+              role="status"
+              className="rounded-xl border border-border bg-secondary/50 p-4 text-sm leading-7 text-muted-foreground"
+            >
               {copy.disabled}
             </div>
           ) : null}
 
           {status === "loading" ? (
-            <p role="status" className="rounded-xl border border-border bg-secondary/50 p-4 text-sm">
+            <p
+              role="status"
+              className="rounded-xl border border-border bg-secondary/50 p-4 text-sm"
+            >
               {copy.loading}
             </p>
           ) : null}
@@ -145,9 +161,16 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
             <div className="space-y-4">
               <div className="rounded-xl border border-border bg-secondary/50 p-4">
                 <p className="text-sm font-semibold">{copy.signedIn}</p>
-                <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">{user.email ?? user.id}</p>
+                <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">
+                  {user.email ?? user.id}
+                </p>
               </div>
-              <Button type="button" className="w-full" disabled={pending} onClick={() => void onSignOut()}>
+              <Button
+                type="button"
+                className="w-full"
+                disabled={pending}
+                onClick={() => void onSignOut()}
+              >
                 {pending ? copy.pending : copy.signOut}
               </Button>
             </div>
@@ -198,8 +221,19 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
                 <p className="text-xs text-muted-foreground">{copy.passwordHint}</p>
               </div>
 
-              {error ? <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p> : null}
-              {message ? <p role="status" className="rounded-lg bg-secondary p-3 text-sm">{message}</p> : null}
+              {error ? (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              ) : null}
+              {message ? (
+                <p role="status" className="rounded-lg bg-secondary p-3 text-sm">
+                  {message}
+                </p>
+              ) : null}
 
               <Button type="submit" className="w-full" disabled={pending}>
                 {pending ? copy.pending : mode === "sign-in" ? copy.submitIn : copy.submitUp}
@@ -219,10 +253,14 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
           ) : null}
 
           {status === "disabled" && error ? (
-            <p role="alert" className="text-sm text-destructive">{error}</p>
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
           ) : null}
           {status === "signed-in" && message ? (
-            <p role="status" className="text-sm text-muted-foreground">{message}</p>
+            <p role="status" className="text-sm text-muted-foreground">
+              {message}
+            </p>
           ) : null}
         </DialogContent>
       </Dialog>
