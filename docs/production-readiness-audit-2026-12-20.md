@@ -30,7 +30,7 @@ The only migration entries are:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository has eight subsequent migrations. They are not present in the Production migration ledger:
+The audited main commit has seven subsequent migrations not present in the Production migration ledger. PR #59 adds an eighth proposed migration for the restaurant delivery lifecycle; it is not part of the audited main commit and is not deployed to Production:
 
 1. 20261217131000_secure_order_storage
 1. 20261217131100_harden_checkout_and_currency
@@ -39,6 +39,7 @@ The repository has eight subsequent migrations. They are not present in the Prod
 1. 202612190007_restaurant_creation_rate_limit
 1. 202612200001_create_auth_user_profile_trigger
 1. 202612200002_customer_addresses
+1. 202612200003_restaurant_delivery_lifecycle (proposed in PR #59; not yet merged into the audited main commit)
 
 The project has only its default Supabase branch; no separate hosted Staging branch was returned by the branch-list operation.
 
