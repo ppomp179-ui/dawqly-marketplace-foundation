@@ -12,7 +12,7 @@ Demo mode remains the default. The application has several implemented features 
 - **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
 - **Customer order history:** a read-only account panel and /orders page are implemented behind VITE_DAWQLY_ORDER_HISTORY_MODE=live. They display server-stored order/item snapshots and status; they do not submit orders.
 - **Live cart and checkout UI:** /cart renders the live cart/checkout view when live catalogue mode is selected. The form maps a single restaurant's menu and modifier IDs, branch, delivery zone and customer details to the secure submit_order RPC. The submission gate remains OFF until VITE_DAWQLY_LIVE_CHECKOUT=true, Auth is enabled, the signed-in session is valid, and the required backend migrations have passed staging and production release gates.
-- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, plus a role-gated order queue and status-transition RPC client. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
+- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, plus a role-gated order queue and status-transition RPC client with a restaurant-managed out-for-delivery stage. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
