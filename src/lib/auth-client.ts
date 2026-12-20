@@ -75,7 +75,11 @@ export function getAuthConfig(
 }
 
 function getAuthUrl(config: AuthConfig, path: string): string {
-  return new URL(path, config.url).toString();
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
+  if (!origin || !isSupabasePublishableKey(config.publishableKey)) {
+    throw new AuthError("Supabase Auth configuration is invalid.", "configuration");
+  }
+  return new URL(path, origin).toString();
 }
 
 function parseUser(value: unknown): AuthUser | null {
@@ -142,9 +146,10 @@ async function authRequest(
   fetcher: typeof fetch,
   accessToken?: string,
 ): Promise<unknown> {
+  const url = getAuthUrl(config, path);
   let response: Response;
   try {
-    response = await fetcher(getAuthUrl(config, path), {
+    response = await fetcher(url, {
       method: "POST",
       headers: {
         apikey: config.publishableKey,
