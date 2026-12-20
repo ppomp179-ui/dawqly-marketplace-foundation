@@ -289,10 +289,14 @@ function parseOptions(value: unknown): RestaurantOrderOption[] | null {
       name_en: option["name_en"],
     };
     if (option["price_delta"] !== undefined) {
-      if (typeof option["price_delta"] !== "string" || !DECIMAL.test(option["price_delta"])) {
+      const delta = option["price_delta"];
+      if (typeof delta === "string" && DECIMAL.test(delta)) {
+        row.price_delta = delta;
+      } else if (typeof delta === "number" && Number.isFinite(delta) && delta >= 0) {
+        row.price_delta = String(delta);
+      } else {
         return null;
       }
-      row.price_delta = option["price_delta"];
     }
     parsed.push(row);
   }
