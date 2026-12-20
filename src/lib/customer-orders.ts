@@ -28,7 +28,7 @@ export type CustomerOrder = {
   customer_id: string;
   restaurant_id: string;
   branch_id: string;
-  delivery_zone_id: string;
+  delivery_zone_id: string | null;
   status: CustomerOrderStatus;
   currency_code: string;
   customer_name: string;
@@ -171,6 +171,7 @@ function parseOrder(
 ): Omit<CustomerOrder, "currency_minor_units" | "items"> | null {
   if (!isRecord(value)) return null;
   const status = value["status"];
+  const deliveryZoneId = value["delivery_zone_id"];
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -179,8 +180,8 @@ function parseOrder(
     !UUID.test(value["restaurant_id"]) ||
     typeof value["branch_id"] !== "string" ||
     !UUID.test(value["branch_id"]) ||
-    typeof value["delivery_zone_id"] !== "string" ||
-    !UUID.test(value["delivery_zone_id"]) ||
+    (deliveryZoneId !== null &&
+      (typeof deliveryZoneId !== "string" || !UUID.test(deliveryZoneId))) ||
     typeof status !== "string" ||
     !ORDER_STATUSES.has(status as CustomerOrderStatus) ||
     typeof value["currency_code"] !== "string" ||
@@ -205,7 +206,7 @@ function parseOrder(
     customer_id: value["customer_id"],
     restaurant_id: value["restaurant_id"],
     branch_id: value["branch_id"],
-    delivery_zone_id: value["delivery_zone_id"],
+    delivery_zone_id: deliveryZoneId as string | null,
     status: status as CustomerOrderStatus,
     currency_code: value["currency_code"],
     customer_name: value["customer_name"],
