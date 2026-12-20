@@ -424,7 +424,7 @@ BEGIN
   END IF;
 
   SELECT array_agg(
-    details->>'previous_status' || '->' || details->>'new_status'
+    (details->>'previous_status') || '->' || (details->>'new_status')
     ORDER BY id
   ) INTO v_history
   FROM public.audit_events
