@@ -37,12 +37,7 @@ export type SignUpResult = {
 export class AuthError extends Error {
   constructor(
     message: string,
-    public readonly code:
-      | "disabled"
-      | "configuration"
-      | "invalid"
-      | "network"
-      | "server"
+    public readonly code: "disabled" | "configuration" | "invalid" | "network" | "server"
       | "storage",
     public readonly status?: number,
   ) {
