@@ -29,6 +29,9 @@ jobs:
       - name: Dependency audit
         run: bun audit
 
+      - name: Generate TanStack route tree and production build
+        run: bun run build
+
       - name: Typecheck
         run: bun run typecheck
 
@@ -41,5 +44,3 @@ jobs:
       - name: Test
         run: bun run test
 
-      - name: Build
-        run: bun run build
