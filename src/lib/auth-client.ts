@@ -37,7 +37,13 @@ export type SignUpResult = {
 export class AuthError extends Error {
   constructor(
     message: string,
-    public readonly code: "disabled" | "configuration" | "invalid" | "network" | "server" | "storage",
+    public readonly code:
+      | "disabled"
+      | "configuration"
+      | "invalid"
+      | "network"
+      | "server"
+      | "storage",
     public readonly status?: number,
   ) {
     super(message);
@@ -79,8 +85,7 @@ export function getAuthConfig(
   if (env.VITE_DAWQLY_AUTH_MODE?.trim().toLowerCase() !== "live") return null;
 
   const urlValue = env.VITE_SUPABASE_URL?.trim();
-  const key =
-    env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim() || "";
+  const key = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim() || "";
   if (!urlValue || !key || !isSafePublishableKey(key)) return null;
 
   try {
@@ -192,11 +197,7 @@ async function authRequest(
   if (!response.ok) {
     const message = getApiError(payload);
     const code = response.status === 400 || response.status === 422 ? "invalid" : "server";
-    throw new AuthError(
-      message || "تعذر إتمام العملية. حاول مجددًا.",
-      code,
-      response.status,
-    );
+    throw new AuthError(message || "تعذر إتمام العملية. حاول مجددًا.", code, response.status);
   }
   return payload;
 }
@@ -209,15 +210,15 @@ function requireSession(value: unknown): AuthSession {
   return session;
 }
 
-export function validateCredentials(email: string, password: string): {
+export function validateCredentials(
+  email: string,
+  password: string,
+): {
   email: string;
   password: string;
 } {
   const normalizedEmail = email.trim().toLowerCase();
-  if (
-    normalizedEmail.length > 320 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-  ) {
+  if (normalizedEmail.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new AuthError("أدخل بريدًا إلكترونيًا صالحًا.", "invalid");
   }
   if (password.length < 8 || password.length > 128) {
@@ -328,12 +329,12 @@ export function readStoredAuthSession(storage: AuthStorage | null): AuthSession 
   }
 }
 
-export function writeStoredAuthSession(
-  storage: AuthStorage | null,
-  session: AuthSession,
-): void {
+export function writeStoredAuthSession(storage: AuthStorage | null, session: AuthSession): void {
   if (!storage) {
-    throw new AuthError("تعذر حفظ الجلسة في هذا المتصفح. فعّل تخزين الجلسة ثم أعد المحاولة.", "storage");
+    throw new AuthError(
+      "تعذر حفظ الجلسة في هذا المتصفح. فعّل تخزين الجلسة ثم أعد المحاولة.",
+      "storage",
+    );
   }
   try {
     storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
