@@ -17,6 +17,8 @@ Live catalogue configuration uses only browser-safe values:
 - VITE_SUPABASE_URL
 - VITE_SUPABASE_PUBLISHABLE_KEY
 - VITE_DAWQLY_CATALOG_MODE=live
+- VITE_DAWQLY_AUTH_MODE=live (only after hosted Auth/RLS staging verification)
+- VITE_DAWQLY_ORDER_HISTORY_MODE=live (only after hosted order-schema/PostgREST staging verification)
 
 Never put a service-role key or any privileged secret in a VITE_* variable.
 
@@ -25,7 +27,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable.
 - Live catalogue data is empty in the connected Production database; the live pages will show the explicit empty state.
 - The cart remains a demo draft. /cart is intentionally blocked in live catalogue mode.
 - src/lib/checkout-rpc.ts is a typed, validated contract adapter only. It is not wired into the UI, and the live checkout gate must remain disabled until the order migrations are safely deployed and hosted staging verification passes.
-- Customer Auth, profile editing, private address CRUD and a separately gated read-only order-history panel are implemented in the repository. The Auth profile-trigger, customer-address and order migrations are not applied to Production. Live checkout/order submission UI, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration and 3D menu viewer are not operational.
+- Customer Auth, profile editing, private address CRUD and a separately gated read-only order-history panel are implemented in the repository. The Auth profile-trigger, customer-address and order migrations are not applied to Production, and order history must stay disabled there. Live checkout/order submission UI, restaurant dashboard, platform admin dashboard, payment provider, delivery tracking, AI phone/WhatsApp integration and 3D menu viewer are not operational.
 - The project is not confirmed as publicly deployed or published.
 
 ## Verified backend state
