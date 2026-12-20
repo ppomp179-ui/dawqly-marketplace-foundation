@@ -156,13 +156,20 @@ function requireRows<T>(payload: unknown, expectedCount: number): T[] {
   return payload as T[];
 }
 
+function requireSingleRow<T>(payload: unknown): T {
+  if (!Array.isArray(payload) || payload.length !== 1 || payload[0] === undefined) {
+    throw new CustomerAccountError("The customer service returned an unexpected response.", "server");
+  }
+  return payload[0] as T;
+}
+
 export async function fetchCustomerProfile(
   config: CustomerAccountConfig,
   fetcher: typeof fetch = fetch,
 ): Promise<CustomerProfile> {
   const path = `/rest/v1/profiles?select=user_id,display_name,preferred_locale,created_at,updated_at&user_id=eq.${config.userId}`;
   const { payload } = await request(config, path, {}, fetcher);
-  const [profile] = requireRows<CustomerProfile>(payload, 1);
+  const profile = requireSingleRow<CustomerProfile>(payload);
   if (profile.user_id !== config.userId) {
     throw new CustomerAccountError("The profile does not belong to the signed-in customer.", "server");
   }
@@ -228,7 +235,7 @@ export async function createCustomerAddress(
     },
     fetcher,
   );
-  const [address] = requireRows<CustomerAddress>(payload, 1);
+  const address = requireSingleRow<CustomerAddress>(payload);
   if (address.user_id !== config.userId || address.is_default) {
     throw new CustomerAccountError("The saved address failed ownership validation.", "server");
   }
