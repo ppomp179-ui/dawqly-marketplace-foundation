@@ -233,12 +233,9 @@ pass("7 synthetic users signed up through real GoTrue and received real JWTs");
     `HTTP ${anonymousAddresses.status}`,
   );
 
-  const customerBReadsA = await http(
-    `/rest/v1/customer_addresses?select=id&id=eq.${addressA.id}`,
-    {
-      token: users.customer2.token,
-    },
-  );
+  const customerBReadsA = await http(`/rest/v1/customer_addresses?select=id&id=eq.${addressA.id}`, {
+    token: users.customer2.token,
+  });
   assert(
     customerBReadsA.status === 200 &&
       Array.isArray(customerBReadsA.json) &&
