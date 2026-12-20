@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { formatCurrencyAmount } from "@/lib/money";
+import { getCurrencyMinorUnits } from "@/lib/i18n";
 import { fetchCustomerOrderHistory, type CustomerOrder } from "@/lib/order-history";
 import { createPageHead } from "@/lib/seo";
 
@@ -149,7 +150,12 @@ function OrderHistoryPage() {
                   </p>
                 </div>
                 <p className="text-lg font-bold text-primary" dir="ltr">
-                  {formatCurrencyAmount(order.total, order.currency_code, 2, locale)}
+                  {formatCurrencyAmount(
+                    order.total,
+                    order.currency_code,
+                    getCurrencyMinorUnits(order.currency_code),
+                    locale,
+                  )}
                 </p>
               </div>
               <div className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
