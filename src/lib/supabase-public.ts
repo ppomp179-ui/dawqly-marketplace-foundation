@@ -104,7 +104,7 @@ export async function fetchPublishedRestaurants(
     "restaurants",
     "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
     { is_published: "eq.true" },
-    "name_ar.asc",
+    "name_ar.asc,id.asc",
     options,
     isPublicRestaurantRecord,
     { defaultPageSize: 20, maxPageSize: 50 },
