@@ -149,7 +149,7 @@ describe("public catalog client", () => {
         "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
       );
       expect(url.searchParams.get("is_published")).toBe("eq.true");
-      expect(url.searchParams.get("order")).toBe("name_ar.asc");
+      expect(url.searchParams.get("order")).toBe("name_ar.asc,id.asc");
       expect(url.searchParams.get("limit")).toBe("20");
       expect(requestInit?.method).toBe("GET");
       expect(requestInit?.headers).toMatchObject({
@@ -168,7 +168,7 @@ describe("public catalog client", () => {
 
       const url = fetchMock.mock.calls[0]?.[0] as URL;
       expect(url.toString()).toBe(
-        "https://example.supabase.co/rest/v1/restaurants?select=id%2Cslug%2Cname_ar%2Cname_en%2Cdescription_ar%2Cdescription_en%2Ccurrency_code%2Cis_published&is_published=eq.true&order=name_ar.asc&limit=20",
+        "https://example.supabase.co/rest/v1/restaurants?select=id%2Cslug%2Cname_ar%2Cname_en%2Cdescription_ar%2Cdescription_en%2Ccurrency_code%2Cis_published&is_published=eq.true&order=name_ar.asc%2Cid.asc&limit=20",
       );
     });
 
