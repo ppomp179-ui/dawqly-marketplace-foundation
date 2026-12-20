@@ -404,7 +404,7 @@ function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
 function isPublicBusinessHourRecord(value: unknown): value is PublicBusinessHourRecord {
   if (!isRecord(value)) return false;
   const validTime = (time: unknown): time is string =>
-    typeof time === "string" && /^(?:([01]\\d|2[0-3])):[0-5]\\d(?::[0-5]\\d)?$/.test(time);
+    typeof time === "string" && /^(?:([01]\d|2[0-3])):[0-5]\d(?::[0-5]\d)?$/.test(time);
   const opensAt = value["opens_at"];
   const closesAt = value["closes_at"];
   const closesNextDay = value["closes_next_day"];
