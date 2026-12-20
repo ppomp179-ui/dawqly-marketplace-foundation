@@ -1,5 +1,5 @@
 -- Create an own-profile row automatically for every new Supabase Auth identity.
--- This migration is safe for existing users: it only affects future auth.users inserts.
+-- The migration safely backfills existing identities and creates profiles for future Auth users.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION dawqly_private.create_profile_for_auth_user()
@@ -7,7 +7,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $$
+AS $profile$
 BEGIN
   INSERT INTO public.profiles (user_id, display_name)
   VALUES (
@@ -17,7 +17,7 @@ BEGIN
   ON CONFLICT (user_id) DO NOTHING;
   RETURN NEW;
 END;
-$;
+$profile$;
 
 -- Backfill profiles for any Auth identities that predate this trigger.
 INSERT INTO public.profiles (user_id, display_name)
