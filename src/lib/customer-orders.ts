@@ -102,9 +102,7 @@ function isPublicKey(key: string): boolean {
 
 function requestUrl(config: CustomerOrderConfig, path: string): URL {
   const claims = decodeJwtClaims(config.accessToken);
-  const isAuthenticatedUserToken =
-    claims !== null &&
-    claims["role"] === "authenticated" &&
+  const isAuthenticatedUserToken = claims !== null && claims["role"] === "authenticated" &&
     claims["sub"] === config.userId;
   if (
     !config.url.trim() ||
@@ -120,18 +118,13 @@ function requestUrl(config: CustomerOrderConfig, path: string): URL {
 
   try {
     const url = new URL(config.url);
-    const remoteSupabase = url.protocol === "https:" &&
+    const remoteSupabase =
+      url.protocol === "https:" &&
       url.hostname.endsWith(".supabase.co") &&
       (url.port === "" || url.port === "443");
     const loopback =
       url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (
-      (!remoteSupabase && !loopback) ||
-      url.username ||
-      url.password ||
-      url.search ||
-      url.hash
-    ) {
+    if ((!remoteSupabase && !loopback) || url.username || url.password || url.search || url.hash) {
       throw new Error("Unsafe Supabase URL");
     }
     return new URL(path, url.origin);
