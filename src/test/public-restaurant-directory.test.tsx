@@ -1,0 +1,162 @@
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { LocaleProvider } from "@/contexts/locale-context";
+import { PublicRestaurantDirectory } from "@/components/marketplace/public-restaurant-directory";
+import type { PublicRestaurantRecord } from "@/lib/supabase-public";
+
+const mocks = vi.hoisted(() => ({
+  fetchPublishedRestaurants: vi.fn(),
+  isPublicCatalogConfigured: vi.fn(),
+}));
+
+vi.mock("@/lib/supabase-public", () => ({
+  fetchPublishedRestaurants: mocks.fetchPublishedRestaurants,
+  isPublicCatalogConfigured: mocks.isPublicCatalogConfigured,
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({
+    to,
+    params,
+    children,
+    className,
+  }: {
+    to: string;
+    params?: { slug?: string };
+    children: ReactNode;
+    className?: string;
+  }) => (
+    <a
+      href={params?.slug ? to.replace("$slug", params.slug) : to}
+      className={className}
+    >
+      {children}
+    </a>
+  ),
+}));
+
+function restaurant(
+  id: string,
+  slug: string,
+  nameAr: string,
+  nameEn: string,
+): PublicRestaurantRecord {
+  return {
+    id,
+    slug,
+    name_ar: nameAr,
+    name_en: nameEn,
+    description_ar: "",
+    description_en: "",
+    currency_code: "ILS",
+    is_published: true,
+  };
+}
+
+const firstPage = [
+  restaurant(
+    "10000000-0000-4000-8000-000000000001",
+    "falafel-house",
+    "مطعم الفلافل",
+    "Falafel House",
+  ),
+];
+
+const secondPage = [
+  restaurant(
+    "10000000-0000-4000-8000-000000000002",
+    "pizza-house",
+    "بيتزا هاوس",
+    "Pizza House",
+  ),
+];
+
+function renderDirectory(initialQuery = "") {
+  return render(
+    <LocaleProvider>
+      <PublicRestaurantDirectory initialQuery={initialQuery} />
+    </LocaleProvider>,
+  );
+}
+
+beforeEach(() => {
+  mocks.isPublicCatalogConfigured.mockReturnValue(true);
+  mocks.fetchPublishedRestaurants.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  vi.restoreAllMocks();
+});
+
+describe("PublicRestaurantDirectory pagination", () => {
+  it("allows search to load later pages even when the current page has no match", async () => {
+    mocks.fetchPublishedRestaurants
+      .mockResolvedValueOnce(firstPage)
+      .mockResolvedValueOnce(secondPage);
+
+    renderDirectory("pizza");
+
+    await waitFor(() => {
+      expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(1);
+    });
+
+    expect(screen.getByText("لا توجد نتائج تطابق البحث.")).toBeInTheDocument();
+
+    const loadMore = screen.getByRole("button", { name: "عرض المزيد" });
+    expect(loadMore).toBeInTheDocument();
+
+    fireEvent.click(loadMore);
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Pizza House" })).toBeInTheDocument();
+    });
+
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ page: 0, pageSize: 50 }),
+    );
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ page: 1, pageSize: 50 }),
+    );
+    expect(screen.queryByRole("button", { name: "عرض المزيد" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the search result set scoped to pages loaded by the user", async () => {
+    mocks.fetchPublishedRestaurants.mockResolvedValueOnce(firstPage).mockResolvedValueOnce(
+      [
+        ...secondPage,
+        restaurant(
+          "10000000-0000-4000-8000-000000000003",
+          "pizza-corner",
+          "ركن البيتزا",
+          "Pizza Corner",
+        ),
+      ],
+    );
+
+    renderDirectory();
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Falafel House" })).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByRole("searchbox"), {
+      target: { value: "pizza" },
+    });
+
+    expect(screen.getByText("لا توجد نتائج تطابق البحث.")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "عرض المزيد" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("link", { name: "Pizza House" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Pizza Corner" })).toBeInTheDocument();
+    });
+
+    expect(screen.queryByRole("link", { name: "Falafel House" })).not.toBeInTheDocument();
+  });
+});
