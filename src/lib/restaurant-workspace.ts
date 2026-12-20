@@ -1,4 +1,9 @@
 import type { AuthConfig } from "@/lib/auth-client";
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
 
 export type RestaurantWorkspaceConfig = AuthConfig & {
   accessToken: string;
@@ -166,49 +171,20 @@ function isText(value: unknown, maxLength = 500): value is string {
   return typeof value === "string" && value.length <= maxLength;
 }
 
-function isSafePublicKey(value: string): boolean {
-  const key = value.trim();
-  if (key.startsWith("sb_publishable_")) return true;
-  if (key.startsWith("sb_secret_")) return false;
-  const parts = key.split(".");
-  if (parts.length !== 3 || !parts[1]) return false;
-  try {
-    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
-    const claims: unknown = JSON.parse(globalThis.atob(padded));
-    return isRecord(claims) && claims["role"] === "anon";
-  } catch {
-    return false;
-  }
-}
-
 function validateConfig(config: RestaurantWorkspaceConfig): URL {
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
   if (
-    !config.url.trim() ||
-    !config.publishableKey.trim() ||
-    !isSafePublicKey(config.publishableKey) ||
-    config.accessToken.trim().length < 20 ||
-    config.accessToken.startsWith("sb_secret_") ||
+    !origin ||
+    !isSupabasePublishableKey(config.publishableKey) ||
+    !isAuthenticatedSupabaseUserToken(config.accessToken, config.userId) ||
     !UUID.test(config.userId)
   ) {
     throw new RestaurantWorkspaceError(
-      "Restaurant workspace configuration is incomplete.",
+      "Restaurant workspace configuration is incomplete or contains a privileged token.",
       "configuration",
     );
   }
-
-  try {
-    const url = new URL(config.url);
-    const safeHost = url.protocol === "https:" && url.hostname.endsWith(".supabase.co");
-    const localHost =
-      url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if ((!safeHost && !localHost) || url.username || url.password) {
-      throw new Error("Unsafe URL");
-    }
-    return new URL(url.origin);
-  } catch {
-    throw new RestaurantWorkspaceError("The Supabase project URL is invalid.", "configuration");
-  }
+  return origin;
 }
 
 function endpoint(
