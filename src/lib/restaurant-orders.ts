@@ -1,12 +1,6 @@
 import type { AuthConfig } from "@/lib/auth-client";
 
-export type RestaurantOrderStatus =
-  | "pending"
-  | "accepted"
-  | "preparing"
-  | "ready"
-  | "completed"
-  | "cancelled";
+export type RestaurantOrderStatus = "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
 
 export type RestaurantOrderOption = {
   id: string;
@@ -391,7 +385,12 @@ export async function fetchRestaurantOrders(
 
   const [rawItems, rawCurrencies] = await Promise.all([
     requestJson(config, itemsUrl.pathname + itemsUrl.search, { signal: options.signal }, fetcher),
-    requestJson(config, currencyUrl.pathname + currencyUrl.search, { signal: options.signal }, fetcher),
+    requestJson(
+      config,
+      currencyUrl.pathname + currencyUrl.search,
+      { signal: options.signal },
+      fetcher,
+    ),
   ]);
   const itemRows = requireRows(rawItems, "order items");
   const currencyRows = requireRows(rawCurrencies, "order currencies");
@@ -461,6 +460,9 @@ export async function transitionRestaurantOrder(
     fetcher,
   );
   if (payload !== null) {
-    throw new RestaurantOrderError("The order status service returned an unexpected response.", "server");
+    throw new RestaurantOrderError(
+      "The order status service returned an unexpected response.",
+      "server",
+    );
   }
 }
