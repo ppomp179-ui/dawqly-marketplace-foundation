@@ -60,9 +60,7 @@ export function getSecurityHeaders(options: SecurityHeaderOptions = {}): Record<
   const isDev = options.isDev === true;
   const csp = [
     ...COMMON_DIRECTIVES,
-    isDev
-      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-      : "script-src 'self' 'unsafe-inline'",
+    isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
     `connect-src ${getConnectSources(options, isDev)}`,
   ].join("; ");
   const headers: Record<string, string> = {
