@@ -996,11 +996,18 @@ export async function updateWorkspaceBusinessHour(
     },
     fetcher,
   );
-  return parseBusinessHour(
+  const hour = parseBusinessHour(
     requireMutationRow(payload, "business hours"),
     restaurantId,
     new Set([input.branch_id]),
   );
+  if (hour.id !== hourId) {
+    throw new RestaurantWorkspaceError(
+      "The updated business-hours record does not match the requested identifier.",
+      "server",
+    );
+  }
+  return hour;
 }
 
 export async function deleteWorkspaceBusinessHour(
