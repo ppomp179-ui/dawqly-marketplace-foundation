@@ -104,7 +104,7 @@ describe("PublicRestaurantDirectory pagination", () => {
     fireEvent.click(loadMore);
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Pizza House" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "بيتزا هاوس" })).toBeInTheDocument();
     });
 
     expect(mocks.fetchPublishedRestaurants).toHaveBeenNthCalledWith(
@@ -134,7 +134,7 @@ describe("PublicRestaurantDirectory pagination", () => {
     renderDirectory();
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Falafel House 1" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "مطعم الفلافل 1" })).toBeInTheDocument();
     });
 
     fireEvent.change(screen.getByRole("searchbox"), {
@@ -145,10 +145,10 @@ describe("PublicRestaurantDirectory pagination", () => {
     fireEvent.click(screen.getByRole("button", { name: "عرض المزيد" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Pizza House" })).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Pizza Corner" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "بيتزا هاوس" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "ركن البيتزا" })).toBeInTheDocument();
     });
 
-    expect(screen.queryByRole("link", { name: "Falafel House 1" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "مطعم الفلافل 1" })).not.toBeInTheDocument();
   });
 });
