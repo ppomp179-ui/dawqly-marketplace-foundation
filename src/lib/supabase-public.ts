@@ -346,11 +346,7 @@ function isInteger(value: unknown): value is number {
 function parseNonNegativeDecimal(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const normalized = value.trim();
-  if (
-    normalized.length === 0 ||
-    normalized.length > 128 ||
-    !/^\d+(?:\.\d+)?$/.test(normalized)
-  ) {
+  if (normalized.length === 0 || normalized.length > 128 || !/^\d+(?:\.\d+)?$/.test(normalized)) {
     return null;
   }
   return normalized;
@@ -490,60 +486,60 @@ export async function fetchPublishedRestaurantCatalog(
       fetchPublicRows(
         "currencies",
         "code,minor_units",
-        { code: `eq.${normalizedCurrencyCode}` },
+        { code: "eq." + normalizedCurrencyCode },
         "code.asc",
         currencyOptions,
         isPublicCurrencyRecord,
         { defaultPageSize: 1, maxPageSize: 1 },
       ),
       fetchPublicRows(
-      "branches",
-      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicBranchRecord,
-    ),
-    fetchPublicRows(
-      "categories",
-      "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc,name_ar.asc",
-      relatedDataOptions,
-      isPublicCategoryRecord,
-    ),
-    fetchPublicRows(
-      "menu_items",
-      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc,name_ar.asc",
-      options,
-      isPublicMenuItemRow,
-    ),
-    fetchPublicRows(
-      "menu_item_modifier_groups",
-      "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc",
-      relatedDataOptions,
-      isPublicMenuItemModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_groups",
-      "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_options",
-      "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc",
-      relatedDataOptions,
-      isPublicModifierOptionRow,
-    ),
+        "branches",
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicBranchRecord,
+      ),
+      fetchPublicRows(
+        "categories",
+        "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc,name_ar.asc",
+        relatedDataOptions,
+        isPublicCategoryRecord,
+      ),
+      fetchPublicRows(
+        "menu_items",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc,name_ar.asc",
+        options,
+        isPublicMenuItemRow,
+      ),
+      fetchPublicRows(
+        "menu_item_modifier_groups",
+        "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "sort_order.asc",
+        relatedDataOptions,
+        isPublicMenuItemModifierGroupRow,
+      ),
+      fetchPublicRows(
+        "modifier_groups",
+        "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicModifierGroupRow,
+      ),
+      fetchPublicRows(
+        "modifier_options",
+        "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "name_ar.asc",
+        relatedDataOptions,
+        isPublicModifierOptionRow,
+      ),
     ]);
 
   const currency = currencyRows[0];

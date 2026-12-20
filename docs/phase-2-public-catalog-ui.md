@@ -28,7 +28,6 @@ Never use a Supabase service-role or secret key in a VITE_* variable. Database R
 
 Before enabling live mode on a public deployment, verify anonymous public RLS policies and seed real, approved restaurant records using an authorised process. This PR does not seed or mutate Production and does not enable checkout.
 
-
 ## Money representation
 
 - PostgreSQL NUMERIC menu prices and modifier deltas are selected as text through PostgREST casts. They remain decimal strings throughout the browser data contract; JavaScript Number is not used for money.

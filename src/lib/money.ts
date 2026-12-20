@@ -17,11 +17,7 @@ export function formatCurrencyAmount(
   if (!Number.isInteger(minorUnits) || minorUnits < 0 || minorUnits > 4) {
     throw new RangeError("Currency minor units must be an integer from 0 to 4.");
   }
-  if (
-    amount.length === 0 ||
-    amount.length > 128 ||
-    !/^\d+(?:\.\d+)?$/.test(amount)
-  ) {
+  if (amount.length === 0 || amount.length > 128 || !/^\d+(?:\.\d+)?$/.test(amount)) {
     throw new TypeError("Money must be a non-negative decimal string.");
   }
 
@@ -36,9 +32,7 @@ export function formatCurrencyAmount(
   const minorValue = BigInt(wholeText) * scale + BigInt(fraction || "0");
   const wholeValue = minorUnits === 0 ? minorValue : minorValue / scale;
   const fixedFraction =
-    minorUnits === 0
-      ? ""
-      : (minorValue % scale).toString().padStart(minorUnits, "0");
+    minorUnits === 0 ? "" : (minorValue % scale).toString().padStart(minorUnits, "0");
 
   const localeCode = locale === "ar" ? "ar-PS" : "en-PS";
   try {
@@ -61,8 +55,7 @@ export function formatCurrencyAmount(
       .map((part) => (part.type === "fraction" ? localizedFraction : part.value))
       .join("");
   } catch {
-    const exactDecimal =
-      wholeValue.toString() + (minorUnits > 0 ? "." + fixedFraction : "");
+    const exactDecimal = wholeValue.toString() + (minorUnits > 0 ? "." + fixedFraction : "");
     return exactDecimal + " " + currencyCode;
   }
 }
