@@ -185,13 +185,13 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         order.status,
         nextStatus,
       );
+      setAuditRefreshSignal((value) => value + 1);
       const refreshed = await fetchRestaurantOrders(
         { ...authConfig, accessToken, userId },
         restaurant.id,
         { limit: 50 },
       );
       setOrders(refreshed);
-      setAuditRefreshSignal((value) => value + 1);
       setFeedback({
         kind: "success",
         message: isArabic ? "تم تحديث حالة الطلب." : "Order status updated.",
