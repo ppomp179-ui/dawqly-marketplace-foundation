@@ -45,6 +45,29 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Order status audit trigger is missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_indexes
+    WHERE schemaname = 'public'
+      AND indexname = 'audit_events_entity_lookup'
+  ) THEN
+    RAISE EXCEPTION 'audit_events_entity_lookup index is missing';
+  END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.audit_events'::regclass) THEN
+    RAISE EXCEPTION 'RLS is not enabled on audit_events';
+  END IF;
+  IF NOT (
+    SELECT p.prosecdef
+       AND coalesce(p.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']
+    FROM pg_proc p
+    WHERE p.oid = 'dawqly_private.audit_order_status_change()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'Order audit trigger function must be SECURITY DEFINER with an empty search_path';
+  END IF;
+  IF has_function_privilege('anon', 'dawqly_private.audit_order_status_change()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'dawqly_private.audit_order_status_change()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Client roles must not execute the private order audit trigger function';
+  END IF;
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.orders'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on orders';
   END IF;
