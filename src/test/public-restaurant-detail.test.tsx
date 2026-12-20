@@ -64,7 +64,52 @@ function makeMenuItem(index: number): PublicMenuItem {
 function makeCatalog(start: number, count: number): PublicRestaurantCatalog {
   return {
     currency: { code: "ILS", minor_units: 2 },
-    branches: [],
+    branches: [
+      {
+        id: "20000000-0000-4000-8000-000000000001",
+        restaurant_id: restaurantId,
+        name_ar: "الفرع الرئيسي",
+        name_en: "Main branch",
+        public_address_ar: "العنوان",
+        public_address_en: "Address",
+        timezone: "Asia/Gaza",
+        is_published: true,
+      },
+    ],
+    businessHours: [
+      {
+        id: "80000000-0000-4000-8000-000000000001",
+        restaurant_id: restaurantId,
+        branch_id: "20000000-0000-4000-8000-000000000001",
+        weekday: 0,
+        opens_at: "09:00:00",
+        closes_at: "17:00:00",
+        closes_next_day: false,
+        is_published: true,
+      },
+      {
+        id: "80000000-0000-4000-8000-000000000002",
+        restaurant_id: restaurantId,
+        branch_id: "20000000-0000-4000-8000-000000000001",
+        weekday: 5,
+        opens_at: "22:00:00",
+        closes_at: "02:00:00",
+        closes_next_day: true,
+        is_published: true,
+      },
+    ],
+    deliveryZones: [
+      {
+        id: "90000000-0000-4000-8000-000000000001",
+        restaurant_id: restaurantId,
+        branch_id: "20000000-0000-4000-8000-000000000001",
+        name_ar: "النصيرات",
+        name_en: "Nuseirat",
+        delivery_fee: "5.00",
+        minimum_order: "20.00",
+        is_published: true,
+      },
+    ],
     categories: [
       {
         id: categoryId,
@@ -100,6 +145,22 @@ afterEach(() => {
 });
 
 describe("PublicRestaurantDetail menu pagination", () => {
+  it("renders published business hours and delivery zones per branch", async () => {
+    mocks.fetchPublishedRestaurantCatalog.mockResolvedValueOnce(makeCatalog(0, 1));
+
+    renderDetail();
+
+    await waitFor(() => {
+      expect(screen.getByRole("heading", { name: "ساعات العمل" })).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("الأحد")).toBeInTheDocument();
+    expect(screen.getByText("22:00 – 02:00 (في اليوم التالي)")).toBeInTheDocument();
+    expect(screen.getByText("النصيرات")).toBeInTheDocument();
+    expect(screen.getByText("رسوم التوصيل")).toBeInTheDocument();
+    expect(screen.getByText("الحد الأدنى للطلب")).toBeInTheDocument();
+  });
+
   it("loads further menu pages without replacing the first page", async () => {
     mocks.fetchPublishedRestaurantCatalog
       .mockResolvedValueOnce(makeCatalog(0, 200))

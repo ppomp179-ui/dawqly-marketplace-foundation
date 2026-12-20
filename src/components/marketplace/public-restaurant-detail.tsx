@@ -225,6 +225,105 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
           </section>
 
           <section className="mt-9">
+            <h2 className="text-xl font-bold text-primary">{t.liveCatalogHours}</h2>
+            {data.catalog.businessHours.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">{t.liveCatalogNoHours}</p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {data.catalog.branches.map((branch) => {
+                  const hours = data.catalog.businessHours.filter(
+                    (hour) => hour.branch_id === branch.id,
+                  );
+                  if (hours.length === 0) return null;
+                  return (
+                    <article
+                      key={branch.id}
+                      className="rounded-xl border border-border bg-card p-5"
+                    >
+                      <h3 className="font-bold">{isArabic ? branch.name_ar : branch.name_en}</h3>
+                      <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
+                        {branch.timezone}
+                      </p>
+                      <ul className="mt-3 space-y-2 text-sm">
+                        {hours.map((hour) => (
+                          <li key={hour.id} className="flex flex-wrap justify-between gap-2">
+                            <span className="font-medium">
+                              {t.liveCatalogWeekdays[hour.weekday] ?? ""}
+                            </span>
+                            <span dir="ltr" className="text-muted-foreground">
+                              {hour.opens_at.slice(0, 5)} – {hour.closes_at.slice(0, 5)}
+                              {hour.closes_next_day ? ` (${t.liveCatalogNextDay})` : ""}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-9">
+            <h2 className="text-xl font-bold text-primary">{t.liveCatalogDeliveryZones}</h2>
+            {data.catalog.deliveryZones.length === 0 ? (
+              <p className="mt-3 text-sm text-muted-foreground">{t.liveCatalogNoDeliveryZones}</p>
+            ) : (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {data.catalog.branches.map((branch) => {
+                  const zones = data.catalog.deliveryZones.filter(
+                    (zone) => zone.branch_id === branch.id,
+                  );
+                  if (zones.length === 0) return null;
+                  return (
+                    <article
+                      key={branch.id}
+                      className="rounded-xl border border-border bg-card p-5"
+                    >
+                      <h3 className="font-bold">{isArabic ? branch.name_ar : branch.name_en}</h3>
+                      <ul className="mt-3 space-y-3">
+                        {zones.map((zone) => (
+                          <li key={zone.id} className="rounded-lg bg-secondary/50 p-3">
+                            <p className="font-semibold">
+                              {isArabic ? zone.name_ar : zone.name_en}
+                            </p>
+                            <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+                              <span className="text-muted-foreground">
+                                {t.liveCatalogDeliveryFee}
+                              </span>
+                              <b dir="ltr">
+                                {formatCurrencyAmount(
+                                  zone.delivery_fee,
+                                  data.catalog.currency.code,
+                                  data.catalog.currency.minor_units,
+                                  locale,
+                                )}
+                              </b>
+                            </div>
+                            <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm">
+                              <span className="text-muted-foreground">
+                                {t.liveCatalogMinimumOrder}
+                              </span>
+                              <b dir="ltr">
+                                {formatCurrencyAmount(
+                                  zone.minimum_order,
+                                  data.catalog.currency.code,
+                                  data.catalog.currency.minor_units,
+                                  locale,
+                                )}
+                              </b>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-9">
             <h2 className="text-xl font-bold text-primary">{t.liveCatalogCategories}</h2>
             {data.catalog.categories.length === 0 ? (
               <p className="mt-3 text-sm text-muted-foreground">{t.liveCatalogNoCategories}</p>
