@@ -96,6 +96,10 @@ const ROLE_SET = new Set<RestaurantRole>(["owner", "manager", "editor"]);
 const WORKSPACE_LIMIT = 100;
 const RECORD_LIMIT = 500;
 
+export function isRestaurantAuthEnabled(env: { VITE_DAWQLY_AUTH_MODE?: string }): boolean {
+  return env.VITE_DAWQLY_AUTH_MODE?.trim().toLowerCase() === "live";
+}
+
 type FetchOptions = {
   method?: "GET" | "POST" | "PATCH";
   body?: Record<string, unknown>;
