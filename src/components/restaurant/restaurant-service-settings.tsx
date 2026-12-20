@@ -768,7 +768,6 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
           </div>
         </>
       )}
-
     </section>
   );
 }
