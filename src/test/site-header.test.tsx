@@ -2,6 +2,7 @@ import type { MouseEventHandler, ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AuthProvider } from "@/contexts/auth-context";
 import { LocaleProvider } from "@/contexts/locale-context";
 import { SiteHeader } from "@/components/layout/site-header";
 
@@ -28,7 +29,9 @@ vi.mock("@tanstack/react-router", () => ({
 function renderHeader() {
   return render(
     <LocaleProvider>
-      <SiteHeader />
+      <AuthProvider>
+        <SiteHeader />
+      </AuthProvider>
     </LocaleProvider>,
   );
 }
