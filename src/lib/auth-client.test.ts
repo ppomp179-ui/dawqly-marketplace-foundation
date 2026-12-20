@@ -156,6 +156,27 @@ describe("customer Auth client", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it("applies the same configuration guard to signup, refresh and logout", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const unsafeConfig = { ...CONFIG, url: "https://attacker.example" };
+
+    await expect(
+      signUpWithEmail(
+        unsafeConfig,
+        { email: USER.email, password: "12345678", displayName: "Customer" },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "configuration" });
+    await expect(
+      refreshAuthSession(unsafeConfig, SESSION.refresh_token, fetcher),
+    ).rejects.toMatchObject({ code: "configuration" });
+    await expect(
+      signOutFromAuth(unsafeConfig, ACCESS_TOKEN, fetcher),
+    ).rejects.toMatchObject({ code: "configuration" });
+
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("signs in through the password token endpoint with only the publishable key", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(SESSION));
     const session = await signInWithPassword(CONFIG, " CUSTOMER@example.com ", "12345678", fetcher);
