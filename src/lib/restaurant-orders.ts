@@ -1,11 +1,6 @@
 import type { AuthConfig } from "@/lib/auth-client";
 
-export type RestaurantOrderStatus =
-  | "pending"
-  | "accepted"
-  | "preparing"
-  | "ready"
-  | "completed"
+export type RestaurantOrderStatus = "pending" | "accepted" | "preparing" | "ready" | "completed"
   | "cancelled";
 
 export type RestaurantOrderOption = {
