@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Check, ChevronDown, Edit3, Plus, RefreshCw, Store, Utensils } from "lucide-react";
+import { Check, ChevronDown, Edit3, Plus, RefreshCw, Store } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -120,7 +120,9 @@ export function RestaurantWorkspaceDashboard() {
         refresh: "تحديث البيانات",
         loadingSave: "جارٍ الحفظ...",
         management: "إدارة المحتوى",
-        accessReadOnly: "هذا العرض يبين بيانات المطعم فقط. لا تتوفر صلاحيات تعديل الأقسام والقائمة لهذا الدور.",
+        accessReadOnly: "لا تتوفر صلاحية تعديل قائمة المطعم لهذا الدور.",
+        branchesOwnerReadOnly: "تعديلات الفروع مخصصة لمسار إدارة الفروع للمالك والمدير.",
+        branchesEditorReadOnly: "يمكن للمحرر مراجعة بيانات الفروع دون إدارتها.",
       }
     : {
         eyebrow: "Restaurant portal",
@@ -180,7 +182,9 @@ export function RestaurantWorkspaceDashboard() {
         refresh: "Refresh data",
         loadingSave: "Saving...",
         management: "Content management",
-        accessReadOnly: "This view shows restaurant data only. Editing categories and menu items is not available for this role.",
+        accessReadOnly: "Menu editing is not available for this role.",
+        branchesOwnerReadOnly: "Owner and manager branch changes are restricted to the branch operations workflow.",
+        branchesEditorReadOnly: "Editors can review branch details but cannot manage branches.",
       };
 
   const roleName = (role: RestaurantRole) =>
@@ -508,7 +512,7 @@ export function RestaurantWorkspaceDashboard() {
               <div>
                 <h2 className="text-xl font-bold text-primary">{copy.branches}</h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {canManageBranches ? copy.accessReadOnly : copy.accessReadOnly}
+                  {canManageBranches ? copy.branchesOwnerReadOnly : copy.branchesEditorReadOnly}
                 </p>
               </div>
             </div>
