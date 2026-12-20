@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { CustomerOrderHistory } from "@/components/auth/customer-order-history";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import {
@@ -552,6 +553,8 @@ export function CustomerAccountPanel() {
               </form>
             ) : null}
           </section>
+
+          <CustomerOrderHistory />
         </>
       )}
 
