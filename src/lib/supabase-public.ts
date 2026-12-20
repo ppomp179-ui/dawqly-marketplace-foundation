@@ -656,9 +656,7 @@ export async function fetchPublishedRestaurantCatalog(
   }
 
   const publicBranchIds = new Set(
-    branches
-      .filter((branch) => branch.restaurant_id === restaurantId)
-      .map((branch) => branch.id),
+    branches.filter((branch) => branch.restaurant_id === restaurantId).map((branch) => branch.id),
   );
   const businessHours = businessHourRows.filter(
     (hour) => hour.restaurant_id === restaurantId && publicBranchIds.has(hour.branch_id),
