@@ -1,0 +1,29 @@
+name: Temporary formatting pass
+on:
+  push:
+    branches:
+      - feat/restaurant-service-settings
+permissions:
+  contents: write
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/restaurant-service-settings
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx prettier --write src/lib/restaurant-workspace.ts src/lib/restaurant-workspace.test.ts src/components/restaurant/restaurant-workspace-dashboard.tsx src/components/restaurant/restaurant-service-settings.tsx
+      - name: Commit formatting
+        run: |
+          if git diff --quiet; then
+            echo "Files already formatted"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/lib/restaurant-workspace.ts src/lib/restaurant-workspace.test.ts src/components/restaurant/restaurant-workspace-dashboard.tsx src/components/restaurant/restaurant-service-settings.tsx
+          git commit -m "style: format restaurant service settings"
+          git push origin HEAD:feat/restaurant-service-settings
