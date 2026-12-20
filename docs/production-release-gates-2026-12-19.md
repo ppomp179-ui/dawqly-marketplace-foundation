@@ -38,7 +38,8 @@ The repository contains seven later migrations after that baseline:
 2. 20261217131100_harden_checkout_and_currency
 3. 20261217131200_harden_function_acl
 4. 20261217131300_least_privilege_public_acl
-5. 202612190007_restaurant_creation_rate_limit\n6. 202612200001_create_auth_user_profile_trigger
+5. 202612190007_restaurant_creation_rate_limit
+6. 202612200001_create_auth_user_profile_trigger
 
 These are **not recorded as applied in Production**.
 
