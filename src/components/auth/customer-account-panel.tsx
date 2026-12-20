@@ -36,6 +36,7 @@ type Feedback = { kind: "success" | "error"; text: string } | null;
 export function CustomerAccountPanel() {
   const { locale, setLocale } = useLocale();
   const { status, user, authConfig, accessToken } = useAuth();
+  const userId = user?.id;
   const isArabic = locale === "ar";
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [displayName, setDisplayName] = useState("");
@@ -132,7 +133,7 @@ export function CustomerAccountPanel() {
       };
 
   useEffect(() => {
-    if (status !== "signed-in" || !user || !authConfig || !accessToken) {
+    if (status !== "signed-in" || !userId || !authConfig || !accessToken) {
       setLoading(false);
       return;
     }
@@ -141,7 +142,7 @@ export function CustomerAccountPanel() {
     const config: CustomerAccountConfig = {
       ...authConfig,
       accessToken,
-      userId: user.id,
+      userId,
     };
     setLoading(true);
     setFeedback(null);
@@ -164,11 +165,11 @@ export function CustomerAccountPanel() {
     return () => {
       active = false;
     };
-  }, [accessToken, authConfig, copy.loadError, status, user?.id]);
+  }, [accessToken, authConfig, copy.loadError, status, userId]);
 
   function getConfig(): CustomerAccountConfig | null {
-    if (!authConfig || !accessToken || !user) return null;
-    return { ...authConfig, accessToken, userId: user.id };
+    if (!authConfig || !accessToken || !userId) return null;
+    return { ...authConfig, accessToken, userId };
   }
 
   async function refreshAddresses(config: CustomerAccountConfig) {
@@ -184,10 +185,10 @@ export function CustomerAccountPanel() {
     setSavingProfile(true);
     setFeedback(null);
     try {
-      const next = await updateCustomerProfile(
-        config,
-        { display_name: displayName, preferred_locale: preferredLocale },
-      );
+      const next = await updateCustomerProfile(config, {
+        display_name: displayName,
+        preferred_locale: preferredLocale,
+      });
       setProfile(next);
       setDisplayName(next.display_name);
       setPreferredLocale(next.preferred_locale);
@@ -312,7 +313,10 @@ export function CustomerAccountPanel() {
               <h3 className="text-base font-bold text-primary">{copy.profile}</h3>
             </div>
             {profile ? (
-              <form className="space-y-3 rounded-2xl border border-border bg-card p-4" onSubmit={(event) => void onSaveProfile(event)}>
+              <form
+                className="space-y-3 rounded-2xl border border-border bg-card p-4"
+                onSubmit={(event) => void onSaveProfile(event)}
+              >
                 <div className="space-y-2">
                   <Label htmlFor="customer-display-name">{copy.displayName}</Label>
                   <Input
@@ -342,7 +346,10 @@ export function CustomerAccountPanel() {
                 </div>
               </form>
             ) : (
-              <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+              <p
+                role="alert"
+                className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+              >
                 {copy.noProfile}
               </p>
             )}
@@ -356,7 +363,13 @@ export function CustomerAccountPanel() {
                 </span>
                 <h3 className="text-base font-bold text-primary">{copy.addresses}</h3>
               </div>
-              <Button type="button" size="sm" variant="outline" disabled={savingAddress} onClick={startNewAddress}>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={savingAddress}
+                onClick={startNewAddress}
+              >
                 <Plus className="size-4" aria-hidden="true" />
                 {copy.addAddress}
               </Button>
@@ -383,26 +396,48 @@ export function CustomerAccountPanel() {
                         ) : null}
                       </div>
                       <p className="mt-2 text-sm font-semibold">{address.recipient_name}</p>
-                      <p className="mt-1 text-sm text-muted-foreground" dir="ltr">{address.phone}</p>
+                      <p className="mt-1 text-sm text-muted-foreground" dir="ltr">
+                        {address.phone}
+                      </p>
                       <p className="mt-2 text-sm leading-6 text-muted-foreground">
                         {address.city} · {address.address_line}
                       </p>
                       {address.details ? (
-                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{address.details}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                          {address.details}
+                        </p>
                       ) : null}
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {!address.is_default ? (
-                        <Button type="button" size="sm" variant="ghost" disabled={savingAddress} onClick={() => void onSetDefault(address.id)}>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          disabled={savingAddress}
+                          onClick={() => void onSetDefault(address.id)}
+                        >
                           <Star className="size-3.5" aria-hidden="true" />
                           {copy.makeDefault}
                         </Button>
                       ) : null}
-                      <Button type="button" size="sm" variant="ghost" disabled={savingAddress} onClick={() => startEditAddress(address)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={savingAddress}
+                        onClick={() => startEditAddress(address)}
+                      >
                         <Pencil className="size-3.5" aria-hidden="true" />
                         {copy.edit}
                       </Button>
-                      <Button type="button" size="sm" variant="ghost" disabled={savingAddress} onClick={() => void onDeleteAddress(address)}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={savingAddress}
+                        onClick={() => void onDeleteAddress(address)}
+                      >
                         <Trash2 className="size-3.5" aria-hidden="true" />
                         {copy.delete}
                       </Button>
@@ -413,10 +448,21 @@ export function CustomerAccountPanel() {
             </div>
 
             {addressFormOpen ? (
-              <form className="space-y-3 rounded-2xl border border-border bg-secondary/30 p-4" onSubmit={(event) => void onSaveAddress(event)}>
+              <form
+                className="space-y-3 rounded-2xl border border-border bg-secondary/30 p-4"
+                onSubmit={(event) => void onSaveAddress(event)}
+              >
                 <div className="flex items-center justify-between gap-3">
-                  <h4 className="font-bold text-primary">{editingAddressId ? copy.editAddress : copy.newAddress}</h4>
-                  <Button type="button" size="icon" variant="ghost" aria-label={copy.cancel} onClick={() => setAddressFormOpen(false)}>
+                  <h4 className="font-bold text-primary">
+                    {editingAddressId ? copy.editAddress : copy.newAddress}
+                  </h4>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={copy.cancel}
+                    onClick={() => setAddressFormOpen(false)}
+                  >
                     <X className="size-4" aria-hidden="true" />
                   </Button>
                 </div>
@@ -425,7 +471,9 @@ export function CustomerAccountPanel() {
                   <select
                     id="customer-address-label"
                     value={addressForm.label}
-                    onChange={(event) => updateAddressField("label", event.target.value as CustomerAddressLabel)}
+                    onChange={(event) =>
+                      updateAddressField("label", event.target.value as CustomerAddressLabel)
+                    }
                     className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <option value="home">{copy.home}</option>
@@ -436,27 +484,65 @@ export function CustomerAccountPanel() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="customer-address-recipient">{copy.recipient}</Label>
-                    <Input id="customer-address-recipient" value={addressForm.recipient_name} onChange={(event) => updateAddressField("recipient_name", event.target.value)} maxLength={160} required />
+                    <Input
+                      id="customer-address-recipient"
+                      value={addressForm.recipient_name}
+                      onChange={(event) => updateAddressField("recipient_name", event.target.value)}
+                      maxLength={160}
+                      required
+                    />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="customer-address-phone">{copy.phone}</Label>
-                    <Input id="customer-address-phone" value={addressForm.phone} onChange={(event) => updateAddressField("phone", event.target.value)} maxLength={40} inputMode="tel" dir="ltr" required />
+                    <Input
+                      id="customer-address-phone"
+                      value={addressForm.phone}
+                      onChange={(event) => updateAddressField("phone", event.target.value)}
+                      maxLength={40}
+                      inputMode="tel"
+                      dir="ltr"
+                      required
+                    />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="customer-address-city">{copy.city}</Label>
-                  <Input id="customer-address-city" value={addressForm.city} onChange={(event) => updateAddressField("city", event.target.value)} maxLength={120} required />
+                  <Input
+                    id="customer-address-city"
+                    value={addressForm.city}
+                    onChange={(event) => updateAddressField("city", event.target.value)}
+                    maxLength={120}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="customer-address-line">{copy.addressLine}</Label>
-                  <Textarea id="customer-address-line" value={addressForm.address_line} onChange={(event) => updateAddressField("address_line", event.target.value)} rows={2} maxLength={500} required />
+                  <Textarea
+                    id="customer-address-line"
+                    value={addressForm.address_line}
+                    onChange={(event) => updateAddressField("address_line", event.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="customer-address-details">{copy.details}</Label>
-                  <Textarea id="customer-address-details" value={addressForm.details} onChange={(event) => updateAddressField("details", event.target.value)} rows={2} maxLength={500} />
+                  <Textarea
+                    id="customer-address-details"
+                    value={addressForm.details}
+                    onChange={(event) => updateAddressField("details", event.target.value)}
+                    rows={2}
+                    maxLength={500}
+                  />
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
-                  <Button type="button" variant="outline" disabled={savingAddress} onClick={() => setAddressFormOpen(false)}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={savingAddress}
+                    onClick={() => setAddressFormOpen(false)}
+                  >
                     {copy.cancel}
                   </Button>
                   <Button type="submit" disabled={savingAddress}>
@@ -472,7 +558,11 @@ export function CustomerAccountPanel() {
       {feedback ? (
         <p
           role={feedback.kind === "error" ? "alert" : "status"}
-          className={feedback.kind === "error" ? "rounded-lg bg-destructive/10 p-3 text-sm text-destructive" : "rounded-lg bg-secondary p-3 text-sm text-foreground"}
+          className={
+            feedback.kind === "error"
+              ? "rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+              : "rounded-lg bg-secondary p-3 text-sm text-foreground"
+          }
         >
           {feedback.text}
         </p>
