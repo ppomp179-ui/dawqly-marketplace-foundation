@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
+import { RestaurantOnboardingForm } from "@/components/restaurant/restaurant-onboarding-form";
 import { RestaurantServiceSettings } from "@/components/restaurant/restaurant-service-settings";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
@@ -15,6 +16,7 @@ import {
   createWorkspaceCategory,
   createWorkspaceMenuItem,
   fetchRestaurantWorkspace,
+  isRestaurantOnboardingEnabled,
   updateWorkspaceBranch,
   updateWorkspaceCategory,
   updateWorkspaceMenuItem,
@@ -25,6 +27,10 @@ import {
   type WorkspaceData,
   type WorkspaceMenuItem,
 } from "@/lib/restaurant-workspace";
+
+const RESTAURANT_ONBOARDING_ENABLED = isRestaurantOnboardingEnabled({
+  VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE: import.meta.env["VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE"],
+});
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
 
@@ -569,12 +575,22 @@ export function RestaurantWorkspaceDashboard() {
         <section className="mt-8 rounded-2xl border border-dashed border-input bg-card p-7 text-center">
           <Store className="mx-auto size-8 text-accent" aria-hidden="true" />
           <h2 className="mt-4 text-xl font-bold text-primary">{copy.noRestaurants}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
-            {copy.noRestaurantsHint}
-          </p>
-          <Button className="mt-5" variant="outline" onClick={() => setRetry((value) => value + 1)}>
-            <RefreshCw aria-hidden="true" /> {copy.refresh}
-          </Button>
+          {RESTAURANT_ONBOARDING_ENABLED ? (
+            <RestaurantOnboardingForm onCreated={() => setRetry((value) => value + 1)} />
+          ) : (
+            <>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+                {copy.noRestaurantsHint}
+              </p>
+              <Button
+                className="mt-5"
+                variant="outline"
+                onClick={() => setRetry((value) => value + 1)}
+              >
+                <RefreshCw aria-hidden="true" /> {copy.refresh}
+              </Button>
+            </>
+          )}
         </section>
       ) : null}
 
