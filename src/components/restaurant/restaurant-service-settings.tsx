@@ -151,14 +151,16 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
         deleteQuestion: "Delete this record?",
       };
 
+  const firstBranchId = restaurant.branches[0]?.id ?? "";
+
   useEffect(() => {
-    setHourForm({ ...EMPTY_HOUR, branch_id: restaurant.branches[0]?.id ?? "" });
-    setZoneForm({ ...EMPTY_ZONE, branch_id: restaurant.branches[0]?.id ?? "" });
+    setHourForm({ ...EMPTY_HOUR, branch_id: firstBranchId });
+    setZoneForm({ ...EMPTY_ZONE, branch_id: firstBranchId });
     setEditingHourId(null);
     setEditingZoneId(null);
     setConfirmDelete(null);
     setFeedback(null);
-  }, [restaurant.id]);
+  }, [restaurant.id, firstBranchId]);
 
   function getConfig() {
     if (!authConfig || !accessToken || !user?.id) return null;
