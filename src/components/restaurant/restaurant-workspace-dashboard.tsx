@@ -781,7 +781,7 @@ export function RestaurantWorkspaceDashboard() {
                 </div>
                 <div>
                   <Label htmlFor="workspace-item-price">
-                    {copy.price}   {restaurant.currency_code}
+                    {copy.price} {restaurant.currency_code}
                   </Label>
                   <Input
                     id="workspace-item-price"
