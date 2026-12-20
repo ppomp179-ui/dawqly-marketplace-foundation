@@ -248,7 +248,10 @@ export function LiveCartCheckout() {
     [branchId, catalog],
   );
   const selectedZone = zones.find((zone) => zone.id === zoneId) ?? null;
-  const accountConfig = customerAccountConfig(authConfig, accessToken, user?.id);
+  const accountConfig = useMemo(
+    () => customerAccountConfig(authConfig, accessToken, user?.id),
+    [accessToken, authConfig, user?.id],
+  );
 
   useEffect(() => {
     let stored: LiveCartDraft | null = null;
@@ -311,7 +314,6 @@ export function LiveCartCheckout() {
       setAddressState("idle");
       return;
     }
-    const controller = new AbortController();
     let active = true;
     setAddressState("loading");
     fetchCustomerAddresses(accountConfig)
@@ -337,7 +339,6 @@ export function LiveCartCheckout() {
       });
     return () => {
       active = false;
-      controller.abort();
     };
   }, [accountConfig, status]);
 
