@@ -402,6 +402,58 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
   END;
 END $$;
+
+-- The five accepted status changes must each leave one actor-bound audit event.
+DO $audit$
+DECLARE
+  v_order uuid;
+  v_count integer;
+  v_history text[];
+BEGIN
+  SELECT id INTO v_order
+  FROM public.orders
+  WHERE request_key = '80000000-0000-4000-8000-000000000202';
+
+  SELECT count(*) INTO v_count
+  FROM public.audit_events
+  WHERE entity_type = 'order_status'
+    AND entity_id = v_order::text
+    AND action = 'UPDATE';
+  IF v_count <> 5 THEN
+    RAISE EXCEPTION 'Expected exactly five successful status audit events; found %', v_count;
+  END IF;
+
+  SELECT array_agg(
+    (details->>'previous_status') || '->' || (details->>'new_status')
+    ORDER BY id
+  ) INTO v_history
+  FROM public.audit_events
+  WHERE entity_type = 'order_status'
+    AND entity_id = v_order::text
+    AND action = 'UPDATE';
+
+  IF v_history IS DISTINCT FROM ARRAY[
+    'pending->accepted',
+    'accepted->preparing',
+    'preparing->ready',
+    'ready->out_for_delivery',
+    'out_for_delivery->completed'
+  ]::text[] THEN
+    RAISE EXCEPTION 'Order audit history is missing, duplicated or out of order: %', v_history;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM public.audit_events
+    WHERE entity_type = 'order_status'
+      AND entity_id = v_order::text
+      AND actor_user_id IS DISTINCT FROM '10000000-0000-4000-8000-000000000003'
+  ) THEN
+    RAISE EXCEPTION 'Status audit event recorded the wrong actor';
+  END IF;
+END
+$audit$;
+
 SELECT set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000005',true);
 DO $$
 DECLARE v_editor_rejected boolean := false;

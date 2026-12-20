@@ -98,6 +98,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612200003_restaurant_delivery_lifecycle.sql
 
+      - name: Apply order status audit migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/202612200004_order_status_audit.sql
+
       - name: Verify effective table/function ACLs and future defaults
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
@@ -161,6 +165,7 @@ jobs:
       - name: Verify reverse migrations apply cleanly
         run: |
           DB_URL="postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612200004_order_status_audit.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612200003_restaurant_delivery_lifecycle.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/202612190007_restaurant_creation_rate_limit.sql
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/rollback/20261217131300_least_privilege_public_acl.sql

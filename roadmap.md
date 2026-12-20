@@ -40,7 +40,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Restaurant delivery handoff status (ready → out_for_delivery → completed) is implemented in a separate review-only migration and mirrored by restaurant/customer UI states; Production activation is still blocked.
 - [x] Server-authoritative submit_order RPC and role-checked order status transition exist in the repository.
 - [x] Disposable PostgreSQL CI covers RLS, ACLs, tenant isolation, snapshots, idempotency and concurrent retries.
-- [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack, including the restaurant delivery handoff lifecycle.
+- [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack, including the restaurant delivery handoff lifecycle and role-limited audit-history reads.
 - [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
 - [ ] Apply order migrations to hosted staging and verify the real API contract.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
@@ -53,7 +53,8 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 ## Phase 4 — restaurant operations and administration
 
 - [x] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
-- [x] Server-side role-checked order lifecycle transitions and restaurant delivery handoff; persistent audit-event coverage and hosted verification remain release gates.
+- [x] Server-side role-checked order lifecycle transitions and restaurant delivery handoff.
+- [x] Record successful order-status changes in audit_events with actor ID and previous/next state; owners/managers can read the log, while editors and customers cannot.
 - [ ] Platform administration, restaurant approval, user/role management and reporting.
 - [ ] Notifications and operational monitoring after core order flows are stable.
 

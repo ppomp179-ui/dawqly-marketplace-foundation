@@ -99,6 +99,8 @@ The repository includes 202612190007_restaurant_creation_rate_limit, which adds 
 - Restaurant order queue and role-gated status-transition client/RPC, including a restaurant-managed out_for_delivery handoff before completion (repository migration only).
 - Installable PWA shell and offline fallback.
 
+The repository also now contains a proposed migration that records successful order-status transitions in audit_events with actor, previous and next status. It is not yet part of the audited main commit and has not been applied to Production.
+
 These are implementation facts, not proof that Production can run them. In the connected Production project, required post-baseline migrations are absent, catalog rows are empty, and broad ACL privileges remain. Keep Auth/onboarding, order history, checkout submission and restaurant order operations disabled in Production until the release gates are met.
 
 ### Not implemented as operational features

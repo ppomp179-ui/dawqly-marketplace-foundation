@@ -12,7 +12,7 @@ Demo mode remains the default. The application has several implemented features 
 - **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
 - **Customer order history:** a read-only account panel and /orders page are implemented behind VITE_DAWQLY_ORDER_HISTORY_MODE=live. They display server-stored order/item snapshots and status; they do not submit orders.
 - **Live cart and checkout UI:** /cart renders the live cart/checkout view when live catalogue mode is selected. The form maps a single restaurant's menu and modifier IDs, branch, delivery zone and customer details to the secure submit_order RPC. The submission gate remains OFF until VITE_DAWQLY_LIVE_CHECKOUT=true, Auth is enabled, the signed-in session is valid, and the required backend migrations have passed staging and production release gates.
-- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, plus a role-gated order queue and status-transition RPC client with a restaurant-managed out-for-delivery stage. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
+- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, plus a role-gated order queue and status-transition RPC client with a restaurant-managed out-for-delivery stage. Successful status changes are recorded in a protected audit log with the actor and before/after states; the log is readable by restaurant owners/managers only. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
@@ -32,7 +32,7 @@ The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only i
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains eight later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses and the explicit restaurant delivery lifecycle. They are not recorded as applied in Production.
+The repository contains nine later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, the restaurant delivery lifecycle and actor-bound order-status auditing. None is recorded as applied in Production.
 
 The current Security Advisor reports two warnings for authenticated execution of SECURITY DEFINER functions: create_restaurant and set_restaurant_member. Their current Production definitions use an empty search_path, reject unauthenticated calls, and apply ownership checks where relevant. The warnings remain open. The repository also contains a later restaurant-creation quota migration that Production has not received.
 

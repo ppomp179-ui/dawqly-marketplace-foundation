@@ -1220,6 +1220,46 @@ let orderB1;
     "owner can confirm delivery completion after dispatch",
     `HTTP ${completed.status}`,
   );
+  const auditResponse = await http(
+    `/rest/v1/audit_events?select=actor_user_id,entity_type,entity_id,action,details&entity_type=eq.order_status&entity_id=eq.${orderA1}&order=id.asc`,
+    { token: users.ownerA.token },
+  );
+  const auditHistory = Array.isArray(auditResponse.json) ? auditResponse.json : [];
+  assert(
+    auditResponse.status === 200 &&
+      auditHistory.length === 5 &&
+      auditHistory.every(
+        (event) =>
+          event.entity_type === "order_status" &&
+          event.entity_id === orderA1 &&
+          event.action === "UPDATE",
+      ),
+    "restaurant owner can read exactly five order status audit events",
+    `HTTP ${auditResponse.status}, events ${auditHistory.length}`,
+  );
+  assert(
+    auditHistory
+      .map((event) => `${event.details?.previous_status}->${event.details?.new_status}`)
+      .join("|") ===
+      "pending->accepted|accepted->preparing|preparing->ready|ready->out_for_delivery|out_for_delivery->completed",
+    "HTTP order audit records the full ordered delivery lifecycle",
+  );
+  assert(
+    auditHistory[0]?.actor_user_id === users.ownerA.userId &&
+      auditHistory[1]?.actor_user_id === users.managerA.userId,
+    "HTTP order audit identifies the owner and manager who performed transitions",
+  );
+
+  const editorAudit = await http(
+    `/rest/v1/audit_events?select=id&entity_type=eq.order_status&entity_id=eq.${orderA1}`,
+    { token: users.editorA.token },
+  );
+  assert(
+    editorAudit.status === 200 && Array.isArray(editorAudit.json) && editorAudit.json.length === 0,
+    "restaurant editor cannot read owner/manager-only audit events",
+    `HTTP ${editorAudit.status}`,
+  );
+
   const afterDone = await rpc("transition_order_status", users.ownerA.token, {
     p_order_id: orderA1,
     p_next_status: "accepted",

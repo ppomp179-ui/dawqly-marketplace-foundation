@@ -49,6 +49,7 @@ jobs:
           test -s db/migrations/202612200001_create_auth_user_profile_trigger.sql
           test -s db/migrations/202612200002_customer_addresses.sql
           test -s db/migrations/202612200003_restaurant_delivery_lifecycle.sql
+          test -s db/migrations/202612200004_order_status_audit.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
