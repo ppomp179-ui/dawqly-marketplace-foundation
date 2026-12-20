@@ -783,13 +783,6 @@ export async function fetchRestaurantWorkspace(
           "server",
         );
       }
-      const currencyMinorUnits = minorUnits.get(restaurant.currency_code);
-      if (currencyMinorUnits === undefined) {
-        throw new RestaurantWorkspaceError(
-          "Restaurant currency metadata is unavailable.",
-          "server",
-        );
-      }
       return {
         ...restaurant,
         currency_minor_units: currencyMinorUnits,
