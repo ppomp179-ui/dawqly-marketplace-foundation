@@ -611,7 +611,7 @@ export async function createWorkspaceRestaurant(
   input: CreateRestaurantInput,
   fetcher: typeof fetch = fetch,
 ): Promise<string> {
-  const slug = input.slug.trim().toLowerCase().replace(/\\s+/g, "-");
+  const slug = input.slug.trim().toLowerCase().replace(/\s+/g, "-");
   const nameAr = validateName(input.name_ar, "Arabic restaurant name");
   const nameEn = validateName(input.name_en, "English restaurant name");
   const currencyCode = input.currency_code.trim().toUpperCase();
