@@ -15,17 +15,15 @@ The Supabase project reports ACTIVE_HEALTHY, PostgreSQL 17.12, region eu-west-1,
 
 Read-only table and migration inspection returned:
 
-| Item | Observed Production state |
-| --- | --- |
-| Public tables | 16 |
-| Public tables with RLS | 16 of 16 |
-| Currency rows | 14 |
-| Auth users | 0 |
-| Restaurants / memberships | 0 |
-| Branches / categories / menu items | 0 |
-| Orders / order_items | Not present |
-| submit_order / transition_order_status | Not present |
-| Migration ledger | 2 entries |
+- **Public tables:** 16.
+- **Public tables with RLS:** 16 of 16.
+- **Currency rows:** 14.
+- **Auth users:** 0.
+- **Restaurants / memberships:** 0.
+- **Branches / categories / menu items:** 0.
+- **Orders / order_items:** not present.
+- **submit_order / transition_order_status:** not present.
+- **Migration ledger:** 2 entries.
 
 The only migration entries are:
 
