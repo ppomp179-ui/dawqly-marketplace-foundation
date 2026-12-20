@@ -600,7 +600,10 @@ export async function fetchWorkspaceCurrencies(
     }
     return { code: row["code"], minor_units: row["minor_units"] as number };
   });
-  if (currencies.length === 0 || new Set(currencies.map((currency) => currency.code)).size !== currencies.length) {
+  if (
+    currencies.length === 0 ||
+    new Set(currencies.map((currency) => currency.code)).size !== currencies.length
+  ) {
     throw new RestaurantWorkspaceError("No valid currency options are available.", "server");
   }
   return currencies;
