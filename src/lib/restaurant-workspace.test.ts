@@ -7,6 +7,7 @@ import {
   createWorkspaceMenuItem,
   fetchRestaurantWorkspace,
   isRestaurantAuthEnabled,
+  updateWorkspaceBranch,
   updateWorkspaceMenuItem,
   type RestaurantWorkspaceConfig,
   type WorkspaceBranch,
