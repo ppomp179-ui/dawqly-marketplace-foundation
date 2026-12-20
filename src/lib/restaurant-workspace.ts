@@ -30,6 +30,7 @@ export type WorkspaceBranch = {
   name_en: string;
   public_address_ar: string;
   public_address_en: string;
+  timezone: string;
   is_published: boolean;
 };
 
@@ -58,6 +59,15 @@ export type WorkspaceMenuItem = {
 
 export type WorkspaceData = {
   restaurants: WorkspaceRestaurant[];
+};
+
+export type BranchInput = {
+  name_ar: string;
+  name_en: string;
+  public_address_ar?: string;
+  public_address_en?: string;
+  timezone?: string;
+  is_published?: boolean;
 };
 
 export type CategoryInput = {
@@ -306,6 +316,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     !isText(value["name_en"], 160) ||
     !isText(value["public_address_ar"], 500) ||
     !isText(value["public_address_en"], 500) ||
+    !isText(value["timezone"], 64) ||
     typeof value["is_published"] !== "boolean"
   ) {
     throw new RestaurantWorkspaceError("A branch record failed tenant validation.", "server");
@@ -317,6 +328,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     name_en: value["name_en"],
     public_address_ar: value["public_address_ar"],
     public_address_en: value["public_address_en"],
+    timezone: value["timezone"],
     is_published: value["is_published"],
   };
 }
@@ -517,7 +529,7 @@ export async function fetchRestaurantWorkspace(
           "branches",
           {
             select:
-              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,is_published",
+              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
             ...baseFilters,
             order: "name_ar.asc,id.asc",
             limit: String(RECORD_LIMIT),
@@ -585,6 +597,112 @@ export async function fetchRestaurantWorkspace(
   );
 
   return { restaurants };
+}
+
+function validateTimezone(value: string): string {
+  const timezone = value.trim();
+  if (!timezone || timezone.length > 64) {
+    throw new RestaurantWorkspaceError("A valid timezone is required.", "invalid");
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: timezone });
+  } catch {
+    throw new RestaurantWorkspaceError("The timezone is not recognized.", "invalid");
+  }
+  return timezone;
+}
+
+function validateAddress(value: string | undefined, label: string): string {
+  const address = (value ?? "").trim();
+  if (address.length > 500) {
+    throw new RestaurantWorkspaceError(`${label} must not exceed 500 characters.`, "invalid");
+  }
+  return address;
+}
+
+export async function createWorkspaceBranch(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  input: BranchInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceBranch> {
+  if (!UUID.test(restaurantId)) {
+    throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
+  }
+  const nameAr = validateName(input.name_ar, "Arabic branch name");
+  const nameEn = validateName(input.name_en, "English branch name");
+  const addressAr = validateAddress(input.public_address_ar, "Arabic branch address");
+  const addressEn = validateAddress(input.public_address_en, "English branch address");
+  const timezone = validateTimezone(input.timezone ?? "Asia/Gaza");
+  const payload = await request(
+    config,
+    "branches",
+    {
+      select:
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+    },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        name_ar: nameAr,
+        name_en: nameEn,
+        public_address_ar: addressAr,
+        public_address_en: addressEn,
+        timezone,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  const branch = parseBranch(requireMutationRow(payload, "branch"), restaurantId);
+  if (branch.name_ar !== nameAr || branch.name_en !== nameEn) {
+    throw new RestaurantWorkspaceError("The created branch did not match the submitted data.", "server");
+  }
+  return branch;
+}
+
+export async function updateWorkspaceBranch(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  branchId: string,
+  patch: Partial<BranchInput>,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceBranch> {
+  if (!UUID.test(restaurantId) || !UUID.test(branchId)) {
+    throw new RestaurantWorkspaceError("Invalid branch or restaurant identifier.", "invalid");
+  }
+  const body: Record<string, unknown> = {};
+  if (patch.name_ar !== undefined) body["name_ar"] = validateName(patch.name_ar, "Arabic branch name");
+  if (patch.name_en !== undefined) body["name_en"] = validateName(patch.name_en, "English branch name");
+  if (patch.public_address_ar !== undefined) {
+    body["public_address_ar"] = validateAddress(patch.public_address_ar, "Arabic branch address");
+  }
+  if (patch.public_address_en !== undefined) {
+    body["public_address_en"] = validateAddress(patch.public_address_en, "English branch address");
+  }
+  if (patch.timezone !== undefined) body["timezone"] = validateTimezone(patch.timezone);
+  if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
+  if (Object.keys(body).length === 0) {
+    throw new RestaurantWorkspaceError("No branch changes were supplied.", "invalid");
+  }
+  const payload = await request(
+    config,
+    "branches",
+    {
+      id: `eq.${branchId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select:
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+    },
+    { method: "PATCH", body },
+    fetcher,
+  );
+  const branch = parseBranch(requireMutationRow(payload, "branch"), restaurantId);
+  if (branch.id !== branchId || branch.restaurant_id !== restaurantId) {
+    throw new RestaurantWorkspaceError("The updated branch does not belong to this restaurant.", "server");
+  }
+  return branch;
 }
 
 export async function createWorkspaceCategory(
