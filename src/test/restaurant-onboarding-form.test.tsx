@@ -51,7 +51,9 @@ describe("RestaurantOnboardingForm", () => {
       { code: "ILS", minor_units: 2 },
       { code: "JOD", minor_units: 3 },
     ]);
-    mocks.createWorkspaceRestaurant.mockReset().mockResolvedValue("a2000000-0000-4000-8000-000000000001");
+    mocks.createWorkspaceRestaurant
+      .mockReset()
+      .mockResolvedValue("a2000000-0000-4000-8000-000000000001");
     mocks.onCreated.mockReset();
   });
 
@@ -76,22 +78,21 @@ describe("RestaurantOnboardingForm", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Create restaurant" }));
     await waitFor(() => expect(mocks.createWorkspaceRestaurant).toHaveBeenCalledTimes(1));
-    expect(mocks.createWorkspaceRestaurant).toHaveBeenCalledWith(
-      CONFIG,
-      {
-        slug: "gaza-kitchen",
-        name_ar: "مطعم غزة",
-        name_en: "Gaza Kitchen",
-        currency_code: "ILS",
-      },
-    );
+    expect(mocks.createWorkspaceRestaurant).toHaveBeenCalledWith(CONFIG, {
+      slug: "gaza-kitchen",
+      name_ar: "مطعم غزة",
+      name_en: "Gaza Kitchen",
+      currency_code: "ILS",
+    });
     expect(mocks.onCreated).toHaveBeenCalledTimes(1);
   });
 
   it("does not submit until supported currency options are available", async () => {
     mocks.fetchWorkspaceCurrencies.mockResolvedValue([]);
     render(<RestaurantOnboardingForm onCreated={mocks.onCreated} />);
-    expect(await screen.findByText("Supported currencies could not be loaded. Retry.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Supported currencies could not be loaded. Retry."),
+    ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create restaurant" })).toBeDisabled();
     expect(mocks.createWorkspaceRestaurant).not.toHaveBeenCalled();
   });
