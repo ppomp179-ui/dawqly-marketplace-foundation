@@ -89,7 +89,8 @@ See docs/production-release-gates-2026-12-19.md for the evidence and safe sequen
 - [ ] Restaurant-creation quota verified with sequential and concurrent requests.
 - [ ] Hosted RLS and cross-tenant tests passed.
 - [ ] Real public catalogue records reviewed and read through anonymous PostgREST.
-- [x] Auth/session, customer profile and address UX implemented behind an opt-in runtime flag.\n- [ ] Hosted Staging verification and Production migration-ledger reconciliation completed.
+- [x] Auth/session, customer profile and address UX implemented behind an opt-in runtime flag.
+- [ ] Hosted Staging verification and Production migration-ledger reconciliation completed.
 - [ ] Checkout UI, order lifecycle, payment and delivery policies verified end-to-end.
 - [ ] Public hosting, environment configuration, backup, observability and rollback confirmed.
 - [ ] Human owner approves production migration window and public launch.
