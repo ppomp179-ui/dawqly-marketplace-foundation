@@ -166,7 +166,6 @@ describe("restaurant workspace feature gate and data adapter", () => {
     });
   });
 
-
   it("creates and updates branches with tenant-scoped writes and validated timezone", async () => {
     const branch: WorkspaceBranch = {
       id: "a1000000-0000-4000-8000-000000000005",
@@ -203,7 +202,13 @@ describe("restaurant workspace feature gate and data adapter", () => {
     const published = { ...branch, is_published: true };
     const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([published]));
     await expect(
-      updateWorkspaceBranch(CONFIG, RESTAURANT_ID, branch.id, { is_published: true }, updateFetcher),
+      updateWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        branch.id,
+        { is_published: true },
+        updateFetcher,
+      ),
     ).resolves.toEqual(published);
     const [url, updateInit] = updateFetcher.mock.calls[0] ?? [];
     expect(String(url)).toContain(`id=eq.${branch.id}`);
@@ -215,18 +220,28 @@ describe("restaurant workspace feature gate and data adapter", () => {
   it("rejects invalid branch timezone and oversized address before network access", async () => {
     const fetcher = vi.fn<typeof fetch>();
     await expect(
-      createWorkspaceBranch(CONFIG, RESTAURANT_ID, {
-        name_ar: "فرع",
-        name_en: "Branch",
-        timezone: "Not/A_Real_Zone",
-      }, fetcher),
+      createWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          name_ar: "فرع",
+          name_en: "Branch",
+          timezone: "Not/A_Real_Zone",
+        },
+        fetcher,
+      ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
-      createWorkspaceBranch(CONFIG, RESTAURANT_ID, {
-        name_ar: "فرع",
-        name_en: "Branch",
-        public_address_ar: "أ".repeat(501),
-      }, fetcher),
+      createWorkspaceBranch(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          name_ar: "فرع",
+          name_en: "Branch",
+          public_address_ar: "أ".repeat(501),
+        },
+        fetcher,
+      ),
     ).rejects.toMatchObject({ code: "invalid" });
     expect(fetcher).not.toHaveBeenCalled();
   });
