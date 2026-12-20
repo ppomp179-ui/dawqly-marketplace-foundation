@@ -33,12 +33,12 @@ The only migration entries are:
 The repository has seven subsequent migrations. They are not present in the Production migration ledger:
 
 1. 20261217131000_secure_order_storage
-2. 20261217131100_harden_checkout_and_currency
-3. 20261217131200_harden_function_acl
-4. 20261217131300_least_privilege_public_acl
-5. 202612190007_restaurant_creation_rate_limit
-6. 202612200001_create_auth_user_profile_trigger
-7. 202612200002_customer_addresses
+1. 20261217131100_harden_checkout_and_currency
+1. 20261217131200_harden_function_acl
+1. 20261217131300_least_privilege_public_acl
+1. 202612190007_restaurant_creation_rate_limit
+1. 202612200001_create_auth_user_profile_trigger
+1. 202612200002_customer_addresses
 
 The project has only its default Supabase branch; no separate hosted Staging branch was returned by the branch-list operation.
 
@@ -118,6 +118,7 @@ Do not represent these as completed features in demonstrations or investor mater
 The main commit reviewed here passed the repository CI workflow and Cloudflare Workers compatibility dry run. CI included dependency audit, build, TypeScript, lint, formatting and Vitest.
 
 The repository also contains:
+
 - Disposable PostgreSQL SQL/RLS/ACL/idempotency/concurrency tests.
 - A local Supabase CLI workflow for disposable Auth and PostgREST HTTP integration.
 - Migration rollback and residue checks.
@@ -127,16 +128,16 @@ These checks are valuable but do not prove hosted Staging or Production. The Sup
 ## 6. Release sequence — mandatory gates
 
 1. Create/obtain a separate Staging database without unapproved spending. Do not use Production as the test database.
-2. Capture and compare the exact Production schema, migration ledger, table ACLs, function definitions, and default privileges against the repository migration baseline.
-3. Apply the complete seven-migration chain in its recorded order to Staging.
-4. Run local and hosted Auth/PostgREST tests using real JWTs, including owner/manager/editor boundaries and cross-tenant attempts.
-5. Verify all client-role table, sequence, schema, function and future default privileges against the intended matrix. Specifically assert that anon/authenticated cannot TRUNCATE, REFERENCES or TRIGGER application tables.
-6. Test checkout pricing, modifiers, delivery-zone ownership, currency precision, minimum order, idempotency, concurrent retries, and every order-status transition.
-7. Review all Security Advisor findings after migrations; do not suppress warnings without evidence.
-8. Test rollback/recovery on Staging, including the intentional no-op rollback for least-privilege ACLs.
-9. Obtain an approved Production maintenance window and a verified backup/export. Only then consider applying the exact, staged migration set to Production.
-10. Re-query Production migration history, table/function inventory, effective ACLs, RLS, defaults and advisor findings after the change.
-11. Seed only approved restaurant data; then run end-to-end acceptance tests before enabling live flags or claiming launch readiness.
+1. Capture and compare the exact Production schema, migration ledger, table ACLs, function definitions, and default privileges against the repository migration baseline.
+1. Apply the complete seven-migration chain in its recorded order to Staging.
+1. Run local and hosted Auth/PostgREST tests using real JWTs, including owner/manager/editor boundaries and cross-tenant attempts.
+1. Verify all client-role table, sequence, schema, function and future default privileges against the intended matrix. Specifically assert that anon/authenticated cannot TRUNCATE, REFERENCES or TRIGGER application tables.
+1. Test checkout pricing, modifiers, delivery-zone ownership, currency precision, minimum order, idempotency, concurrent retries, and every order-status transition.
+1. Review all Security Advisor findings after migrations; do not suppress warnings without evidence.
+1. Test rollback/recovery on Staging, including the intentional no-op rollback for least-privilege ACLs.
+1. Obtain an approved Production maintenance window and a verified backup/export. Only then consider applying the exact, staged migration set to Production.
+1. Re-query Production migration history, table/function inventory, effective ACLs, RLS, defaults and advisor findings after the change.
+1. Seed only approved restaurant data; then run end-to-end acceptance tests before enabling live flags or claiming launch readiness.
 
 ## 7. Scope and limitations
 
