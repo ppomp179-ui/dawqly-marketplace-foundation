@@ -81,7 +81,8 @@ for migration in \
   202612190007_restaurant_creation_rate_limit.sql \
   202612200001_create_auth_user_profile_trigger.sql \
   202612200002_customer_addresses.sql \
-  202612200003_restaurant_delivery_lifecycle.sql; do
+  202612200003_restaurant_delivery_lifecycle.sql \
+  202612200004_order_status_audit.sql; do
   echo "  -> $migration"
   "${PSQL[@]}" -f "$ROOT_DIR/db/migrations/$migration" >/dev/null
 done
@@ -118,6 +119,7 @@ ORDER_COUNT=$("${PSQL[@]}" -qAt -c "SELECT count(*) FROM public.orders WHERE cus
 echo "PASS: parallel retries returned order $ORDER_A and created exactly one order row."
 
 echo "Verifying reverse migration chain on the disposable cluster"
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200004_order_status_audit.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200003_restaurant_delivery_lifecycle.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200002_customer_addresses.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200001_create_auth_user_profile_trigger.sql" >/dev/null
