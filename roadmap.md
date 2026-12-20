@@ -2,7 +2,7 @@
 
 ## Current release status
 
-**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no restaurant/customer records and has not been activated for live ordering.
+**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path, opt-in customer Auth/profile/address UI and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -89,7 +89,7 @@ See docs/production-release-gates-2026-12-19.md for the evidence and safe sequen
 - [ ] Restaurant-creation quota verified with sequential and concurrent requests.
 - [ ] Hosted RLS and cross-tenant tests passed.
 - [ ] Real public catalogue records reviewed and read through anonymous PostgREST.
-- [ ] Auth/session and customer/restaurant UX implemented.
+- [x] Auth/session, customer profile and address UX implemented behind an opt-in runtime flag.\n- [ ] Hosted Staging verification and Production migration-ledger reconciliation completed.
 - [ ] Checkout UI, order lifecycle, payment and delivery policies verified end-to-end.
 - [ ] Public hosting, environment configuration, backup, observability and rollback confirmed.
 - [ ] Human owner approves production migration window and public launch.
