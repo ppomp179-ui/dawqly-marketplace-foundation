@@ -64,7 +64,7 @@ describe("restaurant service settings role access", () => {
     expect(screen.getByRole("button", { name: "إضافة فترة عمل" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "إضافة منطقة" })).toBeInTheDocument();
     expect(screen.getByLabelText("يفتح الساعة")).toBeInTheDocument();
-    expect(screen.getByLabelText("رسوم التوصيل")).toBeInTheDocument();
+    expect(screen.getByLabelText(/رسوم التوصيل/)).toBeInTheDocument();
   });
 
   it("shows business-hour and delivery-zone management to managers", () => {
