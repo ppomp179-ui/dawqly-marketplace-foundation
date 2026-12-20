@@ -663,30 +663,91 @@ export function RestaurantWorkspaceDashboard() {
               ) : null}
             </div>
             {showBranchForm ? (
-              <form onSubmit={onSaveBranch} className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2">
+              <form
+                onSubmit={onSaveBranch}
+                className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2"
+              >
                 <div>
                   <Label htmlFor="workspace-branch-ar">{copy.branchNameAr}</Label>
-                  <Input id="workspace-branch-ar" value={branchForm.name_ar} onChange={(event) => setBranchForm((current) => ({ ...current, name_ar: event.target.value }))} required maxLength={160} dir="rtl" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-branch-ar"
+                    value={branchForm.name_ar}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({ ...current, name_ar: event.target.value }))
+                    }
+                    required
+                    maxLength={160}
+                    dir="rtl"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-branch-en">{copy.branchNameEn}</Label>
-                  <Input id="workspace-branch-en" value={branchForm.name_en} onChange={(event) => setBranchForm((current) => ({ ...current, name_en: event.target.value }))} required maxLength={160} dir="ltr" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-branch-en"
+                    value={branchForm.name_en}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({ ...current, name_en: event.target.value }))
+                    }
+                    required
+                    maxLength={160}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-branch-address-ar">{copy.branchAddressAr}</Label>
-                  <Input id="workspace-branch-address-ar" value={branchForm.public_address_ar} onChange={(event) => setBranchForm((current) => ({ ...current, public_address_ar: event.target.value }))} maxLength={500} dir="rtl" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-branch-address-ar"
+                    value={branchForm.public_address_ar}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({
+                        ...current,
+                        public_address_ar: event.target.value,
+                      }))
+                    }
+                    maxLength={500}
+                    dir="rtl"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-branch-address-en">{copy.branchAddressEn}</Label>
-                  <Input id="workspace-branch-address-en" value={branchForm.public_address_en} onChange={(event) => setBranchForm((current) => ({ ...current, public_address_en: event.target.value }))} maxLength={500} dir="ltr" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-branch-address-en"
+                    value={branchForm.public_address_en}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({
+                        ...current,
+                        public_address_en: event.target.value,
+                      }))
+                    }
+                    maxLength={500}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div className="md:col-span-2">
                   <Label htmlFor="workspace-branch-timezone">{copy.branchTimezone}</Label>
-                  <Input id="workspace-branch-timezone" value={branchForm.timezone} onChange={(event) => setBranchForm((current) => ({ ...current, timezone: event.target.value }))} required maxLength={64} dir="ltr" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-branch-timezone"
+                    value={branchForm.timezone}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({ ...current, timezone: event.target.value }))
+                    }
+                    required
+                    maxLength={64}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2 md:col-span-2">
-                  <Button type="submit" disabled={saving}>{saving ? copy.loadingSave : copy.saveBranch}</Button>
-                  <Button type="button" variant="outline" onClick={closeBranchForm}>{copy.cancel}</Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving ? copy.loadingSave : copy.saveBranch}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={closeBranchForm}>
+                    {copy.cancel}
+                  </Button>
                 </div>
               </form>
             ) : null}
@@ -713,10 +774,20 @@ export function RestaurantWorkspaceDashboard() {
                     </p>
                     {canManageBranches ? (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
-                        <Button size="sm" variant="outline" onClick={() => beginEditBranch(branch)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => beginEditBranch(branch)}
+                          disabled={saving}
+                        >
                           {copy.editBranch}
                         </Button>
-                        <Button size="sm" variant="ghost" onClick={() => void toggleBranchPublication(branch)} disabled={saving}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => void toggleBranchPublication(branch)}
+                          disabled={saving}
+                        >
                           {branch.is_published ? copy.unpublish : copy.publish}
                         </Button>
                       </div>
