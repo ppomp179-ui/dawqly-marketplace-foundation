@@ -19,7 +19,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 ## What is not operational yet
 
 - The connected Production database has no Auth users, restaurants, memberships, branches, categories, menu items or order records. The live catalogue therefore has no restaurant data to display.
-- The order schema and submit_order/transition_order_status RPCs are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
+- The order schema and submit_order/transition_order_status RPCs, including the out_for_delivery state, are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
 - The Production database currently grants broad table privileges to both anon and authenticated, including TRUNCATE, REFERENCES and TRIGGER on the 16 inspected public tables. RLS does not govern TRUNCATE. The least-privilege ACL migration exists in the repository but is not applied. This is a release blocker; do not enable live operations before the exact migration chain is staged and verified.
 - No payment gateway, payment capture/refund, courier assignment/location tracking, automated restaurant/customer notifications, AI phone/WhatsApp agent or 3D menu viewer is implemented as an operational service.
 - The PWA provides a cached static shell and offline fallback only. It does not persist private records or support offline ordering/synchronization.
@@ -32,7 +32,7 @@ The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only i
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains seven later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation and customer addresses. They are not recorded as applied in Production.
+The repository contains eight later migrations for secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses and the explicit restaurant delivery lifecycle. They are not recorded as applied in Production.
 
 The current Security Advisor reports two warnings for authenticated execution of SECURITY DEFINER functions: create_restaurant and set_restaurant_member. Their current Production definitions use an empty search_path, reject unauthenticated calls, and apply ownership checks where relevant. The warnings remain open. The repository also contains a later restaurant-creation quota migration that Production has not received.
 
