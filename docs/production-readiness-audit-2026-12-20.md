@@ -1,7 +1,7 @@
 # DAWQLY production-readiness audit — 2026-12-20
 
 **Repository:** ppomp179-ui/dawqly-marketplace-foundation  
-**Main commit reviewed:** e5fe219b31410ada78e11f4120b97cc999543868 (PR #53 merge)  
+**Main commit reviewed:** 0307e6a575cb7db406f4a46bb54e0ad08441c0ae (includes PRs #53–#58)  
 **Supabase project:** DAWQLY-Production / ryilcsjaeykbtkcdmncr  
 **Database changes made during this audit:** none  
 **Data changes made during this audit:** none  
@@ -95,7 +95,7 @@ The repository includes 202612190007_restaurant_creation_rate_limit, which adds 
 - Live cart and checkout form on /cart when live catalogue mode is selected. It submits IDs and quantities to the secure RPC adapter; it does not send client-calculated prices or totals.
 - Server-side submit_order SQL function in repository migrations: authenticated customer, catalog/branch/zone validation, server-side pricing, immutable item snapshots and idempotency.
 - Restaurant workspace code for branches, categories, menu items, business hours and delivery zones.
-- Restaurant order queue and role-gated status-transition client/RPC.
+- Restaurant order queue and role-gated status-transition client/RPC, including a restaurant-managed out_for_delivery handoff before completion (repository migration only).
 - Installable PWA shell and offline fallback.
 
 These are implementation facts, not proof that Production can run them. In the connected Production project, required post-baseline migrations are absent, catalog rows are empty, and broad ACL privileges remain. Keep Auth/onboarding, order history, checkout submission and restaurant order operations disabled in Production until the release gates are met.
@@ -103,7 +103,7 @@ These are implementation facts, not proof that Production can run them. In the c
 ### Not implemented as operational features
 
 - Payment gateway integration, payment authorization/capture/refund or settlement.
-- Courier assignment, courier application/workflow, GPS tracking or customer live delivery map.
+- Courier assignment, courier application/workflow, GPS tracking or customer live delivery map. The restaurant-managed out_for_delivery status is only a manual lifecycle state, not a courier-tracking system.
 - Automated restaurant/customer notifications (push, SMS, WhatsApp or email workflow).
 - AI telephone/WhatsApp call center.
 - 3D/AR menu viewer.
