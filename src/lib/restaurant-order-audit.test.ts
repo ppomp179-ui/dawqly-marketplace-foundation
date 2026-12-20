@@ -87,8 +87,7 @@ describe("restaurant order audit reader", () => {
   it("rejects unsafe credentials and endpoints before making a request", async () => {
     const serviceToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
     const otherUserToken = `header.${btoa(JSON.stringify({ sub: ACTOR_ID, role: "authenticated" }))}.signature`;
-    const fetcher = vi
-      .fn<typeof fetch>();
+    const fetcher = vi.fn<typeof fetch>();
 
     for (const config of [
       { ...CONFIG, url: "https://attacker.example" },
