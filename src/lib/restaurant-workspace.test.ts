@@ -356,9 +356,11 @@ describe("restaurant workspace feature gate and data adapter", () => {
         updateFetcher,
       ),
     ).resolves.toEqual(updatedHour);
-    const mismatchedHourFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...updatedHour, id: "a1990000-0000-4000-8000-000000000099" }]),
-    );
+    const mismatchedHourFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...updatedHour, id: "a1990000-0000-4000-8000-000000000099" }]),
+      );
     await expect(
       updateWorkspaceBusinessHour(
         CONFIG,
