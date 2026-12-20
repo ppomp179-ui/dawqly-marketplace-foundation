@@ -77,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!authConfig) return;
+    const config = authConfig;
     let active = true;
 
     async function restore() {
@@ -96,7 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       try {
-        const refreshed = await refreshAuthSession(authConfig, saved.refresh_token);
+        const refreshed = await refreshAuthSession(config, saved.refresh_token);
         if (active) storeSession(refreshed);
       } catch {
         if (active) discardSession();
@@ -139,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!authConfig) throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
       const result = await signUpWithEmail(authConfig, {
         ...input,
-        emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+        ...(typeof window !== "undefined" ? { emailRedirectTo: window.location.origin } : {}),
       });
       if (result.session) storeSession(result.session);
       return result;
