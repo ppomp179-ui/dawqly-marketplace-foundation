@@ -46,5 +46,8 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+      - name: Build the Nitro Cloudflare output
+        run: bun run build
+
       - name: Validate Cloudflare Workers bundle without deploying
         run: bunx --bun wrangler@4 deploy --dry-run
