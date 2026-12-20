@@ -20,7 +20,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Opt-in live catalogue mode for homepage, restaurant list and restaurant detail.
 - [x] Localized loading, configuration, request-error, empty and not-found states.
 - [x] Live mode does not fall back to fictional demo records.
-- [x] Live-mode cart disabled with a clear read-only notice.
+- [x] Live catalogue browsing remains read-only; a separate gated live cart/checkout UI handles submission when the required flags and backend release gates are satisfied.
 - [ ] Configure a verified hosting environment with the public Supabase URL and publishable key.
 - [ ] Apply the Production least-privilege ACL migration after staging validation.
 - [ ] Add approved real restaurant, branch and menu records, then perform real anonymous PostgREST read tests.
@@ -37,6 +37,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 ## Phase 3 — orders and checkout
 
 - [x] Secure SQL order and order-item schema exists in db/migrations/.
+- [x] Restaurant delivery handoff status (ready → out_for_delivery → completed) is implemented in a separate review-only migration and mirrored by restaurant/customer UI states; Production activation is still blocked.
 - [x] Server-authoritative submit_order RPC and role-checked order status transition exist in the repository.
 - [x] Disposable PostgreSQL CI covers RLS, ACLs, tenant isolation, snapshots, idempotency and concurrent retries.
 - [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack.
