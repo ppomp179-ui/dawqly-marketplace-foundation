@@ -62,9 +62,12 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
     if (!normalizedQuery) return restaurants;
     return restaurants.filter((restaurant) =>
       normalizeSearchText(
-        [restaurant.name_ar, restaurant.name_en, restaurant.description_ar, restaurant.description_en].join(
-          " ",
-        ),
+        [
+          restaurant.name_ar,
+          restaurant.name_en,
+          restaurant.description_ar,
+          restaurant.description_en,
+        ].join(" "),
       ).includes(normalizedQuery),
     );
   }, [query, restaurants]);
