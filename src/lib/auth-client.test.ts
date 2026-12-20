@@ -138,6 +138,24 @@ describe("customer Auth client", () => {
     expect(() => validateCredentials("customer@example.com", "p".repeat(129))).toThrow(AuthError);
   });
 
+  it("rejects unsafe Auth endpoint configuration before sending credentials", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+
+    for (const config of [
+      { ...CONFIG, url: "https://attacker.example" },
+      { ...CONFIG, url: "https://user:password@example.supabase.co" },
+      { ...CONFIG, url: "https://example.supabase.co/rest/v1" },
+      { ...CONFIG, publishableKey: "sb_secret_test_key" },
+      { ...CONFIG, publishableKey: "not-a-public-key" },
+    ]) {
+      await expect(
+        signInWithPassword(config, USER.email, "12345678", fetcher),
+      ).rejects.toMatchObject({ code: "configuration" });
+    }
+
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it("signs in through the password token endpoint with only the publishable key", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(SESSION));
     const session = await signInWithPassword(CONFIG, " CUSTOMER@example.com ", "12345678", fetcher);
