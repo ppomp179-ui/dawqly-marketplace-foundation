@@ -33,7 +33,9 @@ import {
   type PublicRestaurantRecord,
 } from "@/lib/supabase-public";
 
-const CHECKOUT_ENABLED = isLiveCheckoutEnabled({
+const CHECKOUT_ENABLED =
+  import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
+  isLiveCheckoutEnabled({
   VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
   VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
@@ -184,7 +186,6 @@ export function LiveCartCheckout() {
         minimumHint: "سيُتحقق الخادم من الحد الأدنى والأسعار عند إرسال الطلب.",
         signIn: "سجّل الدخول قبل إرسال الطلب.",
         accountDisabled: "خدمة الحسابات غير مهيأة؛ لا يمكن إرسال طلب مرتبط بعميل.",
-        signInButton: "فتح الحساب وتسجيل الدخول",
         submit: "إرسال الطلب",
         submitting: "جارٍ إرسال الطلب...",
         authRequired: "يجب تسجيل الدخول قبل إرسال الطلب.",
@@ -228,7 +229,6 @@ export function LiveCartCheckout() {
         minimumHint: "The server validates the minimum and all prices when the order is submitted.",
         signIn: "Sign in before submitting your order.",
         accountDisabled: "Customer accounts are not configured; an account-linked order cannot be submitted.",
-        signInButton: "Open account and sign in",
         submit: "Submit order",
         submitting: "Submitting order...",
         authRequired: "You must sign in before submitting this order.",
@@ -518,7 +518,7 @@ export function LiveCartCheckout() {
           <p className="mt-2 break-all font-mono text-lg" dir="ltr">{confirmedOrderId}</p>
           <p className="mt-5 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
           <Button asChild className="mt-6">
-            <Link to="/orders">{isArabic ? "عرض طلباتي" : "View my orders"}</Link>
+            <Link to="/restaurants">{isArabic ? "العودة إلى المطاعم" : "Back to restaurants"}</Link>
           </Button>
         </section>
       </main>
@@ -530,7 +530,11 @@ export function LiveCartCheckout() {
     line,
     item: catalog?.catalog.menuItems.find((item) => item.id === line.menuItemId) ?? null,
   }));
-  const missingItems = catalogState === "ready" && resolvedItems.some((entry) => !entry.item);
+  const hasInvalidItems =
+    catalogState === "ready" &&
+    resolvedItems.some(
+      ({ line, item }) => !item || !isCheckoutItemValid(item, line.selectedOptionIds),
+    );
   const canSubmit =
     CHECKOUT_ENABLED &&
     status === "signed-in" &&
@@ -538,7 +542,7 @@ export function LiveCartCheckout() {
     Boolean(draft?.lines.length) &&
     catalogState === "ready" &&
     Boolean(selectedBranch && selectedZone) &&
-    !missingItems &&
+    !hasInvalidItems &&
     !submitting;
 
   return (
