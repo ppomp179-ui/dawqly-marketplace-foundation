@@ -5,6 +5,16 @@ import { fileURLToPath } from "node:url";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const publicRoot = path.join(projectRoot, "public");
 
+function readShellAssets(source: string): string[] {
+  const match = source.match(/const SHELL_ASSETS = (\[[\s\S]*?\]);/);
+  const serializedAssets = match?.[1];
+  if (!serializedAssets) {
+    throw new Error("The service worker does not declare a readable SHELL_ASSETS list.");
+  }
+
+  return JSON.parse(serializedAssets) as string[];
+}
+
 function resolvePublicAsset(publicPath: string): string {
   const normalized = path.posix.normalize(publicPath);
   if (!normalized.startsWith("/") || normalized.startsWith("//")) {
@@ -53,10 +63,7 @@ describe("PWA public asset integrity", () => {
   });
 
   it("pre-caches only existing shell assets", () => {
-    const match = serviceWorker.match(/const SHELL_ASSETS = (\[[\s\S]*?\]);/);
-    expect(match).not.toBeNull();
-
-    const shellAssets = JSON.parse(match![1]) as string[];
+    const shellAssets = readShellAssets(serviceWorker);
     expect(shellAssets.length).toBeGreaterThan(0);
     expect(new Set(shellAssets).size).toBe(shellAssets.length);
 
@@ -73,8 +80,7 @@ describe("PWA public asset integrity", () => {
   });
 
   it("does not configure API or PostgREST endpoints as shell cache assets", () => {
-    const match = serviceWorker.match(/const SHELL_ASSETS = (\[[\s\S]*?\]);/);
-    const shellAssets = JSON.parse(match![1]) as string[];
+    const shellAssets = readShellAssets(serviceWorker);
 
     expect(shellAssets.some((asset) => asset.startsWith("/api/"))).toBe(false);
     expect(shellAssets.some((asset) => asset.startsWith("/rest/"))).toBe(false);
