@@ -29,8 +29,7 @@ import {
 } from "@/lib/restaurant-workspace";
 
 const RESTAURANT_ONBOARDING_ENABLED = isRestaurantOnboardingEnabled({
-  VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE:
-    import.meta.env["VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE"],
+  VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE: import.meta.env["VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE"],
 });
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
