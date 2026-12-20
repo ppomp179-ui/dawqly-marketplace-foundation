@@ -132,10 +132,7 @@ export async function submitCheckout(
   }
   const origin = getTrustedSupabaseOrigin(config.supabaseUrl, { allowLoopback: true });
   if (!origin || !isSupabasePublishableKey(config.anonKey)) {
-    throw new CheckoutError(
-      "A trusted Supabase URL and publishable key are required.",
-      "disabled",
-    );
+    throw new CheckoutError("A trusted Supabase URL and publishable key are required.", "disabled");
   }
   if (!isAuthenticatedSupabaseUserToken(config.accessToken, config.userId)) {
     throw new CheckoutError(
