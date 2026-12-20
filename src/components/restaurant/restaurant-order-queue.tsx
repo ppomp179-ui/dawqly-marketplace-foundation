@@ -440,10 +440,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
       ) : null}
 
       {ORDER_QUEUE_ENABLED && status === "signed-in" && canManageOrders ? (
-        <RestaurantOrderAuditLog
-          restaurant={restaurant}
-          refreshSignal={auditRefreshSignal}
-        />
+        <RestaurantOrderAuditLog restaurant={restaurant} refreshSignal={auditRefreshSignal} />
       ) : null}
 
       {ORDER_QUEUE_ENABLED && status === "signed-in" && !canManageOrders ? (
