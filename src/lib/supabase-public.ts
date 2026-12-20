@@ -237,7 +237,7 @@ export type PublicMenuItemModifierGroup = {
 };
 
 export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
-  price: number;
+  price: string;
   modifier_groups: PublicMenuItemModifierGroup[];
 };
 
