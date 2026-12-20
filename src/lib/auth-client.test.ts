@@ -8,6 +8,7 @@ import {
   readStoredAuthSession,
   refreshAuthSession,
   signInWithPassword,
+  signOutFromAuth,
   signUpWithEmail,
   validateCredentials,
   writeStoredAuthSession,
@@ -210,6 +211,31 @@ describe("customer Auth client", () => {
     await expect(
       signInWithPassword(CONFIG, USER.email, "do-not-log-this", fetcher),
     ).rejects.toMatchObject({ code: "network" });
+  });
+
+  it("rejects blank display names during registration", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      signUpWithEmail(
+        CONFIG,
+        { email: USER.email, password: "12345678", displayName: "   " },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("calls the Auth logout endpoint with the current access token", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+    await expect(
+      signOutFromAuth(CONFIG, SESSION.access_token, fetcher),
+    ).resolves.toBeUndefined();
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://example.supabase.co/auth/v1/logout");
+    expect(init?.headers).toMatchObject({
+      apikey: CONFIG.publishableKey,
+      Authorization: `Bearer ${SESSION.access_token}`,
+    });
   });
 
   it("stores sessions in tab-scoped storage and clears them safely", () => {
