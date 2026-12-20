@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
+  createWorkspaceBranch,
   createWorkspaceCategory,
   createWorkspaceMenuItem,
   fetchRestaurantWorkspace,
@@ -16,6 +17,7 @@ import {
   updateWorkspaceMenuItem,
   type RestaurantRole,
   type RestaurantWorkspaceConfig,
+  type WorkspaceBranch,
   type WorkspaceCategory,
   type WorkspaceData,
   type WorkspaceMenuItem,
@@ -53,6 +55,15 @@ export function RestaurantWorkspaceDashboard() {
   const [saving, setSaving] = useState(false);
   const [retry, setRetry] = useState(0);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [showBranchForm, setShowBranchForm] = useState(false);
+  const [editingBranch, setEditingBranch] = useState<WorkspaceBranch | null>(null);
+  const [branchForm, setBranchForm] = useState({
+    name_ar: "",
+    name_en: "",
+    public_address_ar: "",
+    public_address_en: "",
+    timezone: "Asia/Gaza",
+  });
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [categoryAr, setCategoryAr] = useState("");
   const [categoryEn, setCategoryEn] = useState("");
@@ -82,6 +93,14 @@ export function RestaurantWorkspaceDashboard() {
         published: "منشور للعامة",
         draft: "غير منشور",
         branches: "الفروع",
+        addBranch: "إضافة فرع",
+        editBranch: "تعديل الفرع",
+        branchNameAr: "اسم الفرع بالعربية",
+        branchNameEn: "اسم الفرع بالإنجليزية",
+        branchAddressAr: "العنوان بالعربية",
+        branchAddressEn: "العنوان بالإنجليزية",
+        branchTimezone: "المنطقة الزمنية",
+        saveBranch: "حفظ الفرع",
         categories: "الأقسام",
         menuItems: "عناصر القائمة",
         addCategory: "إضافة قسم",
@@ -149,6 +168,14 @@ export function RestaurantWorkspaceDashboard() {
         published: "Published",
         draft: "Unpublished",
         branches: "Branches",
+        addBranch: "Add branch",
+        editBranch: "Edit branch",
+        branchNameAr: "Branch name in Arabic",
+        branchNameEn: "Branch name in English",
+        branchAddressAr: "Address in Arabic",
+        branchAddressEn: "Address in English",
+        branchTimezone: "Timezone",
+        saveBranch: "Save branch",
         categories: "Categories",
         menuItems: "Menu items",
         addCategory: "Add category",
@@ -273,6 +300,69 @@ export function RestaurantWorkspaceDashboard() {
         : (next.restaurants[0]?.id ?? ""),
     );
     setFeedback({ kind: "success", message });
+  }
+
+  function closeBranchForm() {
+    setEditingBranch(null);
+    setBranchForm({
+      name_ar: "",
+      name_en: "",
+      public_address_ar: "",
+      public_address_en: "",
+      timezone: "Asia/Gaza",
+    });
+    setShowBranchForm(false);
+  }
+
+  function beginEditBranch(branch: WorkspaceBranch) {
+    setEditingBranch(branch);
+    setBranchForm({
+      name_ar: branch.name_ar,
+      name_en: branch.name_en,
+      public_address_ar: branch.public_address_ar,
+      public_address_en: branch.public_address_en,
+      timezone: branch.timezone,
+    });
+    setShowBranchForm(true);
+    setFeedback(null);
+  }
+
+  async function onSaveBranch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const config = getConfig();
+    if (!config || !restaurant || !canManageBranches) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      if (editingBranch) {
+        await updateWorkspaceBranch(config, restaurant.id, editingBranch.id, branchForm);
+      } else {
+        await createWorkspaceBranch(config, restaurant.id, branchForm);
+      }
+      closeBranchForm();
+      await reloadAfterMutation();
+    } catch {
+      setFeedback({ kind: "error", message: copy.saveError });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleBranchPublication(branch: WorkspaceBranch) {
+    const config = getConfig();
+    if (!config || !restaurant || !canManageBranches) return;
+    setSaving(true);
+    setFeedback(null);
+    try {
+      await updateWorkspaceBranch(config, restaurant.id, branch.id, {
+        is_published: !branch.is_published,
+      });
+      await reloadAfterMutation();
+    } catch {
+      setFeedback({ kind: "error", message: copy.saveError });
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function onSaveCategory(event: FormEvent<HTMLFormElement>) {
@@ -496,6 +586,7 @@ export function RestaurantWorkspaceDashboard() {
                 onChange={(event) => {
                   setSelectedRestaurantId(event.target.value);
                   setSelectedCategoryId("all");
+                  closeBranchForm();
                   closeCategoryForm();
                   closeItemForm();
                 }}
@@ -550,7 +641,54 @@ export function RestaurantWorkspaceDashboard() {
                   {canManageBranches ? copy.branchesOwnerReadOnly : copy.branchesEditorReadOnly}
                 </p>
               </div>
+              {canManageBranches ? (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditingBranch(null);
+                    setBranchForm({
+                      name_ar: "",
+                      name_en: "",
+                      public_address_ar: "",
+                      public_address_en: "",
+                      timezone: "Asia/Gaza",
+                    });
+                    setShowBranchForm((current) => !current);
+                  }}
+                  disabled={saving}
+                >
+                  <Plus aria-hidden="true" /> {copy.addBranch}
+                </Button>
+              ) : null}
             </div>
+            {showBranchForm ? (
+              <form onSubmit={onSaveBranch} className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2">
+                <div>
+                  <Label htmlFor="workspace-branch-ar">{copy.branchNameAr}</Label>
+                  <Input id="workspace-branch-ar" value={branchForm.name_ar} onChange={(event) => setBranchForm((current) => ({ ...current, name_ar: event.target.value }))} required maxLength={160} dir="rtl" className="mt-1 bg-background" />
+                </div>
+                <div>
+                  <Label htmlFor="workspace-branch-en">{copy.branchNameEn}</Label>
+                  <Input id="workspace-branch-en" value={branchForm.name_en} onChange={(event) => setBranchForm((current) => ({ ...current, name_en: event.target.value }))} required maxLength={160} dir="ltr" className="mt-1 bg-background" />
+                </div>
+                <div>
+                  <Label htmlFor="workspace-branch-address-ar">{copy.branchAddressAr}</Label>
+                  <Input id="workspace-branch-address-ar" value={branchForm.public_address_ar} onChange={(event) => setBranchForm((current) => ({ ...current, public_address_ar: event.target.value }))} maxLength={500} dir="rtl" className="mt-1 bg-background" />
+                </div>
+                <div>
+                  <Label htmlFor="workspace-branch-address-en">{copy.branchAddressEn}</Label>
+                  <Input id="workspace-branch-address-en" value={branchForm.public_address_en} onChange={(event) => setBranchForm((current) => ({ ...current, public_address_en: event.target.value }))} maxLength={500} dir="ltr" className="mt-1 bg-background" />
+                </div>
+                <div className="md:col-span-2">
+                  <Label htmlFor="workspace-branch-timezone">{copy.branchTimezone}</Label>
+                  <Input id="workspace-branch-timezone" value={branchForm.timezone} onChange={(event) => setBranchForm((current) => ({ ...current, timezone: event.target.value }))} required maxLength={64} dir="ltr" className="mt-1 bg-background" />
+                </div>
+                <div className="flex flex-wrap gap-2 md:col-span-2">
+                  <Button type="submit" disabled={saving}>{saving ? copy.loadingSave : copy.saveBranch}</Button>
+                  <Button type="button" variant="outline" onClick={closeBranchForm}>{copy.cancel}</Button>
+                </div>
+              </form>
+            ) : null}
             {restaurant.branches.length === 0 ? (
               <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
                 {copy.noBranches}
@@ -572,6 +710,16 @@ export function RestaurantWorkspaceDashboard() {
                       {(isArabic ? branch.public_address_ar : branch.public_address_en) ||
                         copy.noAddress}
                     </p>
+                    {canManageBranches ? (
+                      <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">
+                        <Button size="sm" variant="outline" onClick={() => beginEditBranch(branch)} disabled={saving}>
+                          {copy.editBranch}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => void toggleBranchPublication(branch)} disabled={saving}>
+                          {branch.is_published ? copy.unpublish : copy.publish}
+                        </Button>
+                      </div>
+                    ) : null}
                   </article>
                 ))}
               </div>
