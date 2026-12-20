@@ -97,7 +97,7 @@ The following capabilities remain unimplemented:
 | ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 0–1   | Foundation, responsive bilingual visual marketplace                             | Complete as a demo                                                                                                 |
 | 2A    | Supabase public catalogue reader and live read-only UI mode                     | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
-| 2B    | Auth/session and customer profile foundation                                    | Opt-in Auth UI/session; profile trigger not deployed. Address CRUD and restaurant dashboard pending                   |
+| 2B    | Auth/session, customer profile and restaurant onboarding                        | Auth UI is opt-in only                                                                                                |
 | 3     | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated                              |
 | 4     | Platform admin, notifications and operations                                    | Not implemented                                                                                                    |
 | 5     | Phone/WhatsApp AI workflow                                                      | Not implemented                                                                                                    |
