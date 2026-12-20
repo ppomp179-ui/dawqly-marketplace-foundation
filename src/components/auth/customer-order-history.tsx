@@ -46,7 +46,8 @@ export function CustomerOrderHistory() {
         accepted: "تم قبول الطلب",
         preparing: "قيد التحضير",
         ready: "الطلب جاهز",
-        completed: "مكتمل",
+        outForDelivery: "الطلب خرج للتوصيل",
+        completed: "تم التسليم",
         cancelled: "ملغي",
       }
     : {
@@ -68,7 +69,8 @@ export function CustomerOrderHistory() {
         accepted: "Accepted",
         preparing: "Preparing",
         ready: "Ready",
-        completed: "Completed",
+        outForDelivery: "Out for delivery",
+        completed: "Delivered",
         cancelled: "Cancelled",
       };
 
@@ -78,6 +80,7 @@ export function CustomerOrderHistory() {
       accepted: copy.accepted,
       preparing: copy.preparing,
       ready: copy.ready,
+      out_for_delivery: copy.outForDelivery,
       completed: copy.completed,
       cancelled: copy.cancelled,
     };
