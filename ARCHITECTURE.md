@@ -13,7 +13,7 @@ The application deliberately separates preview data from live public data.
 - Fictional restaurant, category and menu fixtures.
 - Arabic RTL by default; English LTR is supported.
 - Demo interactions and a browser-local cart draft.
-- No real order submission, payment or restaurant notification.
+- No real order submission in default demo mode, payment or restaurant notification.
 
 ### Live public catalogue — explicit opt-in
 
@@ -73,6 +73,7 @@ The live cart form uses this adapter only when its feature gate is enabled. Its 
 - Restaurant roles are owner, manager and editor; platform administration is a separate audited role.
 - Clients must not write order rows or membership/admin roles directly.
 - Checkout calculates prices, modifier totals, delivery charges and immutable snapshots on the server.
+- Restaurant-operated delivery uses the explicit ready → out_for_delivery → completed status sequence. This is a manual status handoff; it is not courier dispatch or GPS tracking.
 - Order status transitions must use the role-checked RPC rather than direct client writes.
 - Never expose Supabase service-role or secret keys in browser/mobile bundles, VITE_* variables or source control.
 - RLS and table ACLs are both required. RLS does not replace least-privilege grants, and does not protect TRUNCATE.
@@ -82,7 +83,7 @@ The live cart form uses this adapter only when its feature gate is enabled. Its 
 The master product direction includes:
 
 - Customer accounts, addresses, order history and status tracking.
-- Restaurant owner/manager/staff dashboard for menus, branches, business hours, delivery zones and order queue, including the restaurant-managed out-for-delivery stage.
+- Platform admin features, staff invitations, payment, notifications and courier assignment/tracking.
 - Platform administration for onboarding, moderation, users, roles, plans and reports.
 - Payment integration, notifications and restaurant-operated delivery workflow.
 - AI-assisted phone and WhatsApp call centre, with verified provider webhooks and human escalation.
