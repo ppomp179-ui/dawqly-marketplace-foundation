@@ -130,7 +130,9 @@ describe("restaurant order audit reader", () => {
   });
 
   it("maps permission failures to an authentication error", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ message: "denied" }, 403));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ message: "denied" }, 403));
     await expect(
       fetchRestaurantOrderAuditEvents(CONFIG, RESTAURANT_ID, {}, fetcher),
     ).rejects.toMatchObject({ name: "RestaurantOrderAuditError", code: "auth", status: 403 });
