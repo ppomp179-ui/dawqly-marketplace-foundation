@@ -1,3 +1,9 @@
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
+
 export type AuthUser = {
   id: string;
   email?: string;
@@ -54,25 +60,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function decodeBase64Url(value: string): string {
-  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
-  return globalThis.atob(padded);
-}
-
-function isSafePublishableKey(key: string): boolean {
-  const trimmed = key.trim();
-  if (trimmed.startsWith("sb_publishable_")) return true;
-  const parts = trimmed.split(".");
-  if (parts.length !== 3 || !parts[1]) return false;
-  try {
-    const claims: unknown = JSON.parse(decodeBase64Url(parts[1]));
-    return isRecord(claims) && claims["role"] === "anon";
-  } catch {
-    return false;
-  }
-}
-
 export function getAuthConfig(
   env: AuthEnvironment,
   options: { isDev?: boolean } = {},
@@ -81,21 +68,10 @@ export function getAuthConfig(
 
   const urlValue = env.VITE_SUPABASE_URL?.trim();
   const key = env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || env.VITE_SUPABASE_ANON_KEY?.trim() || "";
-  if (!urlValue || !key || !isSafePublishableKey(key)) return null;
-
-  try {
-    const url = new URL(urlValue);
-    const isSupabaseHttps = url.protocol === "https:" && url.hostname.endsWith(".supabase.co");
-    const isLoopbackDev =
-      options.isDev === true &&
-      url.protocol === "http:" &&
-      ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if ((!isSupabaseHttps && !isLoopbackDev) || url.username || url.password) return null;
-
-    return { url: url.origin, publishableKey: key };
-  } catch {
-    return null;
-  }
+  if (!urlValue || !key || !isSupabasePublishableKey(key)) return null;
+  const origin = getTrustedSupabaseOrigin(urlValue, { allowLoopback: options.isDev === true });
+  if (!origin) return null;
+  return { url: origin.origin, publishableKey: key };
 }
 
 function getAuthUrl(config: AuthConfig, path: string): string {
@@ -125,6 +101,7 @@ function parseSession(value: unknown): AuthSession | null {
     !user ||
     typeof accessToken !== "string" ||
     accessToken.length < 20 ||
+    !isAuthenticatedSupabaseUserToken(accessToken, user.id) ||
     typeof refreshToken !== "string" ||
     refreshToken.length < 20 ||
     typeof expiresIn !== "number" ||
