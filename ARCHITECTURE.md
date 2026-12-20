@@ -77,17 +77,18 @@ This adapter is not integrated with the cart or UI. Its VITE_DAWQLY_LIVE_CHECKOU
 - Never expose Supabase service-role or secret keys in browser/mobile bundles, VITE_* variables or source control.
 - RLS and table ACLs are both required. RLS does not replace least-privilege grants, and does not protect TRUNCATE.
 
-## 6. Customer Auth implementation and remaining product capabilities\n\nCustomer email/password registration, sign-in, email-confirmation messaging, tab-scoped session storage, token refresh on tab focus and logout are implemented behind the explicit `VITE_DAWQLY_AUTH_MODE=live` flag. Demo remains the default. A database trigger migration creates a default own-profile row on new Auth users; it is tested in disposable/local CI but not deployed to Production. The client does not grant or infer restaurant/admin roles.\n\nThe following capabilities remain unimplemented:
+## 6. Customer Auth and remaining product capabilities
 
-The master product direction includes:
+Customer email/password registration, sign-in, email-confirmation messaging, tab-scoped session storage, token refresh on tab focus and logout are implemented behind the explicit `VITE_DAWQLY_AUTH_MODE=live` flag. Demo remains the default. A database trigger migration creates a default own-profile row for new Auth users and backfills existing identities; it is tested in disposable/local CI but is not deployed to Production. The client does not grant or infer restaurant/admin roles.
 
-- Customer accounts, addresses, order history and status tracking.
+The following capabilities remain unimplemented:
+
+- Customer addresses, order history and status tracking.
 - Restaurant owner/manager/staff dashboard for menus, branches, business hours, delivery zones and order queue.
 - Platform administration for onboarding, moderation, users, roles, plans and reports.
 - Payment integration, notifications and restaurant-operated delivery workflow.
 - AI-assisted phone and WhatsApp call centre, with verified provider webhooks and human escalation.
-
-These are future product requirements, not current production capabilities. A 3D menu viewer is not part of the current implemented scope and needs a separate product/technical specification before development.
+- 3D menu viewer; this needs a separate product/technical specification before development.
 
 ## 7. Delivery phases and release gates
 
@@ -95,7 +96,7 @@ These are future product requirements, not current production capabilities. A 3D
 | ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 0–1   | Foundation, responsive bilingual visual marketplace                             | Complete as a demo                                                                                                 |
 | 2A    | Supabase public catalogue reader and live read-only UI mode                     | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
-| 2B    | Auth/session and customer profile foundation                                    | Auth UI/session foundation is implemented behind an opt-in flag; profile trigger migration is not deployed to Production. Customer address CRUD and restaurant onboarding/dashboard remain unimplemented |
+| 2B    | Auth/session and customer profile foundation                                    | Opt-in Auth UI/session code; profile-trigger migration not deployed. Address CRUD and restaurant onboarding/dashboard remain pending |
 | 3     | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated                              |
 | 4     | Platform admin, notifications and operations                                    | Not implemented                                                                                                    |
 | 5     | Phone/WhatsApp AI workflow                                                      | Not implemented                                                                                                    |
