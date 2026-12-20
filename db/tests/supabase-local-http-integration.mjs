@@ -180,7 +180,8 @@ pass("7 synthetic users signed up through real GoTrue and received real JWTs");
 
 // --- Customer profile and private address ownership ------------------------------
 {
-  const addressPath = "/rest/v1/customer_addresses?select=id,user_id,label,recipient_name,phone,city,address_line,details,is_default";
+  const addressPath =
+    "/rest/v1/customer_addresses?select=id,user_id,label,recipient_name,phone,city,address_line,details,is_default";
   const addressInput = {
     label: "home",
     recipient_name: "HTTP Customer",
@@ -234,7 +235,9 @@ pass("7 synthetic users signed up through real GoTrue and received real JWTs");
 
   const customerBReadsA = await http(
     `/rest/v1/customer_addresses?select=id&id=eq.${addressA.id}`,
-    { token: users.customer2.token },
+    {
+      token: users.customer2.token,
+    },
   );
   assert(
     customerBReadsA.status === 200 &&
@@ -333,7 +336,10 @@ pass("7 synthetic users signed up through real GoTrue and received real JWTs");
   const clearDefault = await rpc("set_default_customer_address", users.customer.token, {
     p_address_id: null,
   });
-  assert(clearDefault.status === 200 && clearDefault.json === null, "customer A can clear their default address");
+  assert(
+    clearDefault.status === 200 && clearDefault.json === null,
+    "customer A can clear their default address",
+  );
 
   const ownUpdate = await http(
     `/rest/v1/customer_addresses?id=eq.${addressA.id}&user_id=eq.${users.customer.userId}`,
