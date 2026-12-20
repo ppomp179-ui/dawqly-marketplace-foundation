@@ -6,8 +6,7 @@ export type CustomerOrderConfig = AuthConfig & {
 };
 
 export type CustomerOrderStatus =
-  | "pending" | "accepted" | "preparing" | "ready" | "completed"
-  | "cancelled";
+  "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
 
 export type CustomerOrderItem = {
   id: string;
