@@ -32,7 +32,7 @@ The Production migration ledger contains only:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains six later migrations after that baseline:
+The repository contains seven later migrations after that baseline:
 
 1. 20261217131000_secure_order_storage
 2. 20261217131100_harden_checkout_and_currency
@@ -94,14 +94,14 @@ These controls were verified from the live function definitions, but the Advisor
 - Live public catalogue mode requires VITE_DAWQLY_CATALOG_MODE=live plus the public Supabase URL and publishable key. Production currently has no published restaurant rows.
 - The checkout adapter in src/lib/checkout-rpc.ts is typed and tested but not wired into the cart UI.
 - Live checkout must remain disabled. Production lacks its order tables and RPCs.
-- Customer login/session code is present but has not been enabled or verified against hosted Staging/Production. Restaurant onboarding/dashboard, platform admin dashboard, payment provider, delivery tracking and AI phone/WhatsApp workflows are not operational.
+- Customer Auth, profile editing and private address CRUD are implemented behind an opt-in flag and have disposable/local Supabase verification. The Auth profile-trigger and customer-address migrations are not deployed to Production or verified on hosted Staging. Restaurant onboarding/dashboard, platform admin dashboard, customer order history, payment provider, delivery tracking and AI phone/WhatsApp workflows are not operational.
 - A public deployment/publish was not verified. The connected Vercel account did not return a project associated with this repository; the Lovable project was previously reported as unpublished.
 
 ## 6. Safe rollout order
 
 1. Create or obtain a dedicated hosted Supabase staging environment. A local disposable PostgreSQL stack is valuable for CI, but does not fully substitute for hosted Auth/PostgREST.
 2. Re-read the exact live migration ledger and schema snapshot immediately before staging.
-3. Apply the six post-baseline migrations in exact order, beginning with secure order storage and ending with the Auth profile trigger.
+3. Apply the seven post-baseline migrations in exact order, beginning with secure order storage and ending with the customer-address migration.
 4. Run the complete SQL suite, local/hosted Auth JWT + PostgREST calls, cross-tenant tests, concurrent idempotency/quota tests and rollback checks.
 5. Verify the least-privilege effective grant matrix directly with has_table_privilege and inspect default privileges for new objects.
 6. Re-run Supabase Security Advisor; review all remaining warnings rather than suppressing them.
