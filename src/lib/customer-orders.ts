@@ -102,7 +102,8 @@ function isPublicKey(key: string): boolean {
 
 function requestUrl(config: CustomerOrderConfig, path: string): URL {
   const claims = decodeJwtClaims(config.accessToken);
-  const isAuthenticatedUserToken = claims !== null && claims["role"] === "authenticated" &&
+  const isAuthenticatedUserToken =
+    claims !== null && claims["role"] === "authenticated" &&
     claims["sub"] === config.userId;
   if (
     !config.url.trim() ||
