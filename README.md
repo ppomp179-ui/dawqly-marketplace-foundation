@@ -46,7 +46,9 @@ A regression test checks that every manifest icon and service-worker pre-cache e
 
 ## Current verification
 
-The current main commit `104256ea1b15f366a2b52cc9f09facf6a9a8b1a2` was validated by GitHub Actions run `50640345355` (dependency audit, typecheck, lint, format check, unit tests and production build: all passed). The SQL and local Supabase Auth/PostgREST workflows have also passed on their exact reviewed feature heads; they do not imply that Production migrations were applied.
+The GitHub Actions `CI` workflow runs on every pull request and push to `main`. It performs the dependency audit, TypeScript check, ESLint, Prettier check, unit tests and production build. Verify the run attached to the exact commit before relying on its result; a green run on an earlier commit does not validate later changes.
+
+The SQL and local Supabase Auth/PostgREST workflows run separately for database-related changes or manual dispatch. Their success demonstrates disposable/local verification only; it does not mean that Production migrations were applied.
 
 ## Local development
 
