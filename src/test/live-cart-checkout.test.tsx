@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { CheckoutError } from "@/lib/checkout-rpc";
+
 const mocks = vi.hoisted(() => ({
   fetchCustomerAddresses: vi.fn(),
   fetchPublishedRestaurantBySlug: vi.fn(),
@@ -44,11 +46,19 @@ vi.mock("@/components/ui/button", () => ({
   Button: ({
     children,
     asChild,
+    size: _size,
+    variant: _variant,
     ...props
   }: {
     children: ReactNode;
     asChild?: boolean;
-    [key: string]: unknown;
+    size?: string;
+    variant?: string;
+    type?: "button" | "submit" | "reset";
+    disabled?: boolean;
+    onClick?: () => void;
+    className?: string;
+    "aria-label"?: string;
   }) => (asChild ? <>{children}</> : <button {...props}>{children}</button>),
 }));
 
@@ -183,10 +193,11 @@ describe("LiveCartCheckout", () => {
     fireEvent.click(submit);
 
     await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
-    const [config, payload] = mocks.submitCheckout.mock.calls[0] as [
-      Record<string, unknown>,
-      Record<string, unknown>,
-    ];
+    const [config, payload] = (
+      mocks.submitCheckout.mock.calls as unknown as Array<
+        [Record<string, unknown>, Record<string, unknown>]
+      >
+    )[0]!;
 
     expect(config).toMatchObject({
       supabaseUrl: "https://example.supabase.co",
@@ -213,11 +224,7 @@ describe("LiveCartCheckout", () => {
 
   it("keeps the cart and reuses the idempotency key after a network failure", async () => {
     mocks.submitCheckout
-      .mockRejectedValueOnce(
-        new (class extends Error {
-          code = "network";
-        })("temporary network error"),
-      )
+      .mockRejectedValueOnce(new CheckoutError("temporary network error", "network"))
       .mockResolvedValueOnce({ orderId, confirmed: true });
 
     render(<LiveCartCheckout />);
@@ -231,8 +238,11 @@ describe("LiveCartCheckout", () => {
     fireEvent.click(submit);
     await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(2));
 
-    const firstPayload = mocks.submitCheckout.mock.calls[0]?.[1] as Record<string, unknown>;
-    const retryPayload = mocks.submitCheckout.mock.calls[1]?.[1] as Record<string, unknown>;
+    const calls = mocks.submitCheckout.mock.calls as unknown as Array<
+      [Record<string, unknown>, Record<string, unknown>]
+    >;
+    const firstPayload = calls[0]![1];
+    const retryPayload = calls[1]![1];
     expect(retryPayload["p_request_key"]).toBe(firstPayload["p_request_key"]);
     expect(await screen.findByText(orderId)).toBeInTheDocument();
   });
