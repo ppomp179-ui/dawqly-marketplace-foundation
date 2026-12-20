@@ -699,9 +699,9 @@ export function LiveCartCheckout() {
                     </p>
                   </div>
                 ) : null}
-                {!branchId || catalog.catalog.branches.length === 0 ? (
+                {catalog.catalog.branches.length === 0 ? (
                   <p className="text-xs text-destructive">{copy.noBranches}</p>
-                ) : zones.length === 0 ? (
+                ) : branchId && zones.length === 0 ? (
                   <p className="text-xs text-destructive">{copy.noZones}</p>
                 ) : null}
               </div>
@@ -765,6 +765,11 @@ export function LiveCartCheckout() {
                 </div>
               ) : null}
 
+              {hasInvalidItems ? (
+                <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
+                  {copy.invalidCart}
+                </p>
+              ) : null}
               <p className="text-xs leading-6 text-muted-foreground">{copy.minimumHint}</p>
               {feedback ? (
                 <p role="alert" className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm">
