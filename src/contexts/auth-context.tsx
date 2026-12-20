@@ -1,0 +1,179 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import {
+  AuthError,
+  clearStoredAuthSession,
+  getAuthConfig,
+  getBrowserAuthStorage,
+  isSessionExpiring,
+  readStoredAuthSession,
+  refreshAuthSession,
+  signInWithPassword,
+  signOutFromAuth,
+  signUpWithEmail,
+  writeStoredAuthSession,
+  type AuthSession,
+  type AuthUser,
+  type SignUpResult,
+} from "@/lib/auth-client";
+
+type AuthStatus = "disabled" | "loading" | "signed-out" | "signed-in";
+
+type AuthContextValue = {
+  status: AuthStatus;
+  user: AuthUser | null;
+  signIn: (email: string, password: string) => Promise<void>;
+  signUp: (input: { email: string; password: string; displayName: string }) => Promise<SignUpResult>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const authConfig = getAuthConfig(
+  {
+    VITE_DAWQLY_AUTH_MODE: import.meta.env["VITE_DAWQLY_AUTH_MODE"],
+    VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
+    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+    VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  },
+  { isDev: import.meta.env.DEV },
+);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>(authConfig ? "loading" : "disabled");
+  const [session, setSession] = useState<AuthSession | null>(null);
+
+  const storeSession = useCallback((nextSession: AuthSession) => {
+    writeStoredAuthSession(getBrowserAuthStorage(), nextSession);
+    setSession(nextSession);
+    setStatus("signed-in");
+  }, []);
+
+  const discardSession = useCallback(() => {
+    clearStoredAuthSession(getBrowserAuthStorage());
+    setSession(null);
+    setStatus(authConfig ? "signed-out" : "disabled");
+  }, []);
+
+  const refreshCurrentSession = useCallback(async () => {
+    if (!authConfig) return;
+    const current = session ?? readStoredAuthSession(getBrowserAuthStorage());
+    if (!current || !isSessionExpiring(current)) return;
+    try {
+      const refreshed = await refreshAuthSession(authConfig, current.refresh_token);
+      storeSession(refreshed);
+    } catch {
+      discardSession();
+    }
+  }, [discardSession, session, storeSession]);
+
+  useEffect(() => {
+    if (!authConfig) return;
+    let active = true;
+
+    async function restore() {
+      const storage = getBrowserAuthStorage();
+      const saved = readStoredAuthSession(storage);
+      if (!saved) {
+        if (active) setStatus("signed-out");
+        return;
+      }
+
+      if (!isSessionExpiring(saved)) {
+        if (active) {
+          setSession(saved);
+          setStatus("signed-in");
+        }
+        return;
+      }
+
+      try {
+        const refreshed = await refreshAuthSession(authConfig, saved.refresh_token);
+        if (active) storeSession(refreshed);
+      } catch {
+        if (active) discardSession();
+      }
+    }
+
+    void restore();
+    return () => {
+      active = false;
+    };
+  }, [discardSession, storeSession]);
+
+  useEffect(() => {
+    if (!authConfig || status !== "signed-in") return;
+    function onFocus() {
+      void refreshCurrentSession();
+    }
+    function onVisibilityChange() {
+      if (document.visibilityState === "visible") void refreshCurrentSession();
+    }
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [refreshCurrentSession, status]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      if (!authConfig) throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      const nextSession = await signInWithPassword(authConfig, email, password);
+      storeSession(nextSession);
+    },
+    [storeSession],
+  );
+
+  const signUp = useCallback(
+    async (input: { email: string; password: string; displayName: string }) => {
+      if (!authConfig) throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      const result = await signUpWithEmail(authConfig, {
+        ...input,
+        emailRedirectTo: typeof window !== "undefined" ? window.location.origin : undefined,
+      });
+      if (result.session) storeSession(result.session);
+      return result;
+    },
+    [storeSession],
+  );
+
+  const signOut = useCallback(async () => {
+    const current = session ?? readStoredAuthSession(getBrowserAuthStorage());
+    discardSession();
+    if (!authConfig || !current) return;
+    try {
+      await signOutFromAuth(authConfig, current.access_token);
+    } catch {
+      // Local credentials are cleared even if the remote logout endpoint is unavailable.
+    }
+  }, [discardSession, session]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      status,
+      user: session?.user ?? null,
+      signIn,
+      signUp,
+      signOut,
+    }),
+    [signIn, signOut, signUp, session, status],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used within AuthProvider");
+  return context;
+}
