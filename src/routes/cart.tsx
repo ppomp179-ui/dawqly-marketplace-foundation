@@ -21,13 +21,23 @@ import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 
 export const Route = createFileRoute("/cart")({
   head: () =>
-    createPageHead({
-      title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
-      description: {
-        ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.",
-        en: "A local demo cart that does not submit real orders.",
-      },
-    }),
+    createPageHead(
+      isLiveCatalogEnabled()
+        ? {
+            title: { ar: "سلة الطلب | ذوقلي", en: "Order cart | DAWQLY" },
+            description: {
+              ar: "مراجعة أصناف الكتالوج المنشور وإرسال الطلب عبر المسار الآمن عند تفعيله.",
+              en: "Review published catalogue items and submit through the secure checkout when enabled.",
+            },
+          }
+        : {
+            title: { ar: "السلة التجريبية | DAWQLY ذوقلي", en: "Demo cart | DAWQLY" },
+            description: {
+              ar: "سلة محلية تجريبية لا ترسل طلبات فعلية.",
+              en: "A local demo cart that does not submit real orders.",
+            },
+          },
+    ),
   component: CartPage,
 });
 
