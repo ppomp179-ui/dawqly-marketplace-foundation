@@ -84,7 +84,12 @@ describe("restaurant order queue adapter", () => {
       restaurant_id: RESTAURANT_ID,
       currency_minor_units: 2,
       status: "pending",
-      items: [{ id: ITEM_ID, selected_options: [{ id: OPTION_ID, name_en: "Cheese", price_delta: "2.5" }] }],
+      items: [
+        {
+          id: ITEM_ID,
+          selected_options: [{ id: OPTION_ID, name_en: "Cheese", price_delta: "2.5" }],
+        },
+      ],
     });
     expect(fetcher).toHaveBeenCalledTimes(3);
 
@@ -100,9 +105,7 @@ describe("restaurant order queue adapter", () => {
     });
 
     const [itemsUrl] = fetcher.mock.calls[1] ?? [];
-    expect(new URL(String(itemsUrl)).searchParams.get("restaurant_id")).toBe(
-      `eq.${RESTAURANT_ID}`,
-    );
+    expect(new URL(String(itemsUrl)).searchParams.get("restaurant_id")).toBe(`eq.${RESTAURANT_ID}`);
     expect(new URL(String(itemsUrl)).searchParams.get("order_id")).toBe(`in.(${ORDER_ID})`);
   });
 
@@ -113,9 +116,11 @@ describe("restaurant order queue adapter", () => {
   });
 
   it("rejects order rows returned from another tenant", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...ORDER, restaurant_id: "a1990000-0000-4000-8000-000000000099" }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...ORDER, restaurant_id: "a1990000-0000-4000-8000-000000000099" }]),
+      );
     await expect(fetchRestaurantOrders(CONFIG, RESTAURANT_ID, {}, fetcher)).rejects.toMatchObject({
       code: "server",
     });
@@ -145,7 +150,9 @@ describe("restaurant order queue adapter", () => {
   });
 
   it("calls only the protected status RPC, never a direct table update", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
       transitionRestaurantOrder(CONFIG, ORDER_ID, "pending", "accepted", fetcher),
     ).resolves.toBeUndefined();
@@ -168,7 +175,12 @@ describe("restaurant order queue adapter", () => {
 
     const privilegedToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
     await expect(
-      fetchRestaurantOrders({ ...CONFIG, accessToken: privilegedToken }, RESTAURANT_ID, {}, fetcher),
+      fetchRestaurantOrders(
+        { ...CONFIG, accessToken: privilegedToken },
+        RESTAURANT_ID,
+        {},
+        fetcher,
+      ),
     ).rejects.toMatchObject({ code: "configuration" });
     expect(fetcher).not.toHaveBeenCalled();
   });
