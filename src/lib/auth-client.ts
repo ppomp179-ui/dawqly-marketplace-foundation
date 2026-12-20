@@ -249,8 +249,8 @@ export async function signUpWithEmail(
 ): Promise<SignUpResult> {
   const credentials = validateCredentials(input.email, input.password);
   const displayName = input.displayName.trim();
-  if (displayName.length > 160) {
-    throw new AuthError("الاسم طويل جدًا (الحد الأقصى 160 حرفًا).", "invalid");
+  if (displayName.length === 0 || displayName.length > 160) {
+    throw new AuthError("أدخل اسمًا من حرف واحد إلى 160 حرفًا.", "invalid");
   }
 
   const path = input.emailRedirectTo
