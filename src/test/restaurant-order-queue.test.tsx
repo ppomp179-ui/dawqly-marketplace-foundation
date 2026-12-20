@@ -103,20 +103,20 @@ describe("RestaurantOrderQueue audit visibility", () => {
   });
 
   it("loads and renders status audit history for a restaurant manager", async () => {
-    render(
-      <RestaurantOrderQueue restaurant={{ ...RESTAURANT, role: "manager" }} />,
-    );
+    render(<RestaurantOrderQueue restaurant={{ ...RESTAURANT, role: "manager" }} />);
 
     expect(await screen.findByText("Order status audit history")).toBeInTheDocument();
     expect(mocks.fetchRestaurantOrderAuditEvents).toHaveBeenCalledTimes(1);
   });
 
   it("does not load or render owner/manager audit history for an editor", async () => {
-    render(
-      <RestaurantOrderQueue restaurant={{ ...RESTAURANT, role: "editor" }} />,
-    );
+    render(<RestaurantOrderQueue restaurant={{ ...RESTAURANT, role: "editor" }} />);
 
-    expect(await screen.findByText("Only owners and managers can change order status. Editors can review orders.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        "Only owners and managers can change order status. Editors can review orders.",
+      ),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Order status audit history")).not.toBeInTheDocument();
     expect(mocks.fetchRestaurantOrderAuditEvents).not.toHaveBeenCalled();
   });
