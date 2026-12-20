@@ -54,7 +54,10 @@ function validateConfig(config: CustomerAccountConfig): void {
     !config.accessToken.trim() ||
     !UUID.test(config.userId)
   ) {
-    throw new CustomerAccountError("Customer account configuration is incomplete.", "configuration");
+    throw new CustomerAccountError(
+      "Customer account configuration is incomplete.",
+      "configuration",
+    );
   }
 }
 
@@ -135,15 +138,31 @@ async function request(
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new CustomerAccountError("Your session expired or this action is not permitted.", "auth", response.status);
+      throw new CustomerAccountError(
+        "Your session expired or this action is not permitted.",
+        "auth",
+        response.status,
+      );
     }
     if (response.status === 404) {
-      throw new CustomerAccountError("The requested customer record was not found.", "not-found", 404);
+      throw new CustomerAccountError(
+        "The requested customer record was not found.",
+        "not-found",
+        404,
+      );
     }
     if (response.status === 400 || response.status === 409 || response.status === 422) {
-      throw new CustomerAccountError("The server rejected the supplied customer data.", "invalid", response.status);
+      throw new CustomerAccountError(
+        "The server rejected the supplied customer data.",
+        "invalid",
+        response.status,
+      );
     }
-    throw new CustomerAccountError("The customer account service returned an error.", "server", response.status);
+    throw new CustomerAccountError(
+      "The customer account service returned an error.",
+      "server",
+      response.status,
+    );
   }
 
   return { status: response.status, payload };
@@ -151,14 +170,20 @@ async function request(
 
 function requireRows<T>(payload: unknown, expectedCount: number): T[] {
   if (!Array.isArray(payload) || payload.length !== expectedCount) {
-    throw new CustomerAccountError("The customer service returned an unexpected response.", "server");
+    throw new CustomerAccountError(
+      "The customer service returned an unexpected response.",
+      "server",
+    );
   }
   return payload as T[];
 }
 
 function requireSingleRow<T>(payload: unknown): T {
   if (!Array.isArray(payload) || payload.length !== 1 || payload[0] === undefined) {
-    throw new CustomerAccountError("The customer service returned an unexpected response.", "server");
+    throw new CustomerAccountError(
+      "The customer service returned an unexpected response.",
+      "server",
+    );
   }
   return payload[0] as T;
 }
@@ -171,7 +196,10 @@ export async function fetchCustomerProfile(
   const { payload } = await request(config, path, {}, fetcher);
   const profile = requireSingleRow<CustomerProfile>(payload);
   if (profile.user_id !== config.userId) {
-    throw new CustomerAccountError("The profile does not belong to the signed-in customer.", "server");
+    throw new CustomerAccountError(
+      "The profile does not belong to the signed-in customer.",
+      "server",
+    );
   }
   return profile;
 }
@@ -201,7 +229,10 @@ export async function updateCustomerProfile(
   );
   const profile = requireSingleRow<CustomerProfile>(payload);
   if (profile.user_id !== config.userId) {
-    throw new CustomerAccountError("The profile does not belong to the signed-in customer.", "server");
+    throw new CustomerAccountError(
+      "The profile does not belong to the signed-in customer.",
+      "server",
+    );
   }
   return profile;
 }
@@ -213,7 +244,10 @@ export async function fetchCustomerAddresses(
   const path = `/rest/v1/customer_addresses?select=${ADDRESS_COLUMNS}&user_id=eq.${config.userId}&order=is_default.desc,created_at.desc,id.asc`;
   const { payload } = await request(config, path, {}, fetcher);
   if (!Array.isArray(payload)) {
-    throw new CustomerAccountError("The customer service returned an unexpected address list.", "server");
+    throw new CustomerAccountError(
+      "The customer service returned an unexpected address list.",
+      "server",
+    );
   }
   return payload as CustomerAddress[];
 }
@@ -299,7 +333,10 @@ export async function setDefaultCustomerAddress(
     fetcher,
   );
   if (payload !== addressId) {
-    throw new CustomerAccountError("The server did not confirm the default address change.", "server");
+    throw new CustomerAccountError(
+      "The server did not confirm the default address change.",
+      "server",
+    );
   }
   return payload as string | null;
 }
