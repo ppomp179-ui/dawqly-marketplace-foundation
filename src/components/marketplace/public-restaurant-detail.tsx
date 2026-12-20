@@ -20,7 +20,9 @@ type LoadedRestaurant = {
 };
 
 const MENU_PAGE_SIZE = 200;
-const LIVE_CHECKOUT_ENABLED = isLiveCheckoutEnabled({
+const LIVE_CHECKOUT_ENABLED =
+  import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
+  isLiveCheckoutEnabled({
   VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
   VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
   VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
@@ -531,7 +533,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
             role="note"
             className="mt-10 rounded-2xl border border-border bg-secondary/60 p-5 text-sm leading-7 text-muted-foreground"
           >
-            {t.liveCatalogReadOnlyNotice}
+            {LIVE_CHECKOUT_ENABLED
+              ? isArabic
+                ? "يمكنك إضافة الأصناف إلى سلة مطعم واحد وإرسال الطلب بعد تسجيل الدخول. يعتمد تأكيد الطلب على استجابة الخادم."
+                : "You can add items from one restaurant and submit an order after signing in. Confirmation depends on the server response."
+              : t.liveCatalogReadOnlyNotice}
           </p>
         </>
       ) : null}
