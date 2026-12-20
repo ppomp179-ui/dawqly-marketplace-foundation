@@ -102,6 +102,7 @@ async function getJson(
   try {
     response = await fetcher(requestUrl(config, path), {
       method: "GET",
+      cache: "no-store",
       headers: {
         apikey: config.publishableKey,
         Authorization: `Bearer ${config.accessToken}`,
