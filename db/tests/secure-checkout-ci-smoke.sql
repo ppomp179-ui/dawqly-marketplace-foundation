@@ -26,6 +26,25 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Restaurant delivery lifecycle status is missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_attribute
+    WHERE attrelid = 'public.audit_events'::regclass
+      AND attname = 'details'
+      AND NOT attisdropped
+      AND atttypid = 'jsonb'::regtype
+  ) THEN
+    RAISE EXCEPTION 'audit_events.details JSONB field is missing';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.orders'::regclass
+      AND tgname = 'orders_status_audit'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'Order status audit trigger is missing';
+  END IF;
   IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.orders'::regclass) THEN
     RAISE EXCEPTION 'RLS is not enabled on orders';
   END IF;
