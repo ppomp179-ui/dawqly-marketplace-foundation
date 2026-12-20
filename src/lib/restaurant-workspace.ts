@@ -384,7 +384,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
 }
 
 function normalizeClockTime(value: string, label: string): string {
-  const match = /^(?:([01]\\d|2[0-3])):([0-5]\\d)(?::([0-5]\\d))?$/.exec(value.trim());
+  const match = /^(?:([01]\d|2[0-3])):([0-5]\d)(?::([0-5]\d))?$/.exec(value.trim());
   if (!match) {
     throw new RestaurantWorkspaceError(`${label} must be a valid 24-hour time.`, "invalid");
   }
