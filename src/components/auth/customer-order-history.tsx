@@ -91,6 +91,7 @@ export function CustomerOrderHistory() {
         return;
       }
 
+      setOrders([]);
       setLoadState("loading");
       try {
         const result = await fetchCustomerOrderHistory(
@@ -180,7 +181,8 @@ export function CustomerOrderHistory() {
                     </p>
                     <p className="mt-1 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                       <Clock3 className="size-3.5" aria-hidden="true" />
-                      {formattedDate}
+                      <span>{copy.created}:</span>
+                      <time dateTime={order.created_at}>{formattedDate}</time>
                     </p>
                   </div>
                   <span
