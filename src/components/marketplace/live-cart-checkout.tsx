@@ -273,8 +273,11 @@ export function LiveCartCheckout() {
     setCartLoaded(true);
   }, []);
 
+  const cartRestaurantId = draft?.restaurantId ?? null;
+  const cartRestaurantSlug = draft?.restaurantSlug ?? null;
+
   useEffect(() => {
-    if (!draft) {
+    if (!cartRestaurantId || !cartRestaurantSlug) {
       setCatalog(null);
       setCatalogState("idle");
       return;
@@ -284,9 +287,9 @@ export function LiveCartCheckout() {
     setCatalogState("loading");
     setFeedback(null);
 
-    fetchPublishedRestaurantBySlug(draft.restaurantSlug, { signal: controller.signal })
+    fetchPublishedRestaurantBySlug(cartRestaurantSlug, { signal: controller.signal })
       .then(async (restaurant) => {
-        if (!restaurant || restaurant.id !== draft.restaurantId) {
+        if (!restaurant || restaurant.id !== cartRestaurantId) {
           throw new Error("The cart restaurant is no longer publicly available.");
         }
         const catalogData = await fetchPublishedRestaurantCatalog(
@@ -315,7 +318,7 @@ export function LiveCartCheckout() {
       active = false;
       controller.abort();
     };
-  }, [draft?.restaurantId, draft?.restaurantSlug]);
+  }, [cartRestaurantId, cartRestaurantSlug]);
 
   useEffect(() => {
     if (!accountConfig || status !== "signed-in") {
