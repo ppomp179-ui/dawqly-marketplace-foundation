@@ -447,7 +447,7 @@ BEGIN
     FROM public.audit_events
     WHERE entity_type = 'order_status'
       AND entity_id = v_order::text
-      AND actor_user_id <> '10000000-0000-4000-8000-000000000003'
+      AND actor_user_id IS DISTINCT FROM '10000000-0000-4000-8000-000000000003'
   ) THEN
     RAISE EXCEPTION 'Status audit event recorded the wrong actor';
   END IF;
