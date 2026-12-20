@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { AuthError } from "@/lib/auth-client";
+import { CustomerAccountPanel } from "@/components/auth/customer-account-panel";
 
 type AccountDialogProps = { compact?: boolean };
 
@@ -160,21 +161,25 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
           ) : null}
 
           {status === "signed-in" && user ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div className="rounded-xl border border-border bg-secondary/50 p-4">
                 <p className="text-sm font-semibold">{copy.signedIn}</p>
                 <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">
                   {user.email ?? user.id}
                 </p>
               </div>
-              <Button
-                type="button"
-                className="w-full"
-                disabled={pending}
-                onClick={() => void onSignOut()}
-              >
-                {pending ? copy.pending : copy.signOut}
-              </Button>
+              <CustomerAccountPanel />
+              <div className="border-t border-border pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={pending}
+                  onClick={() => void onSignOut()}
+                >
+                  {pending ? copy.pending : copy.signOut}
+                </Button>
+              </div>
             </div>
           ) : null}
 

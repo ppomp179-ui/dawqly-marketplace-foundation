@@ -2,7 +2,7 @@
 
 ## Current release status
 
-**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no restaurant/customer records and has not been activated for live ordering.
+**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path, opt-in customer Auth/profile/address UI and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -27,8 +27,9 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 
 ## Phase 2B — authentication and onboarding
 
-- [ ] Implement customer registration/login, session refresh and logout using the supported Supabase Auth integration.
-- [ ] Implement a customer profile/address flow with strict row-level ownership.
+- [x] Implement customer registration/login, email-confirmation handling, tab-scoped session restore/refresh and logout behind VITE_DAWQLY_AUTH_MODE=live.
+- [x] Implement customer profile editing and private address CRUD with strict row-level ownership, validated fields and atomic default-address selection.
+- [ ] Verify customer Auth/profile/address flows on hosted Staging with production-like Auth and PostgREST settings.
 - [ ] Implement restaurant onboarding and owner dashboard entry.
 - [ ] Exercise owner/manager/editor roles using real Auth JWTs in a hosted staging project.
 - [ ] Do not expose self-service onboarding until the Production restaurant-creation quota migration is applied and verified.
@@ -74,7 +75,7 @@ Read-only inspection of the connected DAWQLY-Production Supabase project found:
 - No orders or order_items tables.
 - No submit_order or transition_order_status RPCs.
 - Only two migration ledger entries: 20261217130527_dawqly_phase2_initial_schema and 20261217130942_dawqly_currency_fk_index.
-- The repository contains five later migrations: secure order storage, checkout/currency hardening, function ACL hardening, least-privilege ACL and restaurant-creation quota. They are not applied to Production.
+- The repository contains seven later migrations: secure order storage, checkout/currency hardening, function ACL hardening, least-privilege ACL, restaurant-creation quota, Auth profile creation and customer addresses. They are not applied to Production.
 - Direct has_table_privilege inspection found anon and authenticated retain broad table privileges on Production tables, including TRUNCATE. RLS does not control TRUNCATE. The tested F22 ACL migration corrects this in a disposable database but is not yet deployed.
 - Production create_restaurant has not received the repository's 3-per-24-hour rate-limit migration.
 - Two Production Security Advisor warnings remain for the authenticated SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their live definitions have empty search_path, deny anon execution and contain authentication/owner checks; the Advisor findings remain open, not marked resolved.
@@ -89,7 +90,8 @@ See docs/production-release-gates-2026-12-19.md for the evidence and safe sequen
 - [ ] Restaurant-creation quota verified with sequential and concurrent requests.
 - [ ] Hosted RLS and cross-tenant tests passed.
 - [ ] Real public catalogue records reviewed and read through anonymous PostgREST.
-- [ ] Auth/session and customer/restaurant UX implemented.
+- [x] Auth/session, customer profile and address UX implemented behind an opt-in runtime flag.
+- [ ] Hosted Staging verification and Production migration-ledger reconciliation completed.
 - [ ] Checkout UI, order lifecycle, payment and delivery policies verified end-to-end.
 - [ ] Public hosting, environment configuration, backup, observability and rollback confirmed.
 - [ ] Human owner approves production migration window and public launch.

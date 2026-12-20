@@ -1,6 +1,6 @@
-# Customer Auth foundation
+# Customer accounts, profiles and addresses
 
-**Status:** implemented in application code; feature remains opt-in and is not enabled on Production.
+**Status:** implemented in application code and disposable/local tests; feature remains opt-in and is not enabled on Production.
 
 ## Runtime gate
 
@@ -14,20 +14,34 @@ The browser rejects service-role JWTs and `sb_secret_` keys. Never set a privile
 
 ## Session handling
 
-- Access and refresh tokens are stored in `sessionStorage`, scoped to the current browser tab; the app does not persist credentials across browser restarts.
+- Access and refresh tokens are stored in `sessionStorage`, scoped to the current browser tab; credentials are not persisted across browser restarts.
 - Refresh occurs when an active tab regains focus/visibility and the access token is near expiry.
 - Logout clears local session state even when the remote logout request cannot be reached.
-- No order, restaurant, admin, payment or delivery permissions are inferred from the client-side session. All future protected data/actions must still be authorized by RLS or server-side RPCs.
+- The account panel receives only the current access token and public project configuration; the refresh token is not passed to address/profile request functions.
+- No order, restaurant or admin permissions are inferred from the client-side session. Protected writes remain subject to database RLS or server-side RPCs.
 
-## Registration and profiles
+## Profiles
 
-Supabase email/password Auth handles registration and login. When email confirmation is required, the UI explicitly asks the customer to confirm before signing in. A database trigger creates the default `public.profiles` row for each new `auth.users` identity. It does not assign a platform or restaurant role.
+Supabase email/password Auth handles registration and login. When email confirmation is required, the UI explicitly asks the customer to confirm before signing in. A database trigger creates the default `public.profiles` row for each new `auth.users` identity and backfills existing identities. It does not assign a platform or restaurant role.
 
-The trigger migration is included in repository staging workflows, but is not applied to Production. The migration ledger still requires reconciliation before any Production migration.
+The customer can update only their own display name and preferred locale through PostgREST; the `user_id` is not sent in the update body, and RLS enforces ownership.
 
-## Verification
+## Delivery addresses
 
-- Unit tests mock the Auth HTTP API and browser storage.
-- Disposable PostgreSQL staging verifies the profile trigger.
-- Local Supabase Auth/PostgREST HTTP integration verifies that a real GoTrue signup automatically receives a profile.
-- This is not hosted staging verification or Production activation.
+The `public.customer_addresses` table is private to its owner:
+
+- RLS predicates bind SELECT/INSERT/UPDATE/DELETE to `auth.uid()`.
+- `anon` receives no table privileges; `authenticated` receives only CRUD privileges without structural rights.
+- The database validates field lengths and phone shape, and makes address id/owner immutable on updates.
+- A partial unique index guarantees at most one default address per customer.
+- `set_default_customer_address(uuid)` is a SECURITY INVOKER RPC that locks the customer's profile row and switches/clears the default in one transaction. The client cannot send a different owner id to that function.
+
+The account dialog supports profile editing and address create/read/update/delete, setting a default address, and automatically selecting the first saved address as default. Address data is not cached by the service worker.
+
+## Verification and rollout
+
+- Unit tests cover the Auth HTTP client and the customer account PostgREST adapter.
+- Disposable PostgreSQL tests cover address RLS, cross-customer access denial, immutable ownership, default uniqueness and the RPC.
+- Local Supabase HTTP integration tests use real GoTrue-created users/JWTs and PostgREST to verify address CRUD and cross-customer denial.
+- CI applies and rolls back the address migration in the full disposable migration chain.
+- These tests are not hosted staging verification or Production activation. The Auth and address migrations remain unapplied to Production until the exact Production ledger/schema is reconciled and a hosted staging/backup/rollback plan is approved.
