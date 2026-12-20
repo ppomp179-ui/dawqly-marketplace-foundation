@@ -126,9 +126,7 @@ describe("customer Auth client", () => {
     expect(session.user.id).toBe(USER.id);
     expect(fetcher).toHaveBeenCalledTimes(1);
     const [url, init] = fetcher.mock.calls[0] ?? [];
-    expect(String(url)).toBe(
-      "https://example.supabase.co/auth/v1/token?grant_type=password",
-    );
+    expect(String(url)).toBe("https://example.supabase.co/auth/v1/token?grant_type=password");
     expect(init?.method).toBe("POST");
     expect(init?.headers).toMatchObject({
       apikey: CONFIG.publishableKey,
@@ -142,9 +140,7 @@ describe("customer Auth client", () => {
   });
 
   it("returns an email-confirmation state when signup does not return a session", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse({ ...USER, id: USER.id }),
-    );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ ...USER, id: USER.id }));
     const result = await signUpWithEmail(
       CONFIG,
       {
@@ -184,23 +180,23 @@ describe("customer Auth client", () => {
     const refreshed = await refreshAuthSession(CONFIG, SESSION.refresh_token, fetcher);
     expect(refreshed.access_token).toBe(SESSION.access_token);
     const [url, init] = fetcher.mock.calls[0] ?? [];
-    expect(String(url)).toBe(
-      "https://example.supabase.co/auth/v1/token?grant_type=refresh_token",
-    );
+    expect(String(url)).toBe("https://example.supabase.co/auth/v1/token?grant_type=refresh_token");
     expect(JSON.parse(String(init?.body))).toEqual({
       refresh_token: SESSION.refresh_token,
     });
   });
 
   it("rejects malformed session responses and maps Auth API failures", async () => {
-    const malformed = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ access_token: "short" }));
+    const malformed = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ access_token: "short" }));
     await expect(
       signInWithPassword(CONFIG, USER.email, "12345678", malformed),
     ).rejects.toMatchObject({ name: "AuthError", code: "server" });
 
-    const rejected = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse({ msg: "Invalid login credentials" }, 400),
-    );
+    const rejected = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ msg: "Invalid login credentials" }, 400));
     await expect(
       signInWithPassword(CONFIG, USER.email, "12345678", rejected),
     ).rejects.toMatchObject({ code: "invalid", status: 400 });
@@ -227,9 +223,7 @@ describe("customer Auth client", () => {
 
   it("calls the Auth logout endpoint with the current access token", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
-    await expect(
-      signOutFromAuth(CONFIG, SESSION.access_token, fetcher),
-    ).resolves.toBeUndefined();
+    await expect(signOutFromAuth(CONFIG, SESSION.access_token, fetcher)).resolves.toBeUndefined();
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(String(url)).toBe("https://example.supabase.co/auth/v1/logout");
     expect(init?.headers).toMatchObject({
