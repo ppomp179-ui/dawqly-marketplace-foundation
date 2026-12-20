@@ -48,14 +48,13 @@ TanStack Router owns route generation. Do not edit src/routeTree.gen.ts by hand.
 
 The Supabase foundation schema provides the catalogue and tenant model: restaurants, branches, categories, menu items, ingredients, modifier groups/options, business hours, delivery zones, profiles, memberships, roles, audit events and currencies.
 
-The repository also contains reviewed migrations for:
+The repository also contains reviewed future migrations for:
 
 1. Secure order/order-item storage plus server-authoritative submit_order and role-checked status transitions.
 2. Checkout/currency hardening.
 3. Fixed search_path and function ACL hardening.
 4. Least-privilege public table/sequence/function grants and future default privileges.
 5. A per-account limit of three self-service restaurant creations per rolling 24 hours.
-6. Automatic default profile creation for new Supabase Auth identities.
 
 Those later migrations are code-reviewed and exercised in disposable PostgreSQL/local Supabase CI, but are **not deployed to the connected Production database**. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, and no Auth users or restaurant records.
 
@@ -78,18 +77,17 @@ This adapter is not integrated with the cart or UI. Its VITE_DAWQLY_LIVE_CHECKOU
 - Never expose Supabase service-role or secret keys in browser/mobile bundles, VITE_* variables or source control.
 - RLS and table ACLs are both required. RLS does not replace least-privilege grants, and does not protect TRUNCATE.
 
-## 6. Customer Auth and remaining product capabilities
+## 6. Target product capabilities not yet implemented
 
-Customer email/password registration, sign-in, email-confirmation messaging, tab-scoped session storage, token refresh on tab focus and logout are implemented behind the explicit `VITE_DAWQLY_AUTH_MODE=live` flag. Demo remains the default. A database trigger migration creates a default own-profile row for new Auth users and backfills existing identities; it is tested in disposable/local CI but is not deployed to Production. The client does not grant or infer restaurant/admin roles.
+The master product direction includes:
 
-The following capabilities remain unimplemented:
-
-- Customer addresses, order history and status tracking.
+- Customer accounts, addresses, order history and status tracking.
 - Restaurant owner/manager/staff dashboard for menus, branches, business hours, delivery zones and order queue.
 - Platform administration for onboarding, moderation, users, roles, plans and reports.
 - Payment integration, notifications and restaurant-operated delivery workflow.
 - AI-assisted phone and WhatsApp call centre, with verified provider webhooks and human escalation.
-- 3D menu viewer; this needs a separate product/technical specification before development.
+
+These are future product requirements, not current production capabilities. A 3D menu viewer is not part of the current implemented scope and needs a separate product/technical specification before development.
 
 ## 7. Delivery phases and release gates
 
@@ -97,7 +95,7 @@ The following capabilities remain unimplemented:
 | ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | 0–1   | Foundation, responsive bilingual visual marketplace                             | Complete as a demo                                                                                                 |
 | 2A    | Supabase public catalogue reader and live read-only UI mode                     | Implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration |
-| 2B    | Auth/session, customer profile and restaurant onboarding                        | Auth UI opt-in only                                                                                                |
+| 2B    | Auth/session, customer profile and restaurant onboarding                        | Not implemented in UI                                                                                              |
 | 3     | Live cart, secure checkout, payment decision, order queue and customer tracking | SQL and typed adapter exist in repository; Production schema and UI are not activated                              |
 | 4     | Platform admin, notifications and operations                                    | Not implemented                                                                                                    |
 | 5     | Phone/WhatsApp AI workflow                                                      | Not implemented                                                                                                    |
