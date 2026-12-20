@@ -30,7 +30,7 @@ The only migration entries are:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository has seven subsequent migrations. They are not present in the Production migration ledger:
+The repository has eight subsequent migrations. They are not present in the Production migration ledger:
 
 1. 20261217131000_secure_order_storage
 1. 20261217131100_harden_checkout_and_currency
