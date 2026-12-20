@@ -19,7 +19,6 @@ import {
   type WorkspaceCategory,
   type WorkspaceData,
   type WorkspaceMenuItem,
-  type WorkspaceRestaurant,
 } from "@/lib/restaurant-workspace";
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
