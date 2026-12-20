@@ -121,17 +121,15 @@ describe("restaurant workspace feature gate and data adapter", () => {
   });
 
   it("rejects membership rows that claim another user or an invalid role", async () => {
-    const wrongOwner = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse([
-          {
-            restaurant_id: RESTAURANT_ID,
-            user_id: "a1990000-0000-4000-8000-000000000099",
-            role: "owner",
-          },
-        ]),
-      );
+    const wrongOwner = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse([
+        {
+          restaurant_id: RESTAURANT_ID,
+          user_id: "a1990000-0000-4000-8000-000000000099",
+          role: "owner",
+        },
+      ]),
+    );
     await expect(fetchRestaurantWorkspace(CONFIG, {}, wrongOwner)).rejects.toBeInstanceOf(
       RestaurantWorkspaceError,
     );
