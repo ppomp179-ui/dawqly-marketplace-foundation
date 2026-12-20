@@ -13,6 +13,7 @@ import {
   createWorkspaceCategory,
   createWorkspaceMenuItem,
   fetchRestaurantWorkspace,
+  updateWorkspaceBranch,
   updateWorkspaceCategory,
   updateWorkspaceMenuItem,
   type RestaurantRole,
@@ -142,7 +143,7 @@ export function RestaurantWorkspaceDashboard() {
         loadingSave: "جارٍ الحفظ...",
         management: "إدارة المحتوى",
         accessReadOnly: "لا تتوفر صلاحية تعديل قائمة المطعم لهذا الدور.",
-        branchesOwnerReadOnly: "تعديلات الفروع مخصصة لمسار إدارة الفروع للمالك والمدير.",
+        branchesOwnerReadOnly: "يمكن للمالك والمدير إضافة الفروع وتعديلها وتحديد ظهورها للزوار.",
         branchesEditorReadOnly: "يمكن للمحرر مراجعة بيانات الفروع دون إدارتها.",
       }
     : {
@@ -218,7 +219,7 @@ export function RestaurantWorkspaceDashboard() {
         management: "Content management",
         accessReadOnly: "Menu editing is not available for this role.",
         branchesOwnerReadOnly:
-          "Owner and manager branch changes are restricted to the branch operations workflow.",
+          "Owners and managers can add branches, edit their details and control public visibility.",
         branchesEditorReadOnly: "Editors can review branch details but cannot manage branches.",
       };
 
