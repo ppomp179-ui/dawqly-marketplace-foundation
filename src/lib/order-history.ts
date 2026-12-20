@@ -131,7 +131,10 @@ export async function fetchCustomerOrderHistory(
 
   const payload: unknown = await response.json().catch(() => null);
   if (!Array.isArray(payload)) {
-    throw new OrderHistoryError("The server returned an invalid order history response.", "invalid");
+    throw new OrderHistoryError(
+      "The server returned an invalid order history response.",
+      "invalid",
+    );
   }
   const parsed = payload.map(parseOrder);
   if (parsed.some((order) => order === null)) {
