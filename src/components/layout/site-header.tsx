@@ -51,10 +51,10 @@ export function SiteHeader() {
     { to: "/restaurants", label: t.navRestaurants, exact: false },
     { to: "/cart", label: locale === "ar" ? "السلة التجريبية" : "Demo cart", exact: true },
     ...(orderHistoryEnabled
-      ? [{ to: "/orders" as const, label: locale === "ar" ? "طلباتي" : "My orders", exact: true }]
+      ? ([{ to: "/orders", label: locale === "ar" ? "طلباتي" : "My orders", exact: true }] as const)
       : []),
     { to: "/how-it-works", label: t.navHow, exact: true },
-  ];
+  ] as const;
 
   return (
     <>
