@@ -23,15 +23,7 @@ vi.mock("@/lib/supabase-public", () => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({
-    to,
-    children,
-    className,
-  }: {
-    to: string;
-    children: ReactNode;
-    className?: string;
-  }) => (
+  Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} className={className}>
       {children}
     </a>
