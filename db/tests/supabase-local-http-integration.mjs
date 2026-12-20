@@ -106,7 +106,7 @@ async function signupAndLogin(label) {
   const signup = await http("/auth/v1/signup", {
     method: "POST",
     token: ANON_KEY,
-    body: { email, password },
+    body: { email, password, data: { display_name: `HTTP ${label}` } },
   });
   if (signup.status >= 400 || !signup.json?.user?.id) {
     fail(
@@ -139,6 +139,7 @@ async function signupAndLogin(label) {
       Array.isArray(profile.json) &&
       profile.json.length === 1 &&
       profile.json[0]?.user_id === signup.json.user.id &&
+      profile.json[0]?.display_name === `HTTP ${label}` &&
       profile.json[0]?.preferred_locale === "ar",
     `Auth signup ${label} automatically creates its own default profile`,
     `HTTP ${profile.status}`,
