@@ -104,7 +104,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(membershipInit?.cache).toBe("no-store");
 
     const [restaurantUrl] = fetcher.mock.calls[1] ?? [];
-    expect(String(restaurantUrl)).toContain(`id=in.(${RESTAURANT_ID})`);
+    expect(new URL(String(restaurantUrl)).searchParams.get("id")).toBe(`in.(${RESTAURANT_ID})`);
 
     const [menuUrl] = fetcher.mock.calls[5] ?? [];
     expect(String(menuUrl)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
