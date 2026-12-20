@@ -122,6 +122,20 @@ describe("customer order history reader", () => {
     expect(String(currencyUrl)).toContain("ILS");
   });
 
+  it("supports historical orders without a delivery zone", async () => {
+    const legacyOrder = { ...ORDER, delivery_zone_id: null };
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([legacyOrder]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]));
+
+    const history = await fetchCustomerOrderHistory(CONFIG, {}, fetcher);
+
+    expect(history).toHaveLength(1);
+    expect(history[0]?.delivery_zone_id).toBeNull();
+  });
+
   it("returns an empty history without querying items or currencies", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([]));
     await expect(fetchCustomerOrderHistory(CONFIG, {}, fetcher)).resolves.toEqual([]);
