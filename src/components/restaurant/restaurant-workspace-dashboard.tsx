@@ -66,12 +66,14 @@ export function RestaurantWorkspaceDashboard() {
         title: "إدارة المطعم",
         description: "أدر قوائم المطعم المنشورة وبيانات الفروع ضمن الصلاحيات الممنوحة لحسابك.",
         signIn: "سجّل الدخول بحساب عضو المطعم للوصول إلى لوحة التشغيل.",
-        authDisabled: "تسجيل الدخول غير مفعّل في إعدادات التطبيق. تبقى لوحة المطعم مغلقة في وضع العرض التجريبي.",
+        authDisabled:
+          "تسجيل الدخول غير مفعّل في إعدادات التطبيق. تبقى لوحة المطعم مغلقة في وضع العرض التجريبي.",
         loading: "جارٍ تحميل المطاعم والصلاحيات...",
         retry: "إعادة المحاولة",
         loadError: "تعذر تحميل مساحة عمل المطعم. تحقق من جلسة الحساب وصلاحيات العضوية.",
         noRestaurants: "لا توجد عضويات مطاعم مرتبطة بهذا الحساب.",
-        noRestaurantsHint: "تُضاف عضوية المالك أو المدير أو المحرر عبر إجراء موثوق؛ لا يمكن منح صلاحية المطعم من الواجهة.",
+        noRestaurantsHint:
+          "تُضاف عضوية المالك أو المدير أو المحرر عبر إجراء موثوق؛ لا يمكن منح صلاحية المطعم من الواجهة.",
         choose: "اختر المطعم",
         role: "دورك",
         owner: "مالك",
@@ -110,7 +112,8 @@ export function RestaurantWorkspaceDashboard() {
         publishedCategoryRequired: "انشر القسم أولاً قبل نشر الوجبة.",
         saved: "تم حفظ التغييرات.",
         saveError: "تعذر حفظ التغييرات. قد لا تسمح صلاحيات حسابك بهذه العملية.",
-        publishedNote: "تغيير حالة النشر يؤثر في ظهور البيانات للزوار، وتتحقق قاعدة البيانات من الصلاحية.",
+        publishedNote:
+          "تغيير حالة النشر يؤثر في ظهور البيانات للزوار، وتتحقق قاعدة البيانات من الصلاحية.",
         branchAddress: "العنوان",
         noAddress: "لم يُحدد عنوان عام لهذا الفرع.",
         noBranches: "لا توجد فروع مسجلة.",
@@ -126,14 +129,18 @@ export function RestaurantWorkspaceDashboard() {
     : {
         eyebrow: "Restaurant portal",
         title: "Restaurant workspace",
-        description: "Manage published menu content and review branch information within your account role.",
+        description:
+          "Manage published menu content and review branch information within your account role.",
         signIn: "Sign in with a restaurant member account to open the workspace.",
-        authDisabled: "Authentication is disabled in app settings. The restaurant workspace stays closed in demo mode.",
+        authDisabled:
+          "Authentication is disabled in app settings. The restaurant workspace stays closed in demo mode.",
         loading: "Loading restaurants and membership roles...",
         retry: "Retry",
-        loadError: "Could not load the restaurant workspace. Check your session and membership permissions.",
+        loadError:
+          "Could not load the restaurant workspace. Check your session and membership permissions.",
         noRestaurants: "No restaurant memberships are linked to this account.",
-        noRestaurantsHint: "Owner, manager or editor membership must be provisioned through a trusted workflow. The browser cannot grant itself restaurant access.",
+        noRestaurantsHint:
+          "Owner, manager or editor membership must be provisioned through a trusted workflow. The browser cannot grant itself restaurant access.",
         choose: "Choose restaurant",
         role: "Your role",
         owner: "Owner",
@@ -172,7 +179,8 @@ export function RestaurantWorkspaceDashboard() {
         publishedCategoryRequired: "Publish the category before publishing this item.",
         saved: "Changes saved.",
         saveError: "Could not save changes. Your account role may not permit this operation.",
-        publishedNote: "Publishing changes visitor visibility. The database rechecks authorization for every write.",
+        publishedNote:
+          "Publishing changes visitor visibility. The database rechecks authorization for every write.",
         branchAddress: "Address",
         noAddress: "No public address has been set for this branch.",
         noBranches: "No branches are registered.",
@@ -182,7 +190,8 @@ export function RestaurantWorkspaceDashboard() {
         loadingSave: "Saving...",
         management: "Content management",
         accessReadOnly: "Menu editing is not available for this role.",
-        branchesOwnerReadOnly: "Owner and manager branch changes are restricted to the branch operations workflow.",
+        branchesOwnerReadOnly:
+          "Owner and manager branch changes are restricted to the branch operations workflow.",
         branchesEditorReadOnly: "Editors can review branch details but cannot manage branches.",
       };
 
@@ -259,7 +268,9 @@ export function RestaurantWorkspaceDashboard() {
     const next = await fetchRestaurantWorkspace(config);
     setWorkspace(next);
     setSelectedRestaurantId((current) =>
-      next.restaurants.some((item) => item.id === current) ? current : (next.restaurants[0]?.id ?? ""),
+      next.restaurants.some((item) => item.id === current)
+        ? current
+        : (next.restaurants[0]?.id ?? ""),
     );
     setFeedback({ kind: "success", message });
   }
@@ -315,7 +326,8 @@ export function RestaurantWorkspaceDashboard() {
     setEditingItem(null);
     setMenuForm({
       ...EMPTY_MENU_FORM,
-      category_id: selectedCategoryId !== "all" ? selectedCategoryId : (restaurant?.categories[0]?.id ?? ""),
+      category_id:
+        selectedCategoryId !== "all" ? selectedCategoryId : (restaurant?.categories[0]?.id ?? ""),
     });
     setFeedback(null);
   }
@@ -346,9 +358,20 @@ export function RestaurantWorkspaceDashboard() {
     setFeedback(null);
     try {
       if (editingItem) {
-        await updateWorkspaceMenuItem(config, restaurant.id, editingItem.id, menuForm, restaurant.currency_minor_units);
+        await updateWorkspaceMenuItem(
+          config,
+          restaurant.id,
+          editingItem.id,
+          menuForm,
+          restaurant.currency_minor_units,
+        );
       } else {
-        await createWorkspaceMenuItem(config, restaurant.id, restaurant.currency_minor_units, menuForm);
+        await createWorkspaceMenuItem(
+          config,
+          restaurant.id,
+          restaurant.currency_minor_units,
+          menuForm,
+        );
       }
       closeItemForm();
       await reloadAfterMutation();
@@ -410,8 +433,12 @@ export function RestaurantWorkspaceDashboard() {
     <main className="container-shell min-h-[60vh] py-10 md:py-16">
       <header className="max-w-3xl">
         <p className="eyebrow">{copy.eyebrow}</p>
-        <h1 className="mt-3 text-3xl font-bold leading-tight text-primary md:text-5xl">{copy.title}</h1>
-        <p className="mt-4 text-sm leading-7 text-muted-foreground md:text-base">{copy.description}</p>
+        <h1 className="mt-3 text-3xl font-bold leading-tight text-primary md:text-5xl">
+          {copy.title}
+        </h1>
+        <p className="mt-4 text-sm leading-7 text-muted-foreground md:text-base">
+          {copy.description}
+        </p>
       </header>
 
       {status === "disabled" ? (
@@ -449,7 +476,9 @@ export function RestaurantWorkspaceDashboard() {
         <section className="mt-8 rounded-2xl border border-dashed border-input bg-card p-7 text-center">
           <Store className="mx-auto size-8 text-accent" aria-hidden="true" />
           <h2 className="mt-4 text-xl font-bold text-primary">{copy.noRestaurants}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">{copy.noRestaurantsHint}</p>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-7 text-muted-foreground">
+            {copy.noRestaurantsHint}
+          </p>
           <Button className="mt-5" variant="outline" onClick={() => setRetry((value) => value + 1)}>
             <RefreshCw aria-hidden="true" /> {copy.refresh}
           </Button>
@@ -486,7 +515,12 @@ export function RestaurantWorkspaceDashboard() {
               <span className="rounded-full bg-secondary px-3 py-2 text-xs font-semibold">
                 {restaurant.is_published ? copy.published : copy.draft}
               </span>
-              <Button variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)} disabled={loading || saving}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setRetry((value) => value + 1)}
+                disabled={loading || saving}
+              >
                 <RefreshCw aria-hidden="true" /> {copy.refresh}
               </Button>
             </div>
@@ -501,7 +535,9 @@ export function RestaurantWorkspaceDashboard() {
             ].map((stat) => (
               <article key={stat.label} className="rounded-xl border border-border bg-card p-5">
                 <p className="text-xs text-muted-foreground">{stat.label}</p>
-                <p className="mt-2 text-2xl font-bold text-primary" dir="auto">{stat.value}</p>
+                <p className="mt-2 text-2xl font-bold text-primary" dir="auto">
+                  {stat.value}
+                </p>
               </article>
             ))}
           </div>
@@ -516,19 +552,25 @@ export function RestaurantWorkspaceDashboard() {
               </div>
             </div>
             {restaurant.branches.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">{copy.noBranches}</p>
+              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
+                {copy.noBranches}
+              </p>
             ) : (
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {restaurant.branches.map((branch) => (
                   <article key={branch.id} className="rounded-xl border border-border p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-semibold">{isArabic ? branch.name_ar : branch.name_en}</h3>
+                      <h3 className="font-semibold">
+                        {isArabic ? branch.name_ar : branch.name_en}
+                      </h3>
                       <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-semibold">
                         {branch.is_published ? copy.published : copy.draft}
                       </span>
                     </div>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      {copy.branchAddress}: {(isArabic ? branch.public_address_ar : branch.public_address_en) || copy.noAddress}
+                      {copy.branchAddress}:{" "}
+                      {(isArabic ? branch.public_address_ar : branch.public_address_en) ||
+                        copy.noAddress}
                     </p>
                   </article>
                 ))}
@@ -543,59 +585,126 @@ export function RestaurantWorkspaceDashboard() {
                 <p className="mt-1 text-xs text-muted-foreground">{copy.publishedNote}</p>
               </div>
               {canManageMenu ? (
-                <Button size="sm" onClick={() => {
-                  setEditingCategory(null);
-                  setCategoryAr("");
-                  setCategoryEn("");
-                  setShowCategoryForm((current) => !current);
-                }} disabled={saving}>
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    setEditingCategory(null);
+                    setCategoryAr("");
+                    setCategoryEn("");
+                    setShowCategoryForm((current) => !current);
+                  }}
+                  disabled={saving}
+                >
                   <Plus aria-hidden="true" /> {copy.addCategory}
                 </Button>
               ) : null}
             </div>
 
             {showCategoryForm ? (
-              <form onSubmit={onSaveCategory} className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2">
+              <form
+                onSubmit={onSaveCategory}
+                className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2"
+              >
                 <div>
                   <Label htmlFor="workspace-category-ar">{copy.categoryAr}</Label>
-                  <Input id="workspace-category-ar" value={categoryAr} onChange={(event) => setCategoryAr(event.target.value)} required maxLength={160} dir="rtl" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-category-ar"
+                    value={categoryAr}
+                    onChange={(event) => setCategoryAr(event.target.value)}
+                    required
+                    maxLength={160}
+                    dir="rtl"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-category-en">{copy.categoryEn}</Label>
-                  <Input id="workspace-category-en" value={categoryEn} onChange={(event) => setCategoryEn(event.target.value)} required maxLength={160} dir="ltr" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-category-en"
+                    value={categoryEn}
+                    onChange={(event) => setCategoryEn(event.target.value)}
+                    required
+                    maxLength={160}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2 md:col-span-2">
-                  <Button type="submit" disabled={saving}>{saving ? copy.loadingSave : copy.saveCategory}</Button>
-                  <Button type="button" variant="outline" onClick={closeCategoryForm}>{copy.cancel}</Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving ? copy.loadingSave : copy.saveCategory}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={closeCategoryForm}>
+                    {copy.cancel}
+                  </Button>
                 </div>
               </form>
             ) : null}
 
             {restaurant.categories.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">{copy.noCategories}</p>
+              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
+                {copy.noCategories}
+              </p>
             ) : (
               <div className="mt-4 flex flex-wrap gap-2">
-                <button type="button" onClick={() => setSelectedCategoryId("all")} className={selectedCategoryId === "all" ? "rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground" : "rounded-full bg-secondary px-4 py-2 text-xs font-semibold"}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategoryId("all")}
+                  className={
+                    selectedCategoryId === "all"
+                      ? "rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+                      : "rounded-full bg-secondary px-4 py-2 text-xs font-semibold"
+                  }
+                >
                   {copy.all}
                 </button>
                 {restaurant.categories.map((category) => (
-                  <div key={category.id} className="flex items-center gap-1 rounded-full border border-border bg-background p-1">
+                  <div
+                    key={category.id}
+                    className="flex items-center gap-1 rounded-full border border-border bg-background p-1"
+                  >
                     <button
                       type="button"
                       onClick={() => setSelectedCategoryId(category.id)}
                       aria-pressed={selectedCategoryId === category.id}
-                      className={selectedCategoryId === category.id ? "rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground" : "rounded-full px-3 py-1.5 text-xs font-semibold"}
+                      className={
+                        selectedCategoryId === category.id
+                          ? "rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+                          : "rounded-full px-3 py-1.5 text-xs font-semibold"
+                      }
                     >
                       {isArabic ? category.name_ar : category.name_en}
                     </button>
-                    <span title={category.is_published ? copy.published : copy.draft} className={category.is_published ? "size-2 rounded-full bg-primary" : "size-2 rounded-full bg-muted-foreground/50"} />
+                    <span
+                      title={category.is_published ? copy.published : copy.draft}
+                      className={
+                        category.is_published
+                          ? "size-2 rounded-full bg-primary"
+                          : "size-2 rounded-full bg-muted-foreground/50"
+                      }
+                    />
                     {canManageMenu ? (
                       <>
-                        <button type="button" className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary" aria-label={copy.editCategory} onClick={() => beginEditCategory(category)} disabled={saving}>
+                        <button
+                          type="button"
+                          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+                          aria-label={copy.editCategory}
+                          onClick={() => beginEditCategory(category)}
+                          disabled={saving}
+                        >
                           <Edit3 className="size-3.5" aria-hidden="true" />
                         </button>
-                        <button type="button" className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary" aria-label={category.is_published ? copy.unpublish : copy.publish} onClick={() => void toggleCategory(category)} disabled={saving}>
-                          {category.is_published ? <ChevronDown className="size-3.5" aria-hidden="true" /> : <Check className="size-3.5" aria-hidden="true" />}
+                        <button
+                          type="button"
+                          className="rounded-full p-1.5 text-muted-foreground hover:bg-secondary"
+                          aria-label={category.is_published ? copy.unpublish : copy.publish}
+                          onClick={() => void toggleCategory(category)}
+                          disabled={saving}
+                        >
+                          {category.is_published ? (
+                            <ChevronDown className="size-3.5" aria-hidden="true" />
+                          ) : (
+                            <Check className="size-3.5" aria-hidden="true" />
+                          )}
                         </button>
                       </>
                     ) : null}
@@ -619,74 +728,182 @@ export function RestaurantWorkspaceDashboard() {
             </div>
 
             {editingItem !== null || menuForm.category_id !== "" ? (
-              <form onSubmit={onSaveMenuItem} className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2">
+              <form
+                onSubmit={onSaveMenuItem}
+                className="mt-5 grid gap-3 rounded-xl border border-border bg-secondary/30 p-4 md:grid-cols-2"
+              >
                 <div className="md:col-span-2">
                   <Label htmlFor="workspace-item-category">{copy.category}</Label>
-                  <select id="workspace-item-category" className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={menuForm.category_id} onChange={(event) => setMenuForm((current) => ({ ...current, category_id: event.target.value }))} required>
+                  <select
+                    id="workspace-item-category"
+                    className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                    value={menuForm.category_id}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, category_id: event.target.value }))
+                    }
+                    required
+                  >
                     <option value="">{copy.chooseCategory}</option>
                     {restaurant.categories.map((category) => (
-                      <option key={category.id} value={category.id}>{isArabic ? category.name_ar : category.name_en}</option>
+                      <option key={category.id} value={category.id}>
+                        {isArabic ? category.name_ar : category.name_en}
+                      </option>
                     ))}
                   </select>
                 </div>
                 <div>
                   <Label htmlFor="workspace-item-ar">{copy.itemAr}</Label>
-                  <Input id="workspace-item-ar" value={menuForm.name_ar} onChange={(event) => setMenuForm((current) => ({ ...current, name_ar: event.target.value }))} required maxLength={160} dir="rtl" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-item-ar"
+                    value={menuForm.name_ar}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, name_ar: event.target.value }))
+                    }
+                    required
+                    maxLength={160}
+                    dir="rtl"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-item-en">{copy.itemEn}</Label>
-                  <Input id="workspace-item-en" value={menuForm.name_en} onChange={(event) => setMenuForm((current) => ({ ...current, name_en: event.target.value }))} required maxLength={160} dir="ltr" className="mt-1 bg-background" />
+                  <Input
+                    id="workspace-item-en"
+                    value={menuForm.name_en}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, name_en: event.target.value }))
+                    }
+                    required
+                    maxLength={160}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
-                  <Label htmlFor="workspace-item-price">{copy.price} · {restaurant.currency_code}</Label>
-                  <Input id="workspace-item-price" inputMode="decimal" value={menuForm.price} onChange={(event) => setMenuForm((current) => ({ ...current, price: event.target.value }))} required maxLength={20} dir="ltr" className="mt-1 bg-background" />
+                  <Label htmlFor="workspace-item-price">
+                    {copy.price}   {restaurant.currency_code}
+                  </Label>
+                  <Input
+                    id="workspace-item-price"
+                    inputMode="decimal"
+                    value={menuForm.price}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, price: event.target.value }))
+                    }
+                    required
+                    maxLength={20}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-item-description-ar">{copy.descriptionAr}</Label>
-                  <Textarea id="workspace-item-description-ar" value={menuForm.description_ar} onChange={(event) => setMenuForm((current) => ({ ...current, description_ar: event.target.value }))} maxLength={2000} dir="rtl" className="mt-1 bg-background" />
+                  <Textarea
+                    id="workspace-item-description-ar"
+                    value={menuForm.description_ar}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, description_ar: event.target.value }))
+                    }
+                    maxLength={2000}
+                    dir="rtl"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div>
                   <Label htmlFor="workspace-item-description-en">{copy.descriptionEn}</Label>
-                  <Textarea id="workspace-item-description-en" value={menuForm.description_en} onChange={(event) => setMenuForm((current) => ({ ...current, description_en: event.target.value }))} maxLength={2000} dir="ltr" className="mt-1 bg-background" />
+                  <Textarea
+                    id="workspace-item-description-en"
+                    value={menuForm.description_en}
+                    onChange={(event) =>
+                      setMenuForm((current) => ({ ...current, description_en: event.target.value }))
+                    }
+                    maxLength={2000}
+                    dir="ltr"
+                    className="mt-1 bg-background"
+                  />
                 </div>
                 <div className="flex flex-wrap gap-2 md:col-span-2">
-                  <Button type="submit" disabled={saving}>{saving ? copy.loadingSave : copy.saveItem}</Button>
-                  <Button type="button" variant="outline" onClick={closeItemForm}>{copy.cancel}</Button>
+                  <Button type="submit" disabled={saving}>
+                    {saving ? copy.loadingSave : copy.saveItem}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={closeItemForm}>
+                    {copy.cancel}
+                  </Button>
                 </div>
               </form>
             ) : null}
 
             {restaurant.categories.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">{copy.noCategories}</p>
+              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
+                {copy.noCategories}
+              </p>
             ) : filteredItems.length === 0 ? (
-              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">{copy.noItems}</p>
+              <p className="mt-4 rounded-xl bg-secondary/50 p-4 text-sm text-muted-foreground">
+                {copy.noItems}
+              </p>
             ) : (
               <div className="mt-5 grid gap-3 lg:grid-cols-2">
                 {filteredItems.map((item) => {
-                  const category = restaurant.categories.find((entry) => entry.id === item.category_id);
+                  const category = restaurant.categories.find(
+                    (entry) => entry.id === item.category_id,
+                  );
                   return (
                     <article key={item.id} className="rounded-xl border border-border p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
-                          <h3 className="font-bold text-foreground">{isArabic ? item.name_ar : item.name_en}</h3>
+                          <h3 className="font-bold text-foreground">
+                            {isArabic ? item.name_ar : item.name_en}
+                          </h3>
                           {(isArabic ? item.description_ar : item.description_en) ? (
-                            <p className="mt-1 text-xs leading-6 text-muted-foreground">{isArabic ? item.description_ar : item.description_en}</p>
+                            <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                              {isArabic ? item.description_ar : item.description_en}
+                            </p>
                           ) : null}
                         </div>
                         <b dir="ltr" className="shrink-0 text-sm text-primary">
-                          {formatCurrencyAmount(item.price, restaurant.currency_code, restaurant.currency_minor_units, locale)}
+                          {formatCurrencyAmount(
+                            item.price,
+                            restaurant.currency_code,
+                            restaurant.currency_minor_units,
+                            locale,
+                          )}
                         </b>
                       </div>
                       <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">{item.is_available ? copy.available : copy.unavailable}</span>
-                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">{item.is_published ? copy.published : copy.draft}</span>
+                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">
+                          {item.is_available ? copy.available : copy.unavailable}
+                        </span>
+                        <span className="rounded-full bg-secondary px-2.5 py-1 text-[11px]">
+                          {item.is_published ? copy.published : copy.draft}
+                        </span>
                         {canManageMenu ? (
                           <>
-                            <Button size="sm" variant="outline" onClick={() => beginEditItem(item)} disabled={saving}>{copy.editItem}</Button>
-                            <Button size="sm" variant="ghost" onClick={() => void toggleMenuItem(item, "is_available")} disabled={saving}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => beginEditItem(item)}
+                              disabled={saving}
+                            >
+                              {copy.editItem}
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void toggleMenuItem(item, "is_available")}
+                              disabled={saving}
+                            >
                               {item.is_available ? copy.makeUnavailable : copy.makeAvailable}
                             </Button>
-                            <Button size="sm" variant="ghost" onClick={() => void toggleMenuItem(item, "is_published")} disabled={saving || (!item.is_published && (!restaurant.is_published || !category?.is_published))}>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => void toggleMenuItem(item, "is_published")}
+                              disabled={
+                                saving ||
+                                (!item.is_published &&
+                                  (!restaurant.is_published || !category?.is_published))
+                              }
+                            >
                               {item.is_published ? copy.unpublish : copy.publish}
                             </Button>
                           </>
@@ -698,7 +915,9 @@ export function RestaurantWorkspaceDashboard() {
               </div>
             )}
 
-            {!canManageMenu ? <p className="mt-4 text-xs text-muted-foreground">{copy.accessReadOnly}</p> : null}
+            {!canManageMenu ? (
+              <p className="mt-4 text-xs text-muted-foreground">{copy.accessReadOnly}</p>
+            ) : null}
             <p className="mt-5 text-xs leading-6 text-muted-foreground">{copy.publishedNote}</p>
           </section>
         </section>
