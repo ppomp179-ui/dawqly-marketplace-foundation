@@ -164,6 +164,28 @@ export type PublicBranchRecord = {
   is_published: true;
 };
 
+export type PublicBusinessHourRecord = {
+  id: string;
+  restaurant_id: string;
+  branch_id: string;
+  weekday: number;
+  opens_at: string;
+  closes_at: string;
+  closes_next_day: boolean;
+  is_published: true;
+};
+
+export type PublicDeliveryZoneRecord = {
+  id: string;
+  restaurant_id: string;
+  branch_id: string;
+  name_ar: string;
+  name_en: string;
+  delivery_fee: DecimalValue;
+  minimum_order: DecimalValue;
+  is_published: true;
+};
+
 export type PublicCategoryRecord = {
   id: string;
   restaurant_id: string;
@@ -244,6 +266,8 @@ export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
 export type PublicRestaurantCatalog = {
   currency: PublicCurrencyRecord;
   branches: PublicBranchRecord[];
+  businessHours: PublicBusinessHourRecord[];
+  deliveryZones: PublicDeliveryZoneRecord[];
   categories: PublicCategoryRecord[];
   menuItems: PublicMenuItem[];
 };
@@ -377,6 +401,60 @@ function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
   );
 }
 
+function isPublicBusinessHourRecord(value: unknown): value is PublicBusinessHourRecord {
+  if (!isRecord(value)) return false;
+  const validTime = (time: unknown): time is string =>
+    typeof time === "string" && /^(?:([01]\\d|2[0-3])):[0-5]\\d(?::[0-5]\\d)?$/.test(time);
+  const opensAt = value["opens_at"];
+  const closesAt = value["closes_at"];
+  const closesNextDay = value["closes_next_day"];
+  if (
+    !isNonEmptyString(value["id"]) ||
+    !UUID_PATTERN.test(value["id"]) ||
+    !isNonEmptyString(value["restaurant_id"]) ||
+    !UUID_PATTERN.test(value["restaurant_id"]) ||
+    !isNonEmptyString(value["branch_id"]) ||
+    !UUID_PATTERN.test(value["branch_id"]) ||
+    !isInteger(value["weekday"]) ||
+    value["weekday"] < 0 ||
+    value["weekday"] > 6 ||
+    !validTime(opensAt) ||
+    !validTime(closesAt) ||
+    typeof closesNextDay !== "boolean" ||
+    value["is_published"] !== true
+  ) return false;
+  const toMinutes = (time: string) => {
+    const [hours = "0", minutes = "0"] = time.split(":");
+    return Number(hours) * 60 + Number(minutes);
+  };
+  return closesNextDay || toMinutes(closesAt) > toMinutes(opensAt);
+}
+
+function isPublicDeliveryZoneRecord(value: unknown): value is PublicDeliveryZoneRecord {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    UUID_PATTERN.test(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    UUID_PATTERN.test(value["restaurant_id"]) &&
+    isNonEmptyString(value["branch_id"]) &&
+    UUID_PATTERN.test(value["branch_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    value["name_ar"].length <= 160 &&
+    isNonEmptyString(value["name_en"]) &&
+    value["name_en"].length <= 160 &&
+    parseNonNegativeDecimal(value["delivery_fee"]) !== null &&
+    parseNonNegativeDecimal(value["minimum_order"]) !== null &&
+    value["is_published"] === true
+  );
+}
+
+function hasCurrencyPrecision(value: string, minorUnits: number): boolean {
+  if (!Number.isInteger(minorUnits) || minorUnits < 0 || minorUnits > 4) return false;
+  const [whole = "", fraction = ""] = value.split(".");
+  return whole.length <= 15 && fraction.length <= minorUnits;
+}
+
 function isPublicCategoryRecord(value: unknown): value is PublicCategoryRecord {
   if (!isRecord(value)) return false;
   return (
@@ -453,7 +531,8 @@ function isPublicModifierOptionRow(value: unknown): value is PublicModifierOptio
  * This is read-only. RLS policies remain the authorization boundary; the
  * restaurant UUID filter only reduces the response and is not a permission.
  * The schema currently has no restaurant/menu image fields, so this adapter
- * deliberately does not invent image URLs or operating hours.
+ * deliberately does not invent image URLs. Published service information comes
+ * from its own RLS-protected public tables.
  */
 export async function fetchPublishedRestaurantCatalog(
   restaurantId: string,
@@ -481,8 +560,17 @@ export async function fetchPublishedRestaurantCatalog(
     pageSize: MAX_CATALOG_PAGE_SIZE,
     ...(options?.signal ? { signal: options.signal } : {}),
   };
-  const [currencyRows, branches, categories, menuRows, assignments, groups, optionsRows] =
-    await Promise.all([
+  const [
+    currencyRows,
+    branches,
+    categories,
+    menuRows,
+    assignments,
+    groups,
+    optionsRows,
+    businessHourRows,
+    deliveryZoneRows,
+  ] = await Promise.all([
       fetchPublicRows(
         "currencies",
         "code,minor_units",
@@ -540,6 +628,22 @@ export async function fetchPublishedRestaurantCatalog(
         relatedDataOptions,
         isPublicModifierOptionRow,
       ),
+      fetchPublicRows(
+        "business_hours",
+        "id,restaurant_id,branch_id,weekday,opens_at,closes_at,closes_next_day,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "branch_id.asc,weekday.asc,opens_at.asc,id.asc",
+        relatedDataOptions,
+        isPublicBusinessHourRecord,
+      ),
+      fetchPublicRows(
+        "delivery_zones",
+        "id,restaurant_id,branch_id,name_ar,name_en,delivery_fee::text,minimum_order::text,is_published",
+        { ...restaurantFilter, is_published: "eq.true" },
+        "branch_id.asc,name_ar.asc,id.asc",
+        relatedDataOptions,
+        isPublicDeliveryZoneRecord,
+      ),
     ]);
 
   const currency = currencyRows[0];
@@ -549,6 +653,21 @@ export async function fetchPublishedRestaurantCatalog(
     );
   }
 
+  const publicBranchIds = new Set(
+    branches
+      .filter((branch) => branch.restaurant_id === restaurantId)
+      .map((branch) => branch.id),
+  );
+  const businessHours = businessHourRows.filter(
+    (hour) => hour.restaurant_id === restaurantId && publicBranchIds.has(hour.branch_id),
+  );
+  const deliveryZones = deliveryZoneRows.filter(
+    (zone) =>
+      zone.restaurant_id === restaurantId &&
+      publicBranchIds.has(zone.branch_id) &&
+      hasCurrencyPrecision(zone.delivery_fee, currency.minor_units) &&
+      hasCurrencyPrecision(zone.minimum_order, currency.minor_units),
+  );
   const categoryIds = new Set(categories.map((category) => category.id));
   const groupRowsById = new Map(groups.map((group) => [group.id, group]));
   const optionsByGroupId = new Map<string, PublicModifierOption[]>();
@@ -586,5 +705,5 @@ export async function fetchPublishedRestaurantCatalog(
     ];
   });
 
-  return { currency, branches, categories, menuItems };
+  return { currency, branches, businessHours, deliveryZones, categories, menuItems };
 }
