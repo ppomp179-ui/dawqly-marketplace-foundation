@@ -56,7 +56,7 @@ const firstPage = Array.from({ length: 50 }, (_, index) =>
   restaurant(
     "10000000-0000-4000-8000-" + String(index + 1).padStart(12, "0"),
     "falafel-house-" + String(index + 1),
-    "مطعم الفلافل " + String(index + 1),
+    index === 0 ? "أَطْبَاق مشوية" : "مطعم الفلافل " + String(index + 1),
     "Falafel House " + String(index + 1),
   ),
 );
@@ -85,6 +85,18 @@ afterEach(() => {
 });
 
 describe("PublicRestaurantDirectory pagination", () => {
+  it("normalizes Arabic hamza and diacritics in live directory search", async () => {
+    mocks.fetchPublishedRestaurants.mockResolvedValueOnce(firstPage);
+
+    renderDirectory("إطباق مشوية");
+
+    await waitFor(() => {
+      expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByText("لا توجد نتائج تطابق البحث.")).not.toBeInTheDocument();
+  });
+
   it("allows search to load later pages even when the current page has no match", async () => {
     mocks.fetchPublishedRestaurants
       .mockResolvedValueOnce(firstPage)
