@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
+import { formatCurrencyAmount } from "@/lib/money";
 import {
   fetchPublishedRestaurantBySlug,
   fetchPublishedRestaurantCatalog,
@@ -15,18 +16,6 @@ type LoadedRestaurant = {
   restaurant: PublicRestaurantRecord;
   catalog: PublicRestaurantCatalog;
 };
-
-function formatLivePrice(amount: number, currency: string, locale: "ar" | "en"): string {
-  try {
-    return new Intl.NumberFormat(locale === "ar" ? "ar-PS" : "en-PS", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 4,
-    }).format(amount);
-  } catch {
-    return amount + " " + currency;
-  }
-}
 
 export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const { t, locale } = useLocale();
@@ -51,11 +40,15 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     fetchPublishedRestaurantBySlug(slug, { signal: controller.signal })
       .then(async (restaurant) => {
         if (!restaurant) return null;
-        const catalog = await fetchPublishedRestaurantCatalog(restaurant.id, {
-          page: 0,
-          pageSize: 200,
-          signal: controller.signal,
-        });
+        const catalog = await fetchPublishedRestaurantCatalog(
+          restaurant.id,
+          restaurant.currency_code,
+          {
+            page: 0,
+            pageSize: 200,
+            signal: controller.signal,
+          },
+        );
         return { restaurant, catalog };
       })
       .then((result) => {
@@ -199,7 +192,12 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         {isArabic ? item.name_ar : item.name_en}
                       </h3>
                       <b className="shrink-0 text-primary" dir="ltr">
-                        {formatLivePrice(item.price, data.restaurant.currency_code, locale)}
+                        {formatCurrencyAmount(
+                          item.price,
+                          data.catalog.currency.code,
+                          data.catalog.currency.minor_units,
+                          locale,
+                        )}
                       </b>
                     </div>
                     {(isArabic ? item.description_ar : item.description_en) ? (
@@ -227,9 +225,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                 <li key={option.id} className="flex justify-between gap-3">
                                   <span>{isArabic ? option.name_ar : option.name_en}</span>
                                   <span dir="ltr">
-                                    {formatLivePrice(
+                                    {formatCurrencyAmount(
                                       option.price_delta,
-                                      data.restaurant.currency_code,
+                                      data.catalog.currency.code,
+                                      data.catalog.currency.minor_units,
                                       locale,
                                     )}
                                   </span>

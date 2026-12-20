@@ -290,6 +290,7 @@ describe("public catalog client", () => {
   describe("published restaurant catalog", () => {
     const restaurantId = "10000000-0000-4000-8000-000000000001";
     const rowsByPath: Record<string, unknown[]> = {
+      "/rest/v1/currencies": [{ code: "ILS", minor_units: 2 }],
       "/rest/v1/branches": [
         {
           id: "20000000-0000-4000-8000-000000000001",
@@ -386,15 +387,16 @@ describe("public catalog client", () => {
     it("loads public branches, categories, menu items and nested modifier groups", async () => {
       mockCatalogRows();
 
-      const catalog = await fetchPublishedRestaurantCatalog(restaurantId);
+      const catalog = await fetchPublishedRestaurantCatalog(restaurantId, "ILS");
 
-      expect(fetchMock).toHaveBeenCalledTimes(6);
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+      expect(catalog.currency).toEqual({ code: "ILS", minor_units: 2 });
       expect(catalog.branches).toHaveLength(1);
       expect(catalog.categories[0]?.name_ar).toBe("بيتزا");
       expect(catalog.menuItems).toHaveLength(1);
       expect(catalog.menuItems[0]).toMatchObject({
         name_en: "Garden pizza",
-        price: 38.5,
+        price: "38.5000",
         is_available: false,
       });
       expect(catalog.menuItems[0]?.modifier_groups).toHaveLength(1);
@@ -406,25 +408,41 @@ describe("public catalog client", () => {
       expect(catalog.menuItems[0]?.modifier_groups[0]?.group.options).toEqual([
         expect.objectContaining({
           name_en: "Extra cheese",
-          price_delta: 2.25,
+          price_delta: "2.2500",
           is_available: false,
         }),
       ]);
 
+      let sawMenuPriceCast = false;
+      let sawModifierPriceCast = false;
       for (const [input, init] of fetchMock.mock.calls) {
         const url = input instanceof URL ? input : new URL(String(input));
-        expect(url.searchParams.get("restaurant_id")).toBe(`eq.${restaurantId}`);
-        expect(url.searchParams.get("is_published")).toBe("eq.true");
+        if (url.pathname === "/rest/v1/currencies") {
+          expect(url.searchParams.get("code")).toBe("eq.ILS");
+          expect(url.searchParams.get("select")).toBe("code,minor_units");
+        } else {
+          expect(url.searchParams.get("restaurant_id")).toBe(`eq.${restaurantId}`);
+          expect(url.searchParams.get("is_published")).toBe("eq.true");
+        }
+        if (url.pathname === "/rest/v1/menu_items") {
+          sawMenuPriceCast = url.searchParams.get("select")?.includes("price::text") ?? false;
+        }
+        if (url.pathname === "/rest/v1/modifier_options") {
+          sawModifierPriceCast =
+            url.searchParams.get("select")?.includes("price_delta::text") ?? false;
+        }
         expect(init?.method).toBe("GET");
         expect(init?.headers).toMatchObject({
           apikey: BASE_ENV.VITE_SUPABASE_PUBLISHABLE_KEY,
           Authorization: `Bearer ${BASE_ENV.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         });
       }
+      expect(sawMenuPriceCast).toBe(true);
+      expect(sawModifierPriceCast).toBe(true);
     });
 
     it("rejects invalid restaurant identifiers before making network requests", async () => {
-      await expect(fetchPublishedRestaurantCatalog("not-a-uuid")).rejects.toMatchObject({
+      await expect(fetchPublishedRestaurantCatalog("not-a-uuid", "ILS")).rejects.toMatchObject({
         name: "PublicCatalogError",
         message: "A valid restaurant ID is required to read its catalog.",
       });
@@ -435,37 +453,7 @@ describe("public catalog client", () => {
       mockCatalogRows(
         Object.fromEntries(
           [
-            "branches",
-            "categories",
-            "menu_items",
-            "menu_item_modifier_groups",
-            "modifier_groups",
-            "modifier_options",
-          ].map((table) => [`/rest/v1/${table}`, []]),
-        ),
-      );
-      const controller = new AbortController();
-
-      await fetchPublishedRestaurantCatalog(restaurantId, {
-        page: 2,
-        pageSize: 10,
-        signal: controller.signal,
-      });
-
-      expect(fetchMock).toHaveBeenCalledTimes(6);
-      for (const [input, init] of fetchMock.mock.calls) {
-        const url = input instanceof URL ? input : new URL(String(input));
-        expect(init?.signal).toBe(controller.signal);
-        expect(init?.headers).toMatchObject({
-          Range: url.pathname.endsWith("/menu_items") ? "20-29" : "0-199",
-        });
-      }
-    });
-
-    it("fails the whole catalog read when any required public table request fails", async () => {
-      mockCatalogRows(
-        Object.fromEntries(
-          [
+            "currencies",
             "branches",
             "categories",
             "menu_items",
@@ -474,16 +462,77 @@ describe("public catalog client", () => {
             "modifier_options",
           ].map((table) => [
             `/rest/v1/${table}`,
-            table === "modifier_options" ? new Response("unavailable", { status: 503 }) : [],
+            table === "currencies" ? [{ code: "ILS", minor_units: 2 }] : [],
+          ]),
+        ),
+      );
+      const controller = new AbortController();
+
+      await fetchPublishedRestaurantCatalog(restaurantId, "ILS", {
+        page: 2,
+        pageSize: 10,
+        signal: controller.signal,
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+      for (const [input, init] of fetchMock.mock.calls) {
+        const url = input instanceof URL ? input : new URL(String(input));
+        expect(init?.signal).toBe(controller.signal);
+        expect(init?.headers).toMatchObject({
+          Range: url.pathname.endsWith("/menu_items")
+            ? "20-29"
+            : url.pathname.endsWith("/currencies")
+              ? "0-0"
+              : "0-199",
+        });
+      }
+    });
+
+    it("requires currency metadata before returning menu prices", async () => {
+      mockCatalogRows({ ...rowsByPath, "/rest/v1/currencies": [] });
+
+      await expect(fetchPublishedRestaurantCatalog(restaurantId, "ILS")).rejects.toMatchObject({
+        name: "PublicCatalogError",
+        message: "Currency metadata for ILS is not available.",
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(7);
+    });
+
+    it("rejects malformed currency codes before making network requests", async () => {
+      await expect(fetchPublishedRestaurantCatalog(restaurantId, "ILS/JPY")).rejects.toMatchObject({
+        name: "PublicCatalogError",
+        message: "A valid ISO currency code is required to read the catalog.",
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("fails the whole catalog read when any required public table request fails", async () => {
+      mockCatalogRows(
+        Object.fromEntries(
+          [
+            "currencies",
+            "branches",
+            "categories",
+            "menu_items",
+            "menu_item_modifier_groups",
+            "modifier_groups",
+            "modifier_options",
+          ].map((table) => [
+            `/rest/v1/${table}`,
+            table === "currencies"
+              ? [{ code: "ILS", minor_units: 2 }]
+              : table === "modifier_options"
+                ? new Response("unavailable", { status: 503 })
+                : [],
           ]),
         ),
       );
 
-      await expect(fetchPublishedRestaurantCatalog(restaurantId)).rejects.toMatchObject({
+      await expect(fetchPublishedRestaurantCatalog(restaurantId, "ILS")).rejects.toMatchObject({
         name: "PublicCatalogError",
         status: 503,
       });
-      expect(fetchMock).toHaveBeenCalledTimes(6);
+      expect(fetchMock).toHaveBeenCalledTimes(7);
     });
   });
   describe("published restaurant lookup by slug", () => {

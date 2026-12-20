@@ -27,3 +27,10 @@ Never use a Supabase service-role or secret key in a VITE_* variable. Database R
 ## Release gate
 
 Before enabling live mode on a public deployment, verify anonymous public RLS policies and seed real, approved restaurant records using an authorised process. This PR does not seed or mutate Production and does not enable checkout.
+
+
+## Money representation
+
+- PostgreSQL NUMERIC menu prices and modifier deltas are selected as text through PostgREST casts. They remain decimal strings throughout the browser data contract; JavaScript Number is not used for money.
+- Live restaurant detail reads the ISO currency minor-unit count from public.currencies and formats amounts with BigInt-backed exact minor units.
+- Significant digits beyond the currency precision are never rounded or truncated. Unexpected excess precision is shown verbatim with the ISO code for investigation.
