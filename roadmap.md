@@ -2,7 +2,7 @@
 
 ## Current release status
 
-**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path, opt-in customer Auth/profile/address UI and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
+**Not production-ready.** The marketplace is functional in demo mode. Live catalogue reading, gated customer Auth/profile/address, customer order history, restaurant onboarding/workspace, live cart/checkout UI, and restaurant order lifecycle code are present in main; live backend operations remain gated. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -30,7 +30,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Implement customer registration/login, email-confirmation handling, tab-scoped session restore/refresh and logout behind VITE_DAWQLY_AUTH_MODE=live.
 - [x] Implement customer profile editing and private address CRUD with strict row-level ownership, validated fields and atomic default-address selection.
 - [ ] Verify customer Auth/profile/address flows on hosted Staging with production-like Auth and PostgREST settings.
-- [ ] Implement restaurant onboarding and owner dashboard entry.
+- [x] Implement opt-in restaurant onboarding through an authenticated owner-creation RPC; production enablement remains gated on the rate-limit migration and ACL release checks.
 - [ ] Exercise owner/manager/editor roles using real Auth JWTs in a hosted staging project.
 - [ ] Do not expose self-service onboarding until the Production restaurant-creation quota migration is applied and verified.
 
@@ -43,16 +43,16 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
 - [ ] Apply order migrations to hosted staging and verify the real API contract.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
-- [ ] Integrate an authenticated customer checkout UI; the current demo cart must not call the live RPC.
+- [x] Integrate the live cart/checkout UI behind explicit feature gates; demo checkout remains separate and real submission remains disabled in Production until the order migrations are staged and deployed.
 - [x] Add a read-only customer order-history reader and `/orders` page behind VITE_DAWQLY_ORDER_HISTORY_MODE=live; it cannot submit or modify orders.
 - [ ] Verify order history against hosted Staging with real Auth JWTs after the secure order migration chain is deployed.
-- [ ] Add restaurant order queue and staff-controlled order lifecycle UI.
+- [x] Add restaurant order queue and owner/manager-controlled order lifecycle UI, including the restaurant-managed delivery handoff stage; runtime activation remains gated.
 - [ ] Select and integrate an approved payment approach; do not imply payment exists.
 
 ## Phase 4 — restaurant operations and administration
 
-- [ ] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
-- [ ] Order lifecycle management with audited, role-checked transitions.
+- [x] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
+- [x] Server-side role-checked order lifecycle transitions and restaurant delivery handoff; persistent audit-event coverage and hosted verification remain release gates.
 - [ ] Platform administration, restaurant approval, user/role management and reporting.
 - [ ] Notifications and operational monitoring after core order flows are stable.
 
