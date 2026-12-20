@@ -58,7 +58,13 @@ export function SiteHeader() {
       ? ([{ to: "/orders", label: locale === "ar" ? "طلباتي" : "My orders", exact: true }] as const)
       : []),
     ...(restaurantPortalEnabled
-      ? ([{ to: "/restaurant-dashboard", label: locale === "ar" ? "بوابة المطعم" : "Restaurant portal", exact: true }] as const)
+      ? ([
+          {
+            to: "/restaurant-dashboard",
+            label: locale === "ar" ? "بوابة المطعم" : "Restaurant portal",
+            exact: true,
+          },
+        ] as const)
       : []),
     { to: "/how-it-works", label: t.navHow, exact: true },
   ] as const;
