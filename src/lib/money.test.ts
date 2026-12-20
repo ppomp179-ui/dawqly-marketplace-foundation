@@ -10,7 +10,7 @@ describe("formatCurrencyAmount", () => {
   it("formats zero-decimal currencies without a fractional part", () => {
     const formatted = formatCurrencyAmount("1234.0000", "JPY", 0, "en");
     expect(formatted).toContain("1,234");
-    expect(formatted).not.toMatch(/[.,]\d/);
+    expect(formatted).not.toContain(".");
   });
 
   it("preserves three- and four-decimal currencies", () => {
