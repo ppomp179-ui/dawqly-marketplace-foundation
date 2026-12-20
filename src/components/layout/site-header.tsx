@@ -9,6 +9,7 @@ import { useLocale } from "@/contexts/locale-context";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { isRestaurantAuthEnabled } from "@/lib/restaurant-workspace";
 import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 
 export function SiteHeader() {
