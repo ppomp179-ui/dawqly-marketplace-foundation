@@ -10,7 +10,7 @@ export type RestaurantFilters = {
  * Ignore optional tashkeel/tatweel and common hamza/alef variants so Arabic
  * queries are not rejected because of keyboard or spelling variation.
  */
-function normalize(value: string): string {
+export function normalizeSearchText(value: string): string {
   return value
     .normalize("NFKC")
     .toLocaleLowerCase()
@@ -24,13 +24,13 @@ export function filterRestaurants(
   restaurants: Restaurant[],
   filters: RestaurantFilters,
 ): Restaurant[] {
-  const query = normalize(filters.query ?? "");
+  const query = normalizeSearchText(filters.query ?? "");
 
   return restaurants.filter((restaurant) => {
     if (filters.category && restaurant.category !== filters.category) return false;
     if (!query) return true;
 
-    const searchable = normalize(
+    const searchable = normalizeSearchText(
       [
         restaurant.name.ar,
         restaurant.name.en,
