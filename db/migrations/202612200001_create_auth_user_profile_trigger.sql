@@ -9,12 +9,23 @@ SECURITY DEFINER
 SET search_path = ''
 AS $$
 BEGIN
-  INSERT INTO public.profiles (user_id)
-  VALUES (NEW.id)
+  INSERT INTO public.profiles (user_id, display_name)
+  VALUES (
+    NEW.id,
+    COALESCE(NULLIF(pg_catalog.btrim(NEW.raw_user_meta_data ->> 'display_name'), ''), '')
+  )
   ON CONFLICT (user_id) DO NOTHING;
   RETURN NEW;
 END;
-$$;
+$;
+
+-- Backfill profiles for any Auth identities that predate this trigger.
+INSERT INTO public.profiles (user_id, display_name)
+SELECT
+  auth_user.id,
+  COALESCE(NULLIF(pg_catalog.btrim(auth_user.raw_user_meta_data ->> 'display_name'), ''), '')
+FROM auth.users AS auth_user
+ON CONFLICT (user_id) DO NOTHING;
 
 REVOKE ALL ON FUNCTION dawqly_private.create_profile_for_auth_user()
   FROM PUBLIC, anon, authenticated;
