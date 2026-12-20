@@ -179,19 +179,20 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
               </Link>
             ))}
           </div>
-          {hasMore && !query.trim() ? (
-            <div className="mt-8 text-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={loadMore}
-                className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground disabled:opacity-60"
-              >
-                {loadingMore ? t.liveCatalogLoading : t.liveCatalogLoadMore}
-              </button>
-            </div>
-          ) : null}
         </section>
+      ) : null}
+
+      {!loading && hasMore ? (
+        <div className="mt-8 text-center">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={loadMore}
+            className="rounded-full border border-border bg-card px-6 py-3 text-sm font-semibold text-foreground disabled:opacity-60"
+          >
+            {loadingMore ? t.liveCatalogLoading : t.liveCatalogLoadMore}
+          </button>
+        </div>
       ) : null}
     </main>
   );
