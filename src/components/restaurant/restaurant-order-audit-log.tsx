@@ -83,11 +83,10 @@ export function RestaurantOrderAuditLog({ restaurant, refreshSignal = 0 }: Props
     const controller = new AbortController();
     setLoading(true);
     setError(false);
-    void fetchRestaurantOrderAuditEvents(
-      { ...authConfig, accessToken, userId },
-      restaurant.id,
-      { limit: 50, signal: controller.signal },
-    )
+    void fetchRestaurantOrderAuditEvents({ ...authConfig, accessToken, userId }, restaurant.id, {
+      limit: 50,
+      signal: controller.signal,
+    })
       .then((result) => {
         if (!controller.signal.aborted) setEvents(result);
       })
@@ -126,13 +125,19 @@ export function RestaurantOrderAuditLog({ restaurant, refreshSignal = 0 }: Props
       </div>
 
       {loading ? (
-        <p role="status" className="mt-4 rounded-lg bg-secondary/40 p-3 text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="mt-4 rounded-lg bg-secondary/40 p-3 text-sm text-muted-foreground"
+        >
           {copy.loading}
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+        >
           {copy.error}
         </p>
       ) : null}
@@ -146,18 +151,15 @@ export function RestaurantOrderAuditLog({ restaurant, refreshSignal = 0 }: Props
       {!loading && !error && events.length > 0 ? (
         <ol className="mt-4 space-y-3">
           {events.map((event) => {
-            const date = new Date(event.occurred_at).toLocaleString(
-              isArabic ? "ar-PS" : "en-PS",
-              { dateStyle: "medium", timeStyle: "short" },
-            );
+            const date = new Date(event.occurred_at).toLocaleString(isArabic ? "ar-PS" : "en-PS", {
+              dateStyle: "medium",
+              timeStyle: "short",
+            });
             const actor = event.actor_user_id
               ? event.actor_user_id.slice(0, 8).toUpperCase()
               : copy.system;
             return (
-              <li
-                key={event.id}
-                className="rounded-xl border border-border bg-background p-3"
-              >
+              <li key={event.id} className="rounded-xl border border-border bg-background p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-muted-foreground">
                     {copy.order} <span dir="ltr">#{event.entity_id.slice(0, 8).toUpperCase()}</span>
@@ -172,7 +174,9 @@ export function RestaurantOrderAuditLog({ restaurant, refreshSignal = 0 }: Props
                   <span className="rounded-md bg-secondary px-2.5 py-1.5 font-medium">
                     {statusLabel(event.previous_status)}
                   </span>
-                  <span aria-hidden="true" className="text-muted-foreground">→</span>
+                  <span aria-hidden="true" className="text-muted-foreground">
+                    →
+                  </span>
                   <span className="rounded-md bg-accent-soft px-2.5 py-1.5 font-semibold text-accent-foreground">
                     {statusLabel(event.new_status)}
                   </span>
