@@ -1,4 +1,9 @@
 import type { AuthConfig } from "@/lib/auth-client";
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
 
 export type RestaurantOrderStatus =
   "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
@@ -92,36 +97,12 @@ function isText(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.length <= maxLength;
 }
 
-function decodeJwtClaims(token: string): Record<string, unknown> | null {
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[1]) return null;
-  try {
-    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
-    const parsed: unknown = JSON.parse(globalThis.atob(padded));
-    return isRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function isPublicKey(key: string): boolean {
-  const value = key.trim();
-  if (value.startsWith("sb_publishable_")) return true;
-  if (value.startsWith("sb_secret_")) return false;
-  return decodeJwtClaims(value)?.["role"] === "anon";
-}
-
 function validateConfig(config: RestaurantOrderConfig): URL {
-  const publicClaims = decodeJwtClaims(config.accessToken);
-  const safeAccessToken =
-    publicClaims !== null &&
-    publicClaims["role"] === "authenticated" &&
-    publicClaims["sub"] === config.userId;
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
   if (
-    !config.url.trim() ||
-    !isPublicKey(config.publishableKey) ||
-    !safeAccessToken ||
+    !origin ||
+    !isSupabasePublishableKey(config.publishableKey) ||
+    !isAuthenticatedSupabaseUserToken(config.accessToken, config.userId) ||
     !UUID.test(config.userId)
   ) {
     throw new RestaurantOrderError(
@@ -129,19 +110,7 @@ function validateConfig(config: RestaurantOrderConfig): URL {
       "configuration",
     );
   }
-
-  try {
-    const url = new URL(config.url);
-    const remoteSupabase = url.protocol === "https:" && url.hostname.endsWith(".supabase.co");
-    const loopback =
-      url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if ((!remoteSupabase && !loopback) || url.username || url.password) {
-      throw new Error("Unsafe Supabase URL");
-    }
-    return new URL(url.origin);
-  } catch {
-    throw new RestaurantOrderError("The Supabase project URL is invalid.", "configuration");
-  }
+  return origin;
 }
 
 function requestUrl(config: RestaurantOrderConfig, resource: string): URL {

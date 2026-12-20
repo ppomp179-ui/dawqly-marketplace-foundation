@@ -1,4 +1,9 @@
 import type { AuthConfig } from "@/lib/auth-client";
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
 
 export type CustomerAccountConfig = AuthConfig & {
   accessToken: string;
@@ -47,18 +52,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const ADDRESS_COLUMNS =
   "id,user_id,label,recipient_name,phone,city,address_line,details,is_default,created_at,updated_at";
 
-function validateConfig(config: CustomerAccountConfig): void {
+function validateConfig(config: CustomerAccountConfig): URL {
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
   if (
-    !config.url.trim() ||
-    !config.publishableKey.trim() ||
-    !config.accessToken.trim() ||
+    !origin ||
+    !isSupabasePublishableKey(config.publishableKey) ||
+    !isAuthenticatedSupabaseUserToken(config.accessToken, config.userId) ||
     !UUID.test(config.userId)
   ) {
     throw new CustomerAccountError(
-      "Customer account configuration is incomplete.",
+      "Customer account configuration is incomplete or contains a privileged token.",
       "configuration",
     );
   }
+  return origin;
 }
 
 function validateAddress(input: CustomerAddressInput): CustomerAddressInput {
@@ -93,7 +100,7 @@ function validateAddress(input: CustomerAddressInput): CustomerAddressInput {
 }
 
 function endpoint(config: CustomerAccountConfig, path: string): URL {
-  return new URL(path, config.url);
+  return new URL(path, validateConfig(config));
 }
 
 async function request(
@@ -106,11 +113,11 @@ async function request(
   } = {},
   fetcher: typeof fetch = fetch,
 ): Promise<{ status: number; payload: unknown }> {
-  validateConfig(config);
+  const url = endpoint(config, path);
 
   let response: Response;
   try {
-    response = await fetcher(endpoint(config, path), {
+    response = await fetcher(url, {
       method: options.method ?? "GET",
       headers: {
         apikey: config.publishableKey,

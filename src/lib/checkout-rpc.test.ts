@@ -41,10 +41,14 @@ function makeJwt(payload: Record<string, unknown>): string {
   return `${encodeBase64Url({ alg: "HS256", typ: "JWT" })}.${encodeBase64Url(payload)}.signature`;
 }
 
+const USER_ID = "a9000000-0000-4000-8000-000000000001";
+const USER_ACCESS_TOKEN = makeJwt({ sub: USER_ID, role: "authenticated" });
+const PUBLIC_KEY = "sb_publishable_local-test-key";
 const config = {
   supabaseUrl: "http://127.0.0.1:55431/",
-  anonKey: "local-anon-key",
-  accessToken: "local-auth-jwt",
+  anonKey: PUBLIC_KEY,
+  accessToken: USER_ACCESS_TOKEN,
+  userId: USER_ID,
   liveEnabled: true,
 };
 
@@ -61,14 +65,14 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       isLiveCheckoutEnabled({
         VITE_DAWQLY_LIVE_CHECKOUT: "true",
         VITE_SUPABASE_URL: "https://example.supabase.co",
-        VITE_SUPABASE_PUBLISHABLE_KEY: "public-publishable-key",
+        VITE_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_public-test-key",
       }),
     ).toBe(true);
     expect(
       isLiveCheckoutEnabled({
         VITE_DAWQLY_LIVE_CHECKOUT: "true",
         VITE_SUPABASE_URL: "https://example.supabase.co",
-        VITE_SUPABASE_ANON_KEY: "legacy-anon-key",
+        VITE_SUPABASE_ANON_KEY: makeJwt({ role: "anon" }),
       }),
     ).toBe(true);
     expect(
@@ -97,12 +101,35 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it("refuses privileged keys in the Authorization access token", async () => {
+  it("refuses privileged or mismatched JWTs in the Authorization access token", async () => {
     const fetcher = vi.fn();
-    for (const accessToken of ["sb_secret_test_key", makeJwt({ role: "service_role" })]) {
+    const mismatchedToken = makeJwt({
+      sub: "a9990000-0000-4000-8000-000000000099",
+      role: "authenticated",
+    });
+    for (const accessToken of [
+      "sb_secret_test_key",
+      makeJwt({ sub: USER_ID, role: "service_role" }),
+      mismatchedToken,
+    ]) {
       await expect(
         submitCheckout({ ...config, accessToken }, payload, fetcher),
-      ).rejects.toMatchObject({ code: "disabled" });
+      ).rejects.toMatchObject({ code: "auth" });
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unsafe endpoint or invalid publishable key before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    for (const invalidConfig of [
+      { ...config, supabaseUrl: "https://attacker.example" },
+      { ...config, supabaseUrl: "https://user:password@example.supabase.co" },
+      { ...config, supabaseUrl: "https://example.supabase.co:8443" },
+      { ...config, anonKey: "sb_secret_test_key" },
+    ]) {
+      await expect(submitCheckout(invalidConfig, payload, fetcher)).rejects.toMatchObject({
+        code: "disabled",
+      });
     }
     expect(fetcher).not.toHaveBeenCalled();
   });
@@ -167,8 +194,8 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({
-          apikey: "local-anon-key",
-          Authorization: "Bearer local-auth-jwt",
+          apikey: PUBLIC_KEY,
+          Authorization: `Bearer ${USER_ACCESS_TOKEN}`,
         }),
         body: JSON.stringify(payload),
       }),

@@ -24,8 +24,9 @@ const USER = {
   email: "customer@example.com",
   user_metadata: { display_name: "Test Customer" },
 };
+const ACCESS_TOKEN = `header.${btoa(JSON.stringify({ sub: USER.id, role: "authenticated" }))}.signature`;
 const SESSION = {
-  access_token: "access-token-value-that-is-long-enough",
+  access_token: ACCESS_TOKEN,
   refresh_token: "refresh-token-value-that-is-long-enough",
   token_type: "bearer",
   expires_in: 3600,
@@ -73,6 +74,24 @@ describe("customer Auth client", () => {
       "http://example.supabase.co",
       "javascript:alert(1)",
       "not a URL",
+    ]) {
+      expect(
+        getAuthConfig({
+          VITE_DAWQLY_AUTH_MODE: "live",
+          VITE_SUPABASE_URL: unsafeUrl,
+          VITE_SUPABASE_PUBLISHABLE_KEY: CONFIG.publishableKey,
+        }),
+      ).toBeNull();
+    }
+  });
+
+  it("rejects credentialed, path-prefixed, query-bearing and non-standard hosted URLs", () => {
+    for (const unsafeUrl of [
+      "https://user:password@example.supabase.co",
+      "https://example.supabase.co/rest/v1",
+      "https://example.supabase.co?redirect=https://attacker.example",
+      "https://example.supabase.co#fragment",
+      "https://example.supabase.co:8443",
     ]) {
       expect(
         getAuthConfig({
@@ -184,6 +203,20 @@ describe("customer Auth client", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       refresh_token: SESSION.refresh_token,
     });
+  });
+
+  it("rejects session tokens whose role or subject does not match the returned user", async () => {
+    const wrongSubject = `header.${btoa(JSON.stringify({ sub: "10000000-0000-4000-8000-000000000099", role: "authenticated" }))}.signature`;
+    const serviceRole = `header.${btoa(JSON.stringify({ sub: USER.id, role: "service_role" }))}.signature`;
+
+    for (const access_token of [wrongSubject, serviceRole]) {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(jsonResponse({ ...SESSION, access_token }));
+      await expect(
+        signInWithPassword(CONFIG, USER.email, "12345678", fetcher),
+      ).rejects.toMatchObject({ code: "server" });
+    }
   });
 
   it("rejects malformed session responses and maps Auth API failures", async () => {

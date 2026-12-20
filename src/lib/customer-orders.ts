@@ -1,4 +1,9 @@
 import type { AuthConfig } from "@/lib/auth-client";
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
 
 export type CustomerOrderConfig = AuthConfig & {
   accessToken: string;
@@ -80,37 +85,12 @@ function isDecimal(value: unknown): value is string {
   return typeof value === "string" && value.length <= 128 && DECIMAL.test(value);
 }
 
-function decodeJwtClaims(token: string): Record<string, unknown> | null {
-  const parts = token.split(".");
-  if (parts.length !== 3 || !parts[1]) return null;
-  try {
-    const normalized = parts[1].replace(/-/g, "+").replace(/_/g, "/");
-    const padded = normalized.padEnd(normalized.length + ((4 - (normalized.length % 4)) % 4), "=");
-    const parsed: unknown = JSON.parse(globalThis.atob(padded));
-    return isRecord(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
-
-function isPublicKey(key: string): boolean {
-  const value = key.trim();
-  if (value.startsWith("sb_publishable_")) return true;
-  if (value.startsWith("sb_secret_")) return false;
-  return decodeJwtClaims(value)?.["role"] === "anon";
-}
-
-function isAuthenticatedTokenForUser(token: string, userId: string): boolean {
-  const claims = decodeJwtClaims(token);
-  return Boolean(claims && claims["role"] === "authenticated" && claims["sub"] === userId);
-}
-
 function requestUrl(config: CustomerOrderConfig, path: string): URL {
-  const isAuthenticatedUserToken = isAuthenticatedTokenForUser(config.accessToken, config.userId);
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
   if (
-    !config.url.trim() ||
-    !isPublicKey(config.publishableKey) ||
-    !isAuthenticatedUserToken ||
+    !origin ||
+    !isSupabasePublishableKey(config.publishableKey) ||
+    !isAuthenticatedSupabaseUserToken(config.accessToken, config.userId) ||
     !UUID.test(config.userId)
   ) {
     throw new CustomerOrderError(
@@ -118,22 +98,7 @@ function requestUrl(config: CustomerOrderConfig, path: string): URL {
       "configuration",
     );
   }
-
-  try {
-    const url = new URL(config.url);
-    const remoteSupabase =
-      url.protocol === "https:" &&
-      url.hostname.endsWith(".supabase.co") &&
-      (url.port === "" || url.port === "443");
-    const loopback =
-      url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if ((!remoteSupabase && !loopback) || url.username || url.password || url.search || url.hash) {
-      throw new Error("Unsafe Supabase URL");
-    }
-    return new URL(path, url.origin);
-  } catch {
-    throw new CustomerOrderError("The Supabase project URL is invalid.", "configuration");
-  }
+  return new URL(path, origin);
 }
 
 async function getJson(
