@@ -139,7 +139,10 @@ function validateConfig(config: RestaurantWorkspaceConfig): URL {
     config.accessToken.startsWith("sb_secret_") ||
     !UUID.test(config.userId)
   ) {
-    throw new RestaurantWorkspaceError("Restaurant workspace configuration is incomplete.", "configuration");
+    throw new RestaurantWorkspaceError(
+      "Restaurant workspace configuration is incomplete.",
+      "configuration",
+    );
   }
 
   try {
@@ -156,7 +159,11 @@ function validateConfig(config: RestaurantWorkspaceConfig): URL {
   }
 }
 
-function endpoint(config: RestaurantWorkspaceConfig, table: string, filters: Record<string, string>) {
+function endpoint(
+  config: RestaurantWorkspaceConfig,
+  table: string,
+  filters: Record<string, string>,
+) {
   const url = new URL(`/rest/v1/${table}`, validateConfig(config));
   for (const [key, value] of Object.entries(filters)) url.searchParams.set(key, value);
   return url;
@@ -199,15 +206,31 @@ async function request(
 
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new RestaurantWorkspaceError("Your session expired or your restaurant role does not permit this action.", "auth", response.status);
+      throw new RestaurantWorkspaceError(
+        "Your session expired or your restaurant role does not permit this action.",
+        "auth",
+        response.status,
+      );
     }
     if (response.status === 404) {
-      throw new RestaurantWorkspaceError("The requested restaurant record was not found.", "not-found", 404);
+      throw new RestaurantWorkspaceError(
+        "The requested restaurant record was not found.",
+        "not-found",
+        404,
+      );
     }
     if ([400, 409, 422].includes(response.status)) {
-      throw new RestaurantWorkspaceError("The server rejected the supplied restaurant data.", "invalid", response.status);
+      throw new RestaurantWorkspaceError(
+        "The server rejected the supplied restaurant data.",
+        "invalid",
+        response.status,
+      );
     }
-    throw new RestaurantWorkspaceError("The restaurant workspace returned an error.", "server", response.status);
+    throw new RestaurantWorkspaceError(
+      "The restaurant workspace returned an error.",
+      "server",
+      response.status,
+    );
   }
   return payload;
 }
@@ -219,7 +242,10 @@ function requireRows(value: unknown, label: string): Record<string, unknown>[] {
   return value;
 }
 
-function parseMembership(value: Record<string, unknown>, userId: string): { restaurant_id: string; role: RestaurantRole } {
+function parseMembership(
+  value: Record<string, unknown>,
+  userId: string,
+): { restaurant_id: string; role: RestaurantRole } {
   const restaurantId = value["restaurant_id"];
   const role = value["role"];
   if (
@@ -229,12 +255,18 @@ function parseMembership(value: Record<string, unknown>, userId: string): { rest
     typeof role !== "string" ||
     !ROLE_SET.has(role as RestaurantRole)
   ) {
-    throw new RestaurantWorkspaceError("A restaurant membership failed identity validation.", "server");
+    throw new RestaurantWorkspaceError(
+      "A restaurant membership failed identity validation.",
+      "server",
+    );
   }
   return { restaurant_id: restaurantId, role: role as RestaurantRole };
 }
 
-function parseRestaurant(value: Record<string, unknown>, role: RestaurantRole): Omit<WorkspaceRestaurant, "currency_minor_units" | "branches" | "categories" | "menuItems"> {
+function parseRestaurant(
+  value: Record<string, unknown>,
+  role: RestaurantRole,
+): Omit<WorkspaceRestaurant, "currency_minor_units" | "branches" | "categories" | "menuItems"> {
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -346,7 +378,10 @@ function parseMenuItem(value: Record<string, unknown>, restaurantId: string): Wo
 function requireMutationRow(value: unknown, label: string): Record<string, unknown> {
   const rows = requireRows(value, label);
   if (rows.length !== 1) {
-    throw new RestaurantWorkspaceError(`The ${label} mutation did not return one record.`, "server");
+    throw new RestaurantWorkspaceError(
+      `The ${label} mutation did not return one record.`,
+      "server",
+    );
   }
   return rows[0]!;
 }
@@ -373,7 +408,10 @@ function validatePrice(value: string, minorUnits: number): string {
   }
   const [whole = "", fraction = ""] = normalized.split(".");
   if (whole.length > 15 || fraction.length > minorUnits) {
-    throw new RestaurantWorkspaceError("The price exceeds the precision allowed by this currency.", "invalid");
+    throw new RestaurantWorkspaceError(
+      "The price exceeds the precision allowed by this currency.",
+      "invalid",
+    );
   }
   return normalized;
 }
@@ -429,12 +467,19 @@ export async function fetchRestaurantWorkspace(
       throw new RestaurantWorkspaceError("A restaurant record is missing its identity.", "server");
     }
     const role = membershipByRestaurant.get(row["id"]);
-    if (!role) throw new RestaurantWorkspaceError("A restaurant does not belong to the current user.", "server");
+    if (!role)
+      throw new RestaurantWorkspaceError(
+        "A restaurant does not belong to the current user.",
+        "server",
+      );
     return parseRestaurant(row, role);
   });
   const seenRestaurantIds = new Set(baseRestaurants.map((restaurant) => restaurant.id));
   if (seenRestaurantIds.size !== restaurantIds.length) {
-    throw new RestaurantWorkspaceError("The restaurant response contains a duplicate record.", "server");
+    throw new RestaurantWorkspaceError(
+      "The restaurant response contains a duplicate record.",
+      "server",
+    );
   }
 
   const currencyCodes = [...new Set(baseRestaurants.map((restaurant) => restaurant.currency_code))];
@@ -460,35 +505,81 @@ export async function fetchRestaurantWorkspace(
     minorUnits.set(currency["code"], currency["minor_units"] as number);
   }
 
-  const restaurants = await Promise.all(baseRestaurants.map(async (restaurant) => {
-    const baseFilters = { restaurant_id: `eq.${restaurant.id}` };
-    const [branchesPayload, categoriesPayload, menuItemsPayload] = await Promise.all([
-      request(config, "branches", {
-        select: "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,is_published",
-        ...baseFilters, order: "name_ar.asc,id.asc", limit: String(RECORD_LIMIT),
-      }, { signal: options.signal }, fetcher),
-      request(config, "categories", {
-        select: "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-        ...baseFilters, order: "sort_order.asc,name_ar.asc,id.asc", limit: String(RECORD_LIMIT),
-      }, { signal: options.signal }, fetcher),
-      request(config, "menu_items", {
-        select: "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
-        ...baseFilters, order: "sort_order.asc,name_ar.asc,id.asc", limit: String(RECORD_LIMIT),
-      }, { signal: options.signal }, fetcher),
-    ]);
-    const branches = requireRows(branchesPayload, "branch").map((row) => parseBranch(row, restaurant.id));
-    const categories = requireRows(categoriesPayload, "category").map((row) => parseCategory(row, restaurant.id));
-    const menuItems = requireRows(menuItemsPayload, "menu item").map((row) => parseMenuItem(row, restaurant.id));
-    const categoryIds = new Set(categories.map((category) => category.id));
-    if (menuItems.some((item) => !categoryIds.has(item.category_id))) {
-      throw new RestaurantWorkspaceError("A menu item refers to a category outside the restaurant.", "server");
-    }
-    const currencyMinorUnits = minorUnits.get(restaurant.currency_code);
-    if (currencyMinorUnits === undefined) {
-      throw new RestaurantWorkspaceError("Restaurant currency metadata is unavailable.", "server");
-    }
-    return { ...restaurant, currency_minor_units: currencyMinorUnits, branches, categories, menuItems };
-  }));
+  const restaurants = await Promise.all(
+    baseRestaurants.map(async (restaurant) => {
+      const baseFilters = { restaurant_id: `eq.${restaurant.id}` };
+      const [branchesPayload, categoriesPayload, menuItemsPayload] = await Promise.all([
+        request(
+          config,
+          "branches",
+          {
+            select:
+              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,is_published",
+            ...baseFilters,
+            order: "name_ar.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
+        request(
+          config,
+          "categories",
+          {
+            select: "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+            ...baseFilters,
+            order: "sort_order.asc,name_ar.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
+        request(
+          config,
+          "menu_items",
+          {
+            select:
+              "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+            ...baseFilters,
+            order: "sort_order.asc,name_ar.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
+      ]);
+      const branches = requireRows(branchesPayload, "branch").map((row) =>
+        parseBranch(row, restaurant.id),
+      );
+      const categories = requireRows(categoriesPayload, "category").map((row) =>
+        parseCategory(row, restaurant.id),
+      );
+      const menuItems = requireRows(menuItemsPayload, "menu item").map((row) =>
+        parseMenuItem(row, restaurant.id),
+      );
+      const categoryIds = new Set(categories.map((category) => category.id));
+      if (menuItems.some((item) => !categoryIds.has(item.category_id))) {
+        throw new RestaurantWorkspaceError(
+          "A menu item refers to a category outside the restaurant.",
+          "server",
+        );
+      }
+      const currencyMinorUnits = minorUnits.get(restaurant.currency_code);
+      if (currencyMinorUnits === undefined) {
+        throw new RestaurantWorkspaceError(
+          "Restaurant currency metadata is unavailable.",
+          "server",
+        );
+      }
+      return {
+        ...restaurant,
+        currency_minor_units: currencyMinorUnits,
+        branches,
+        categories,
+        menuItems,
+      };
+    }),
+  );
 
   return { restaurants };
 }
@@ -499,27 +590,37 @@ export async function createWorkspaceCategory(
   input: CategoryInput,
   fetcher: typeof fetch = fetch,
 ): Promise<WorkspaceCategory> {
-  if (!UUID.test(restaurantId)) throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
+  if (!UUID.test(restaurantId))
+    throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
   const nameAr = validateName(input.name_ar, "Arabic category name");
   const nameEn = validateName(input.name_en, "English category name");
   const sortOrder = input.sort_order ?? 0;
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) {
     throw new RestaurantWorkspaceError("Category order is invalid.", "invalid");
   }
-  const payload = await request(config, "categories", { select: "id,restaurant_id,name_ar,name_en,sort_order,is_published" }, {
-    method: "POST",
-    body: {
-      restaurant_id: restaurantId,
-      name_ar: nameAr,
-      name_en: nameEn,
-      sort_order: sortOrder,
-      is_published: input.is_published ?? false,
+  const payload = await request(
+    config,
+    "categories",
+    { select: "id,restaurant_id,name_ar,name_en,sort_order,is_published" },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        name_ar: nameAr,
+        name_en: nameEn,
+        sort_order: sortOrder,
+        is_published: input.is_published ?? false,
+      },
     },
-  }, fetcher);
+    fetcher,
+  );
   const row = requireMutationRow(payload, "category");
   const category = parseCategory(row, restaurantId);
   if (category.name_ar !== nameAr || category.name_en !== nameEn) {
-    throw new RestaurantWorkspaceError("The created category did not match the submitted data.", "server");
+    throw new RestaurantWorkspaceError(
+      "The created category did not match the submitted data.",
+      "server",
+    );
   }
   return category;
 }
@@ -535,8 +636,10 @@ export async function updateWorkspaceCategory(
     throw new RestaurantWorkspaceError("Invalid category or restaurant identifier.", "invalid");
   }
   const body: Record<string, unknown> = {};
-  if (patch.name_ar !== undefined) body["name_ar"] = validateName(patch.name_ar, "Arabic category name");
-  if (patch.name_en !== undefined) body["name_en"] = validateName(patch.name_en, "English category name");
+  if (patch.name_ar !== undefined)
+    body["name_ar"] = validateName(patch.name_ar, "Arabic category name");
+  if (patch.name_en !== undefined)
+    body["name_en"] = validateName(patch.name_en, "English category name");
   if (patch.sort_order !== undefined) {
     if (!Number.isInteger(patch.sort_order) || patch.sort_order < 0 || patch.sort_order > 100000) {
       throw new RestaurantWorkspaceError("Category order is invalid.", "invalid");
@@ -544,11 +647,19 @@ export async function updateWorkspaceCategory(
     body["sort_order"] = patch.sort_order;
   }
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
-  if (Object.keys(body).length === 0) throw new RestaurantWorkspaceError("No category changes were supplied.", "invalid");
-  const payload = await request(config, "categories", {
-    id: `eq.${categoryId}`, restaurant_id: `eq.${restaurantId}`,
-    select: "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-  }, { method: "PATCH", body }, fetcher);
+  if (Object.keys(body).length === 0)
+    throw new RestaurantWorkspaceError("No category changes were supplied.", "invalid");
+  const payload = await request(
+    config,
+    "categories",
+    {
+      id: `eq.${categoryId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select: "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+    },
+    { method: "PATCH", body },
+    fetcher,
+  );
   return parseCategory(requireMutationRow(payload, "category"), restaurantId);
 }
 
@@ -567,31 +678,46 @@ export async function createWorkspaceMenuItem(
   const descriptionAr = (input.description_ar ?? "").trim();
   const descriptionEn = (input.description_en ?? "").trim();
   if (descriptionAr.length > 2000 || descriptionEn.length > 2000) {
-    throw new RestaurantWorkspaceError("Menu descriptions must not exceed 2,000 characters.", "invalid");
+    throw new RestaurantWorkspaceError(
+      "Menu descriptions must not exceed 2,000 characters.",
+      "invalid",
+    );
   }
   const price = validatePrice(input.price, minorUnits);
   const sortOrder = input.sort_order ?? 0;
   if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 100000) {
     throw new RestaurantWorkspaceError("Menu item order is invalid.", "invalid");
   }
-  const payload = await request(config, "menu_items", { select: "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published" }, {
-    method: "POST",
-    body: {
-      restaurant_id: restaurantId,
-      category_id: input.category_id,
-      name_ar: nameAr,
-      name_en: nameEn,
-      description_ar: descriptionAr,
-      description_en: descriptionEn,
-      price,
-      sort_order: sortOrder,
-      is_available: input.is_available ?? true,
-      is_published: input.is_published ?? false,
+  const payload = await request(
+    config,
+    "menu_items",
+    {
+      select:
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
     },
-  }, fetcher);
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        category_id: input.category_id,
+        name_ar: nameAr,
+        name_en: nameEn,
+        description_ar: descriptionAr,
+        description_en: descriptionEn,
+        price,
+        sort_order: sortOrder,
+        is_available: input.is_available ?? true,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
   const item = parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId);
   if (item.category_id !== input.category_id || item.price !== price) {
-    throw new RestaurantWorkspaceError("The created menu item did not match the submitted data.", "server");
+    throw new RestaurantWorkspaceError(
+      "The created menu item did not match the submitted data.",
+      "server",
+    );
   }
   return item;
 }
@@ -600,7 +726,20 @@ export async function updateWorkspaceMenuItem(
   config: RestaurantWorkspaceConfig,
   restaurantId: string,
   itemId: string,
-  patch: Partial<Pick<MenuItemInput, "category_id" | "name_ar" | "name_en" | "description_ar" | "description_en" | "price" | "sort_order" | "is_available" | "is_published">>,
+  patch: Partial<
+    Pick<
+      MenuItemInput,
+      | "category_id"
+      | "name_ar"
+      | "name_en"
+      | "description_ar"
+      | "description_en"
+      | "price"
+      | "sort_order"
+      | "is_available"
+      | "is_published"
+    >
+  >,
   minorUnits: number,
   fetcher: typeof fetch = fetch,
 ): Promise<WorkspaceMenuItem> {
@@ -609,19 +748,24 @@ export async function updateWorkspaceMenuItem(
   }
   const body: Record<string, unknown> = {};
   if (patch.category_id !== undefined) {
-    if (!UUID.test(patch.category_id)) throw new RestaurantWorkspaceError("Invalid category identifier.", "invalid");
+    if (!UUID.test(patch.category_id))
+      throw new RestaurantWorkspaceError("Invalid category identifier.", "invalid");
     body["category_id"] = patch.category_id;
   }
-  if (patch.name_ar !== undefined) body["name_ar"] = validateName(patch.name_ar, "Arabic menu item name");
-  if (patch.name_en !== undefined) body["name_en"] = validateName(patch.name_en, "English menu item name");
+  if (patch.name_ar !== undefined)
+    body["name_ar"] = validateName(patch.name_ar, "Arabic menu item name");
+  if (patch.name_en !== undefined)
+    body["name_en"] = validateName(patch.name_en, "English menu item name");
   if (patch.description_ar !== undefined) {
     const description = patch.description_ar.trim();
-    if (description.length > 2000) throw new RestaurantWorkspaceError("Arabic description is too long.", "invalid");
+    if (description.length > 2000)
+      throw new RestaurantWorkspaceError("Arabic description is too long.", "invalid");
     body["description_ar"] = description;
   }
   if (patch.description_en !== undefined) {
     const description = patch.description_en.trim();
-    if (description.length > 2000) throw new RestaurantWorkspaceError("English description is too long.", "invalid");
+    if (description.length > 2000)
+      throw new RestaurantWorkspaceError("English description is too long.", "invalid");
     body["description_en"] = description;
   }
   if (patch.price !== undefined) body["price"] = validatePrice(patch.price, minorUnits);
@@ -633,14 +777,26 @@ export async function updateWorkspaceMenuItem(
   }
   if (patch.is_available !== undefined) body["is_available"] = patch.is_available;
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
-  if (Object.keys(body).length === 0) throw new RestaurantWorkspaceError("No menu item changes were supplied.", "invalid");
-  const payload = await request(config, "menu_items", {
-    id: `eq.${itemId}`, restaurant_id: `eq.${restaurantId}`,
-    select: "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
-  }, { method: "PATCH", body }, fetcher);
+  if (Object.keys(body).length === 0)
+    throw new RestaurantWorkspaceError("No menu item changes were supplied.", "invalid");
+  const payload = await request(
+    config,
+    "menu_items",
+    {
+      id: `eq.${itemId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select:
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+    },
+    { method: "PATCH", body },
+    fetcher,
+  );
   const item = parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId);
   if (item.id !== itemId || item.restaurant_id !== restaurantId) {
-    throw new RestaurantWorkspaceError("The updated menu item does not belong to this restaurant.", "server");
+    throw new RestaurantWorkspaceError(
+      "The updated menu item does not belong to this restaurant.",
+      "server",
+    );
   }
   return item;
 }
