@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LocaleProvider } from "@/contexts/locale-context";
+import { AuthProvider } from "@/contexts/auth-context";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerPwaServiceWorker } from "@/lib/pwa";
 
@@ -145,9 +146,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <LocaleProvider>
-        <SiteHeader />
-        <Outlet />
-        <SiteFooter />
+        <AuthProvider>
+          <SiteHeader />
+          <Outlet />
+          <SiteFooter />
+        </AuthProvider>
       </LocaleProvider>
     </QueryClientProvider>
   );
