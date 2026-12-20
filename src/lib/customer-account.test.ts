@@ -65,7 +65,11 @@ describe("customer profile and address API", () => {
   });
 
   it("updates only the permitted profile fields", async () => {
-    const updated = { ...PROFILE, display_name: "Updated Customer", preferred_locale: "en" as const };
+    const updated = {
+      ...PROFILE,
+      display_name: "Updated Customer",
+      preferred_locale: "en" as const,
+    };
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([updated]));
     await expect(
       updateCustomerProfile(
@@ -141,7 +145,12 @@ describe("customer profile and address API", () => {
     const updated = { ...ADDRESS, address_line: "Updated street" };
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([updated]));
     await expect(
-      updateCustomerAddress(CONFIG, ADDRESS_ID, { ...ADDRESS_INPUT, address_line: "Updated street" }, fetcher),
+      updateCustomerAddress(
+        CONFIG,
+        ADDRESS_ID,
+        { ...ADDRESS_INPUT, address_line: "Updated street" },
+        fetcher,
+      ),
     ).resolves.toEqual(updated);
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(String(url)).toContain(`id=eq.${ADDRESS_ID}`);
@@ -177,7 +186,9 @@ describe("customer profile and address API", () => {
   });
 
   it("maps permission, missing-row, and network failures without exposing response content", async () => {
-    const forbidden = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse({ message: "secret detail" }, 403));
+    const forbidden = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse({ message: "secret detail" }, 403));
     await expect(fetchCustomerAddresses(CONFIG, forbidden)).rejects.toMatchObject({ code: "auth" });
 
     const absent = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([], 200));
@@ -186,6 +197,8 @@ describe("customer profile and address API", () => {
     });
 
     const offline = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
-    await expect(fetchCustomerAddresses(CONFIG, offline)).rejects.toMatchObject({ code: "network" });
+    await expect(fetchCustomerAddresses(CONFIG, offline)).rejects.toMatchObject({
+      code: "network",
+    });
   });
 });
