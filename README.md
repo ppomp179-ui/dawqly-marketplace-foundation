@@ -7,7 +7,8 @@ DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace 
 The main branch contains two deliberately separate runtime modes:
 
 - **Demo mode (default):** fictional restaurant/menu fixtures and a browser-local cart draft. This is the safe preview mode.
-- **Live public catalogue (opt-in):** when VITE_DAWQLY_CATALOG_MODE=live is explicitly configured, the homepage, restaurant directory and restaurant detail routes read published catalogue data from Supabase through a read-only PostgREST adapter. It has localized loading, configuration, request-error, empty and not-found states. It never silently falls back to demo fixtures.\n- **Customer Auth (opt-in):** a bilingual sign-up/sign-in dialog, email-confirmation handling, tab-scoped session restore/refresh and logout are implemented behind VITE_DAWQLY_AUTH_MODE=live. Demo mode remains the default.
+- **Live public catalogue (opt-in):** when VITE_DAWQLY_CATALOG_MODE=live is explicitly configured, the homepage, restaurant directory and restaurant detail routes read published catalogue data from Supabase through a read-only PostgREST adapter. It has localized loading, configuration, request-error, empty and not-found states. It never silently falls back to demo fixtures.
+- **Customer Auth (opt-in):** a bilingual sign-up/sign-in dialog, email-confirmation handling, tab-scoped session restore/refresh and logout are implemented behind VITE_DAWQLY_AUTH_MODE=live. Demo mode remains the default.
 
 Live catalogue configuration uses only browser-safe values:
 
