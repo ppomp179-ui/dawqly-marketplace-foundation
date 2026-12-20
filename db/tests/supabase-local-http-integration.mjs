@@ -1184,13 +1184,40 @@ let orderB1;
     "ready -> cancelled transition is rejected",
     `HTTP ${cancelReady.status}`,
   );
+  const skipDelivery = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "completed",
+  });
+  assert(
+    skipDelivery.status >= 400,
+    "ready -> completed cannot skip the restaurant delivery handoff",
+    `HTTP ${skipDelivery.status}`,
+  );
+  const outForDelivery = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "out_for_delivery",
+  });
+  assert(
+    outForDelivery.status === 204,
+    "owner can mark the order out for delivery",
+    `HTTP ${outForDelivery.status}`,
+  );
+  const cancelOutForDelivery = await rpc("transition_order_status", users.ownerA.token, {
+    p_order_id: orderA1,
+    p_next_status: "cancelled",
+  });
+  assert(
+    cancelOutForDelivery.status >= 400,
+    "out_for_delivery -> cancelled transition is rejected",
+    `HTTP ${cancelOutForDelivery.status}`,
+  );
   const completed = await rpc("transition_order_status", users.ownerA.token, {
     p_order_id: orderA1,
     p_next_status: "completed",
   });
   assert(
     completed.status === 204,
-    "owner ready -> completed is allowed",
+    "owner can confirm delivery completion after dispatch",
     `HTTP ${completed.status}`,
   );
   const afterDone = await rpc("transition_order_status", users.ownerA.token, {

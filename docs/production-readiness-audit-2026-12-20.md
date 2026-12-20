@@ -1,7 +1,7 @@
 # DAWQLY production-readiness audit — 2026-12-20
 
 **Repository:** ppomp179-ui/dawqly-marketplace-foundation  
-**Main commit reviewed:** e5fe219b31410ada78e11f4120b97cc999543868 (PR #53 merge)  
+**Main commit reviewed:** 0307e6a575cb7db406f4a46bb54e0ad08441c0ae (includes PRs #53–#58)  
 **Supabase project:** DAWQLY-Production / ryilcsjaeykbtkcdmncr  
 **Database changes made during this audit:** none  
 **Data changes made during this audit:** none  
@@ -30,7 +30,7 @@ The only migration entries are:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository has seven subsequent migrations. They are not present in the Production migration ledger:
+The audited main commit has seven subsequent migrations not present in the Production migration ledger. PR #59 adds an eighth proposed migration for the restaurant delivery lifecycle; it is not part of the audited main commit and is not deployed to Production:
 
 1. 20261217131000_secure_order_storage
 1. 20261217131100_harden_checkout_and_currency
@@ -39,6 +39,7 @@ The repository has seven subsequent migrations. They are not present in the Prod
 1. 202612190007_restaurant_creation_rate_limit
 1. 202612200001_create_auth_user_profile_trigger
 1. 202612200002_customer_addresses
+1. 202612200003_restaurant_delivery_lifecycle (proposed in PR #59; not yet merged into the audited main commit)
 
 The project has only its default Supabase branch; no separate hosted Staging branch was returned by the branch-list operation.
 
@@ -95,7 +96,7 @@ The repository includes 202612190007_restaurant_creation_rate_limit, which adds 
 - Live cart and checkout form on /cart when live catalogue mode is selected. It submits IDs and quantities to the secure RPC adapter; it does not send client-calculated prices or totals.
 - Server-side submit_order SQL function in repository migrations: authenticated customer, catalog/branch/zone validation, server-side pricing, immutable item snapshots and idempotency.
 - Restaurant workspace code for branches, categories, menu items, business hours and delivery zones.
-- Restaurant order queue and role-gated status-transition client/RPC.
+- Restaurant order queue and role-gated status-transition client/RPC, including a restaurant-managed out_for_delivery handoff before completion (repository migration only).
 - Installable PWA shell and offline fallback.
 
 These are implementation facts, not proof that Production can run them. In the connected Production project, required post-baseline migrations are absent, catalog rows are empty, and broad ACL privileges remain. Keep Auth/onboarding, order history, checkout submission and restaurant order operations disabled in Production until the release gates are met.
@@ -103,7 +104,7 @@ These are implementation facts, not proof that Production can run them. In the c
 ### Not implemented as operational features
 
 - Payment gateway integration, payment authorization/capture/refund or settlement.
-- Courier assignment, courier application/workflow, GPS tracking or customer live delivery map.
+- Courier assignment, courier application/workflow, GPS tracking or customer live delivery map. The restaurant-managed out_for_delivery status is only a manual lifecycle state, not a courier-tracking system.
 - Automated restaurant/customer notifications (push, SMS, WhatsApp or email workflow).
 - AI telephone/WhatsApp call center.
 - 3D/AR menu viewer.

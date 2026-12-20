@@ -384,6 +384,12 @@ BEGIN
   PERFORM public.transition_order_status(v_order,'accepted');
   PERFORM public.transition_order_status(v_order,'preparing');
   PERFORM public.transition_order_status(v_order,'ready');
+  BEGIN
+    PERFORM public.transition_order_status(v_order,'completed');
+    RAISE EXCEPTION 'Ready order must enter delivery before completion';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+  PERFORM public.transition_order_status(v_order,'out_for_delivery');
   PERFORM public.transition_order_status(v_order,'completed');
   BEGIN
     PERFORM public.transition_order_status(v_order,'cancelled');

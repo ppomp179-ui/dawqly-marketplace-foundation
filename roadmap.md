@@ -2,7 +2,7 @@
 
 ## Current release status
 
-**Not production-ready.** The visual marketplace is functional in demo mode. A read-only live public catalogue path, opt-in customer Auth/profile/address UI and a dormant typed checkout adapter are present in main. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
+**Not production-ready.** The marketplace is functional in demo mode. Live catalogue reading, gated customer Auth/profile/address, customer order history, restaurant onboarding/workspace, live cart/checkout UI, and restaurant order lifecycle code are present in main; live backend operations remain gated. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -20,7 +20,7 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Opt-in live catalogue mode for homepage, restaurant list and restaurant detail.
 - [x] Localized loading, configuration, request-error, empty and not-found states.
 - [x] Live mode does not fall back to fictional demo records.
-- [x] Live-mode cart disabled with a clear read-only notice.
+- [x] Live catalogue browsing remains read-only; a separate gated live cart/checkout UI handles submission when the required flags and backend release gates are satisfied.
 - [ ] Configure a verified hosting environment with the public Supabase URL and publishable key.
 - [ ] Apply the Production least-privilege ACL migration after staging validation.
 - [ ] Add approved real restaurant, branch and menu records, then perform real anonymous PostgREST read tests.
@@ -30,29 +30,30 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Implement customer registration/login, email-confirmation handling, tab-scoped session restore/refresh and logout behind VITE_DAWQLY_AUTH_MODE=live.
 - [x] Implement customer profile editing and private address CRUD with strict row-level ownership, validated fields and atomic default-address selection.
 - [ ] Verify customer Auth/profile/address flows on hosted Staging with production-like Auth and PostgREST settings.
-- [ ] Implement restaurant onboarding and owner dashboard entry.
+- [x] Implement opt-in restaurant onboarding through an authenticated owner-creation RPC; production enablement remains gated on the rate-limit migration and ACL release checks.
 - [ ] Exercise owner/manager/editor roles using real Auth JWTs in a hosted staging project.
 - [ ] Do not expose self-service onboarding until the Production restaurant-creation quota migration is applied and verified.
 
 ## Phase 3 — orders and checkout
 
 - [x] Secure SQL order and order-item schema exists in db/migrations/.
+- [x] Restaurant delivery handoff status (ready → out_for_delivery → completed) is implemented in a separate review-only migration and mirrored by restaurant/customer UI states; Production activation is still blocked.
 - [x] Server-authoritative submit_order RPC and role-checked order status transition exist in the repository.
 - [x] Disposable PostgreSQL CI covers RLS, ACLs, tenant isolation, snapshots, idempotency and concurrent retries.
 - [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack.
 - [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
 - [ ] Apply order migrations to hosted staging and verify the real API contract.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
-- [ ] Integrate an authenticated customer checkout UI; the current demo cart must not call the live RPC.
+- [x] Integrate the live cart/checkout UI behind explicit feature gates; demo checkout remains separate and real submission remains disabled in Production until the order migrations are staged and deployed.
 - [x] Add a read-only customer order-history reader and `/orders` page behind VITE_DAWQLY_ORDER_HISTORY_MODE=live; it cannot submit or modify orders.
 - [ ] Verify order history against hosted Staging with real Auth JWTs after the secure order migration chain is deployed.
-- [ ] Add restaurant order queue and staff-controlled order lifecycle UI.
+- [x] Add restaurant order queue and owner/manager-controlled order lifecycle UI, including the restaurant-managed delivery handoff stage; runtime activation remains gated.
 - [ ] Select and integrate an approved payment approach; do not imply payment exists.
 
 ## Phase 4 — restaurant operations and administration
 
-- [ ] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
-- [ ] Order lifecycle management with audited, role-checked transitions.
+- [x] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
+- [x] Server-side role-checked order lifecycle transitions and restaurant delivery handoff; persistent audit-event coverage and hosted verification remain release gates.
 - [ ] Platform administration, restaurant approval, user/role management and reporting.
 - [ ] Notifications and operational monitoring after core order flows are stable.
 

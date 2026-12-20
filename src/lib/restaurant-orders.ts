@@ -6,7 +6,7 @@ import {
 } from "@/lib/supabase-client-security";
 
 export type RestaurantOrderStatus =
-  "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+  "pending" | "accepted" | "preparing" | "ready" | "out_for_delivery" | "completed" | "cancelled";
 
 export type RestaurantOrderOption = {
   id: string;
@@ -70,6 +70,7 @@ const STATUSES = new Set<RestaurantOrderStatus>([
   "accepted",
   "preparing",
   "ready",
+  "out_for_delivery",
   "completed",
   "cancelled",
 ]);
@@ -78,7 +79,8 @@ const TRANSITIONS: Record<RestaurantOrderStatus, RestaurantOrderStatus[]> = {
   pending: ["accepted", "cancelled"],
   accepted: ["preparing", "cancelled"],
   preparing: ["ready", "cancelled"],
-  ready: ["completed"],
+  ready: ["out_for_delivery"],
+  out_for_delivery: ["completed"],
   completed: [],
   cancelled: [],
 };
