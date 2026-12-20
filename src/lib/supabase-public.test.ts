@@ -413,6 +413,14 @@ describe("public catalog client", () => {
         }),
       ]);
 
+      const expectedOrders: Record<string, string> = {
+        "/rest/v1/branches": "name_ar.asc,id.asc",
+        "/rest/v1/categories": "sort_order.asc,name_ar.asc,id.asc",
+        "/rest/v1/menu_items": "sort_order.asc,name_ar.asc,id.asc",
+        "/rest/v1/menu_item_modifier_groups": "sort_order.asc,id.asc",
+        "/rest/v1/modifier_groups": "name_ar.asc,id.asc",
+        "/rest/v1/modifier_options": "name_ar.asc,id.asc",
+      };
       let sawMenuPriceCast = false;
       let sawModifierPriceCast = false;
       for (const [input, init] of fetchMock.mock.calls) {
@@ -423,6 +431,7 @@ describe("public catalog client", () => {
         } else {
           expect(url.searchParams.get("restaurant_id")).toBe(`eq.${restaurantId}`);
           expect(url.searchParams.get("is_published")).toBe("eq.true");
+          expect(url.searchParams.get("order")).toBe(expectedOrders[url.pathname]);
         }
         if (url.pathname === "/rest/v1/menu_items") {
           sawMenuPriceCast = url.searchParams.get("select")?.includes("price::text") ?? false;
