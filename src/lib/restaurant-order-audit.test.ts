@@ -43,7 +43,12 @@ function jsonResponse(payload: unknown, status = 200): Response {
 describe("restaurant order audit reader", () => {
   it("loads only the selected restaurant's status events and preserves bigint IDs as strings", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([EVENT]));
-    const result = await fetchRestaurantOrderAuditEvents(CONFIG, RESTAURANT_ID, { limit: 40 }, fetcher);
+    const result = await fetchRestaurantOrderAuditEvents(
+      CONFIG,
+      RESTAURANT_ID,
+      { limit: 40 },
+      fetcher,
+    );
 
     expect(result).toEqual([
       {
@@ -74,15 +79,16 @@ describe("restaurant order audit reader", () => {
 
   it("returns an empty array when there is no status history", async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([]));
-    await expect(fetchRestaurantOrderAuditEvents(CONFIG, RESTAURANT_ID, {}, fetcher)).resolves.toEqual(
-      [],
-    );
+    await expect(
+      fetchRestaurantOrderAuditEvents(CONFIG, RESTAURANT_ID, {}, fetcher),
+    ).resolves.toEqual([]);
   });
 
   it("rejects unsafe credentials and endpoints before making a request", async () => {
     const serviceToken = `header.${btoa(JSON.stringify({ sub: USER_ID, role: "service_role" }))}.signature`;
     const otherUserToken = `header.${btoa(JSON.stringify({ sub: ACTOR_ID, role: "authenticated" }))}.signature`;
-    const fetcher = vi.fn<typeof fetch>();
+    const fetcher = vi
+      .fn<typeof fetch>();
 
     for (const config of [
       { ...CONFIG, url: "https://attacker.example" },
