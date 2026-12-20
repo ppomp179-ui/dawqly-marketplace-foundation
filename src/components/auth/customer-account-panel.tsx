@@ -164,7 +164,7 @@ export function CustomerAccountPanel() {
     return () => {
       active = false;
     };
-  }, [accessToken, authConfig, status, user?.id]);
+  }, [accessToken, authConfig, copy.loadError, status, user?.id]);
 
   function getConfig(): CustomerAccountConfig | null {
     if (!authConfig || !accessToken || !user) return null;
