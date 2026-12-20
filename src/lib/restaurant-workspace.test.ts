@@ -104,9 +104,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(String(url)).toContain("/rest/v1/currencies?");
     expect(init?.method).toBe("GET");
 
-    const invalid = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse([{ code: "ils", minor_units: 8 }]),
-    );
+    const invalid = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse([{ code: "ils", minor_units: 8 }]));
     await expect(fetchWorkspaceCurrencies(CONFIG, {}, invalid)).rejects.toMatchObject({
       code: "server",
     });
