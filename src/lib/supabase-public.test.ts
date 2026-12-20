@@ -314,6 +314,16 @@ describe("public catalog client", () => {
           closes_next_day: false,
           is_published: true,
         },
+        {
+          id: "80000000-0000-4000-8000-000000000004",
+          restaurant_id: restaurantId,
+          branch_id: "20000000-0000-4000-8000-000000000001",
+          weekday: 5,
+          opens_at: "22:00:00",
+          closes_at: "02:00:00",
+          closes_next_day: true,
+          is_published: true,
+        },
       ],
       "/rest/v1/delivery_zones": [
         {
@@ -415,11 +425,18 @@ describe("public catalog client", () => {
 
       expect(fetchMock).toHaveBeenCalledTimes(9);
       expect(catalog.currency).toEqual({ code: "ILS", minor_units: 2 });
-      expect(catalog.businessHours).toHaveLength(1);
+      expect(catalog.businessHours).toHaveLength(2);
       expect(catalog.businessHours[0]).toMatchObject({
         weekday: 0,
         opens_at: "09:00:00",
         closes_at: "17:00:00",
+        closes_next_day: false,
+      });
+      expect(catalog.businessHours[1]).toMatchObject({
+        weekday: 5,
+        opens_at: "22:00:00",
+        closes_at: "02:00:00",
+        closes_next_day: true,
       });
       expect(catalog.deliveryZones).toHaveLength(1);
       expect(catalog.deliveryZones[0]).toMatchObject({
@@ -609,6 +626,26 @@ describe("public catalog client", () => {
             closes_next_day: false,
             is_published: true,
           },
+          {
+            id: "80000000-0000-4000-8000-000000000005",
+            restaurant_id: restaurantId,
+            branch_id: "20000000-0000-4000-8000-000000000001",
+            weekday: 7,
+            opens_at: "09:00:00",
+            closes_at: "17:00:00",
+            closes_next_day: false,
+            is_published: true,
+          },
+          {
+            id: "80000000-0000-4000-8000-000000000006",
+            restaurant_id: restaurantId,
+            branch_id: "20000000-0000-4000-8000-000000000001",
+            weekday: 1,
+            opens_at: "25:00:00",
+            closes_at: "27:00:00",
+            closes_next_day: false,
+            is_published: true,
+          },
         ],
         "/rest/v1/delivery_zones": [
           ...(rowsByPath["/rest/v1/delivery_zones"] ?? []),
@@ -640,6 +677,7 @@ describe("public catalog client", () => {
 
       expect(catalog.businessHours.map((hour) => hour.id)).toEqual([
         "80000000-0000-4000-8000-000000000001",
+        "80000000-0000-4000-8000-000000000004",
       ]);
       expect(catalog.deliveryZones.map((zone) => zone.id)).toEqual([
         "90000000-0000-4000-8000-000000000001",
