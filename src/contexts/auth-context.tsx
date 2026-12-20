@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,7 +32,11 @@ type AuthContextValue = {
   status: AuthStatus;
   user: AuthUser | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (input: { email: string; password: string; displayName: string }) => Promise<SignUpResult>;
+  signUp: (input: {
+    email: string;
+    password: string;
+    displayName: string;
+  }) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
 };
 
@@ -50,14 +55,18 @@ const authConfig = getAuthConfig(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(authConfig ? "loading" : "disabled");
   const [session, setSession] = useState<AuthSession | null>(null);
+  const operationRef = useRef(0);
+  const refreshInFlightRef = useRef<Promise<void> | null>(null);
 
   const storeSession = useCallback((nextSession: AuthSession) => {
+    operationRef.current += 1;
     writeStoredAuthSession(getBrowserAuthStorage(), nextSession);
     setSession(nextSession);
     setStatus("signed-in");
   }, []);
 
   const discardSession = useCallback(() => {
+    operationRef.current += 1;
     clearStoredAuthSession(getBrowserAuthStorage());
     setSession(null);
     setStatus(authConfig ? "signed-out" : "disabled");
@@ -65,13 +74,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshCurrentSession = useCallback(async () => {
     if (!authConfig) return;
+    if (refreshInFlightRef.current) return refreshInFlightRef.current;
+
     const current = session ?? readStoredAuthSession(getBrowserAuthStorage());
     if (!current || !isSessionExpiring(current)) return;
+
+    const operation = operationRef.current;
+    const refreshTask = (async () => {
+      try {
+        const refreshed = await refreshAuthSession(authConfig, current.refresh_token);
+        if (operationRef.current === operation) storeSession(refreshed);
+      } catch {
+        if (operationRef.current === operation) discardSession();
+      }
+    })();
+
+    refreshInFlightRef.current = refreshTask;
     try {
-      const refreshed = await refreshAuthSession(authConfig, current.refresh_token);
-      storeSession(refreshed);
-    } catch {
-      discardSession();
+      await refreshTask;
+    } finally {
+      if (refreshInFlightRef.current === refreshTask) {
+        refreshInFlightRef.current = null;
+      }
     }
   }, [discardSession, session, storeSession]);
 
@@ -112,12 +136,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!authConfig || status !== "signed-in") return;
+
     function onFocus() {
       void refreshCurrentSession();
     }
+
     function onVisibilityChange() {
       if (document.visibilityState === "visible") void refreshCurrentSession();
     }
+
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
@@ -128,7 +155,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      if (!authConfig) throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      if (!authConfig) {
+        throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      }
       const nextSession = await signInWithPassword(authConfig, email, password);
       storeSession(nextSession);
     },
@@ -137,7 +166,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signUp = useCallback(
     async (input: { email: string; password: string; displayName: string }) => {
-      if (!authConfig) throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      if (!authConfig) {
+        throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
+      }
       const result = await signUpWithEmail(authConfig, {
         ...input,
         ...(typeof window !== "undefined" ? { emailRedirectTo: window.location.origin } : {}),
