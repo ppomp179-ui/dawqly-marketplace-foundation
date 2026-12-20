@@ -38,6 +38,7 @@ function renderHeader() {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllEnvs();
   window.localStorage.clear();
   document.documentElement.lang = "";
   document.documentElement.dir = "";
@@ -97,6 +98,15 @@ describe("SiteHeader mobile navigation and preferences", () => {
     const mobilePanel = document.getElementById("mobile-navigation");
     expect(mobilePanel?.className).toContain("lg:hidden");
     expect(mobilePanel?.className).not.toContain("md:hidden");
+  });
+
+  it("labels the cart as a live order cart when the public catalogue is enabled", () => {
+    vi.stubEnv("VITE_DAWQLY_CATALOG_MODE", "live");
+
+    renderHeader();
+
+    expect(screen.getAllByRole("link", { name: "سلة الطلب" })).toHaveLength(2);
+    expect(screen.queryByRole("link", { name: "السلة التجريبية" })).not.toBeInTheDocument();
   });
 
   it("persists valid location changes and ignores unknown location ids", async () => {
