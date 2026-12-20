@@ -303,6 +303,30 @@ describe("public catalog client", () => {
           is_published: true,
         },
       ],
+      "/rest/v1/business_hours": [
+        {
+          id: "80000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          branch_id: "20000000-0000-4000-8000-000000000001",
+          weekday: 0,
+          opens_at: "09:00:00",
+          closes_at: "17:00:00",
+          closes_next_day: false,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/delivery_zones": [
+        {
+          id: "90000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          branch_id: "20000000-0000-4000-8000-000000000001",
+          name_ar: "وسط المدينة",
+          name_en: "City centre",
+          delivery_fee: "5.00",
+          minimum_order: "20.00",
+          is_published: true,
+        },
+      ],
       "/rest/v1/categories": [
         {
           id: "30000000-0000-4000-8000-000000000001",
@@ -389,8 +413,20 @@ describe("public catalog client", () => {
 
       const catalog = await fetchPublishedRestaurantCatalog(restaurantId, "ILS");
 
-      expect(fetchMock).toHaveBeenCalledTimes(7);
+      expect(fetchMock).toHaveBeenCalledTimes(9);
       expect(catalog.currency).toEqual({ code: "ILS", minor_units: 2 });
+      expect(catalog.businessHours).toHaveLength(1);
+      expect(catalog.businessHours[0]).toMatchObject({
+        weekday: 0,
+        opens_at: "09:00:00",
+        closes_at: "17:00:00",
+      });
+      expect(catalog.deliveryZones).toHaveLength(1);
+      expect(catalog.deliveryZones[0]).toMatchObject({
+        name_en: "City centre",
+        delivery_fee: "5.00",
+        minimum_order: "20.00",
+      });
       expect(catalog.branches).toHaveLength(1);
       expect(catalog.categories[0]?.name_ar).toBe("بيتزا");
       expect(catalog.menuItems).toHaveLength(1);
@@ -415,6 +451,8 @@ describe("public catalog client", () => {
 
       const expectedOrders: Record<string, string> = {
         "/rest/v1/branches": "name_ar.asc,id.asc",
+        "/rest/v1/business_hours": "branch_id.asc,weekday.asc,opens_at.asc,id.asc",
+        "/rest/v1/delivery_zones": "branch_id.asc,name_ar.asc,id.asc",
         "/rest/v1/categories": "sort_order.asc,name_ar.asc,id.asc",
         "/rest/v1/menu_items": "sort_order.asc,name_ar.asc,id.asc",
         "/rest/v1/menu_item_modifier_groups": "sort_order.asc,id.asc",
@@ -469,6 +507,8 @@ describe("public catalog client", () => {
             "menu_item_modifier_groups",
             "modifier_groups",
             "modifier_options",
+            "business_hours",
+            "delivery_zones",
           ].map((table) => [
             `/rest/v1/${table}`,
             table === "currencies" ? [{ code: "ILS", minor_units: 2 }] : [],
@@ -483,7 +523,7 @@ describe("public catalog client", () => {
         signal: controller.signal,
       });
 
-      expect(fetchMock).toHaveBeenCalledTimes(7);
+      expect(fetchMock).toHaveBeenCalledTimes(9);
       for (const [input, init] of fetchMock.mock.calls) {
         const url = input instanceof URL ? input : new URL(String(input));
         expect(init?.signal).toBe(controller.signal);
@@ -504,7 +544,7 @@ describe("public catalog client", () => {
         name: "PublicCatalogError",
         message: "Currency metadata for ILS is not available.",
       });
-      expect(fetchMock).toHaveBeenCalledTimes(7);
+      expect(fetchMock).toHaveBeenCalledTimes(9);
     });
 
     it("rejects malformed currency codes before making network requests", async () => {
@@ -541,7 +581,69 @@ describe("public catalog client", () => {
         name: "PublicCatalogError",
         status: 503,
       });
-      expect(fetchMock).toHaveBeenCalledTimes(7);
+      expect(fetchMock).toHaveBeenCalledTimes(9);
+    });
+
+    it("ignores service records outside this published branch and currency precision", async () => {
+      const invalidRows = {
+        ...rowsByPath,
+        "/rest/v1/business_hours": [
+          ...(rowsByPath["/rest/v1/business_hours"] ?? []),
+          {
+            id: "80000000-0000-4000-8000-000000000002",
+            restaurant_id: restaurantId,
+            branch_id: "20000000-0000-4000-8000-000000000099",
+            weekday: 1,
+            opens_at: "09:00:00",
+            closes_at: "17:00:00",
+            closes_next_day: false,
+            is_published: true,
+          },
+          {
+            id: "80000000-0000-4000-8000-000000000003",
+            restaurant_id: "10000000-0000-4000-8000-000000000099",
+            branch_id: "20000000-0000-4000-8000-000000000001",
+            weekday: 1,
+            opens_at: "09:00:00",
+            closes_at: "17:00:00",
+            closes_next_day: false,
+            is_published: true,
+          },
+        ],
+        "/rest/v1/delivery_zones": [
+          ...(rowsByPath["/rest/v1/delivery_zones"] ?? []),
+          {
+            id: "90000000-0000-4000-8000-000000000002",
+            restaurant_id: restaurantId,
+            branch_id: "20000000-0000-4000-8000-000000000099",
+            name_ar: "منطقة أخرى",
+            name_en: "Another area",
+            delivery_fee: "2.00",
+            minimum_order: "10.00",
+            is_published: true,
+          },
+          {
+            id: "90000000-0000-4000-8000-000000000003",
+            restaurant_id: restaurantId,
+            branch_id: "20000000-0000-4000-8000-000000000001",
+            name_ar: "دقة غير صالحة",
+            name_en: "Invalid precision",
+            delivery_fee: "1.005",
+            minimum_order: "10.00",
+            is_published: true,
+          },
+        ],
+      };
+      mockCatalogRows(invalidRows);
+
+      const catalog = await fetchPublishedRestaurantCatalog(restaurantId, "ILS");
+
+      expect(catalog.businessHours.map((hour) => hour.id)).toEqual([
+        "80000000-0000-4000-8000-000000000001",
+      ]);
+      expect(catalog.deliveryZones.map((zone) => zone.id)).toEqual([
+        "90000000-0000-4000-8000-000000000001",
+      ]);
     });
   });
   describe("published restaurant lookup by slug", () => {
