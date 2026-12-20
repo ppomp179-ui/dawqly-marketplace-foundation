@@ -25,6 +25,7 @@ DECLARE
   v_rows integer;
   v_value uuid;
   v_city text;
+  v_is_default boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.customer_addresses;
@@ -101,10 +102,10 @@ BEGIN
     RAISE EXCEPTION 'Exactly one default address must be retained; found %', v_count;
   END IF;
 
-  SELECT is_default INTO v_value
+  SELECT is_default INTO v_is_default
   FROM public.customer_addresses
   WHERE id = 'f2910000-0000-4000-8000-000000000001';
-  IF v_value THEN
+  IF v_is_default THEN
     RAISE EXCEPTION 'Previous default address was not cleared';
   END IF;
 
