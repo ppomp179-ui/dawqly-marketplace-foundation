@@ -23,6 +23,7 @@ import {
   setLiveCartQuantity,
   type LiveCartDraft,
 } from "@/lib/live-cart";
+import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
@@ -33,6 +34,9 @@ import {
   type PublicRestaurantRecord,
 } from "@/lib/supabase-public";
 
+const ORDER_HISTORY_ENABLED = isCustomerOrderHistoryEnabled({
+  VITE_DAWQLY_ORDER_HISTORY_MODE: import.meta.env["VITE_DAWQLY_ORDER_HISTORY_MODE"],
+});
 const CHECKOUT_ENABLED =
   import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
   isLiveCheckoutEnabled({
@@ -532,7 +536,15 @@ export function LiveCartCheckout() {
           </p>
           <p className="mt-5 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
           <Button asChild className="mt-6">
-            <Link to="/restaurants">{isArabic ? "العودة إلى المطاعم" : "Back to restaurants"}</Link>
+            <Link to={ORDER_HISTORY_ENABLED ? "/orders" : "/restaurants"}>
+              {ORDER_HISTORY_ENABLED
+                ? isArabic
+                  ? "عرض طلباتي"
+                  : "View my orders"
+                : isArabic
+                  ? "العودة إلى المطاعم"
+                  : "Back to restaurants"}
+            </Link>
           </Button>
         </section>
       </main>
