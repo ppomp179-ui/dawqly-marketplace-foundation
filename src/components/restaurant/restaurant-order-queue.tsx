@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Clock3, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { RestaurantOrderAuditLog } from "@/components/restaurant/restaurant-order-audit-log";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { formatCurrencyAmount } from "@/lib/money";
@@ -34,6 +35,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
   const [loading, setLoading] = useState(false);
   const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const [auditRefreshSignal, setAuditRefreshSignal] = useState(0);
   const [feedback, setFeedback] = useState<Feedback>(null);
 
   const copy = isArabic
@@ -183,6 +185,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         order.status,
         nextStatus,
       );
+      setAuditRefreshSignal((value) => value + 1);
       const refreshed = await fetchRestaurantOrders(
         { ...authConfig, accessToken, userId },
         restaurant.id,
@@ -237,7 +240,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setRetry((value) => value + 1)}
+            onClick={() => {
+              setRetry((value) => value + 1);
+              setAuditRefreshSignal((value) => value + 1);
+            }}
             disabled={loading || busyOrderId !== null}
           >
             <RefreshCw aria-hidden="true" /> {copy.refresh}
@@ -431,6 +437,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
             );
           })}
         </div>
+      ) : null}
+
+      {ORDER_QUEUE_ENABLED && status === "signed-in" && canManageOrders ? (
+        <RestaurantOrderAuditLog restaurant={restaurant} refreshSignal={auditRefreshSignal} />
       ) : null}
 
       {ORDER_QUEUE_ENABLED && status === "signed-in" && !canManageOrders ? (
