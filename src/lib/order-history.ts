@@ -1,9 +1,10 @@
 import type { AuthConfig } from "@/lib/auth-client";
+import { getCurrencyMinorUnits, type CurrencyCode } from "@/lib/i18n";
 
 export type CustomerOrder = {
   id: string;
   status: "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
-  currency_code: string;
+  currency_code: CurrencyCode;
   subtotal: string;
   delivery_fee: string;
   total: string;
@@ -36,6 +37,15 @@ function isDecimal(value: unknown): value is string {
   return typeof value === "string" && /^(?:0|[1-9]\d*)(?:\.\d{1,4})?$/.test(value);
 }
 
+function isSupportedCurrency(value: string): value is CurrencyCode {
+  try {
+    getCurrencyMinorUnits(value as CurrencyCode);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function parseOrder(value: unknown): CustomerOrder | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
@@ -47,7 +57,7 @@ function parseOrder(value: unknown): CustomerOrder | null {
     typeof row.status !== "string" ||
     !STATUSES.has(row.status as CustomerOrder["status"]) ||
     typeof row.currency_code !== "string" ||
-    !/^[A-Z]{3}$/.test(row.currency_code) ||
+    !isSupportedCurrency(row.currency_code) ||
     !isDecimal(row.subtotal) ||
     !isDecimal(row.delivery_fee) ||
     !isDecimal(row.total) ||
@@ -60,7 +70,7 @@ function parseOrder(value: unknown): CustomerOrder | null {
     id: row.id,
     restaurant_id: row.restaurant_id,
     status: row.status as CustomerOrder["status"],
-    currency_code: row.currency_code,
+    currency_code: row.currency_code as CurrencyCode,
     subtotal: row.subtotal,
     delivery_fee: row.delivery_fee,
     total: row.total,
