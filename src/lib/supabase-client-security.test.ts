@@ -32,8 +32,9 @@ describe("Supabase browser credential validation", () => {
         USER_ID,
       ),
     ).toBe(false);
-    expect(isAuthenticatedSupabaseUserToken(jwt({ sub: USER_ID, role: "service_role" }), USER_ID))
-      .toBe(false);
+    expect(
+      isAuthenticatedSupabaseUserToken(jwt({ sub: USER_ID, role: "service_role" }), USER_ID),
+    ).toBe(false);
     expect(isAuthenticatedSupabaseUserToken("not-a-jwt", USER_ID)).toBe(false);
   });
 
