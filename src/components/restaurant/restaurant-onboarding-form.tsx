@@ -44,7 +44,8 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
   const copy = isArabic
     ? {
         title: "أنشئ مساحة مطعمك",
-        description: "أدخل البيانات الأساسية. سيُضاف حسابك كمالك، ويمكنك إعداد الفروع والقائمة وساعات العمل بعد ذلك.",
+        description:
+          "أدخل البيانات الأساسية. سيُضاف حسابك كمالك، ويمكنك إعداد الفروع والقائمة وساعات العمل بعد ذلك.",
         nameAr: "اسم المطعم بالعربية",
         nameEn: "اسم المطعم بالإنجليزية",
         slug: "الرابط المختصر للمطعم",
@@ -59,7 +60,8 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
       }
     : {
         title: "Create your restaurant workspace",
-        description: "Enter the basics. Your account becomes the owner, then you can configure branches, menus and business hours.",
+        description:
+          "Enter the basics. Your account becomes the owner, then you can configure branches, menus and business hours.",
         nameAr: "Restaurant name in Arabic",
         nameEn: "Restaurant name in English",
         slug: "Restaurant URL slug",
@@ -69,8 +71,10 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
         submit: "Create restaurant",
         submitting: "Creating restaurant...",
         noCurrencies: "Supported currencies could not be loaded. Retry.",
-        error: "Could not create the restaurant. Check the details and account permissions, then retry.",
-        draft: "The restaurant starts as a draft and will not appear publicly until you finish its setup and publish it.",
+        error:
+          "Could not create the restaurant. Check the details and account permissions, then retry.",
+        draft:
+          "The restaurant starts as a draft and will not appear publicly until you finish its setup and publish it.",
       };
 
   const config = useMemo<RestaurantWorkspaceConfig | null>(() => {
@@ -136,7 +140,10 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
         <p className="mt-2 text-sm leading-7 text-muted-foreground">{copy.description}</p>
       </div>
 
-      <form className="mt-6 grid gap-4 md:grid-cols-2" onSubmit={(event) => void handleSubmit(event)}>
+      <form
+        className="mt-6 grid gap-4 md:grid-cols-2"
+        onSubmit={(event) => void handleSubmit(event)}
+      >
         <div className="space-y-2">
           <Label htmlFor="onboarding-name-ar">{copy.nameAr}</Label>
           <Input
@@ -192,17 +199,26 @@ export function RestaurantOnboardingForm({ onCreated }: Props) {
             ))}
           </select>
           {loadingCurrencies ? (
-            <p role="status" className="text-xs text-muted-foreground">{copy.loading}</p>
+            <p role="status" className="text-xs text-muted-foreground">
+              {copy.loading}
+            </p>
           ) : currencies.length === 0 ? (
-            <p role="alert" className="text-xs text-destructive">{copy.noCurrencies}</p>
+            <p role="alert" className="text-xs text-destructive">
+              {copy.noCurrencies}
+            </p>
           ) : null}
         </div>
         <p className="text-xs leading-6 text-muted-foreground md:col-span-2">{copy.draft}</p>
         {error ? (
-          <p role="alert" className="text-sm text-destructive md:col-span-2">{error}</p>
+          <p role="alert" className="text-sm text-destructive md:col-span-2">
+            {error}
+          </p>
         ) : null}
         <div className="md:col-span-2">
-          <Button type="submit" disabled={!config || loadingCurrencies || currencies.length === 0 || submitting}>
+          <Button
+            type="submit"
+            disabled={!config || loadingCurrencies || currencies.length === 0 || submitting}
+          >
             {submitting ? copy.submitting : copy.submit}
           </Button>
         </div>
