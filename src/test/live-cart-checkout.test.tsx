@@ -1,0 +1,239 @@
+import type { ReactNode } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  fetchCustomerAddresses: vi.fn(),
+  fetchPublishedRestaurantBySlug: vi.fn(),
+  fetchPublishedRestaurantCatalog: vi.fn(),
+  isLiveCatalogEnabled: vi.fn(() => true),
+  isLiveCheckoutEnabled: vi.fn(() => true),
+  submitCheckout: vi.fn(),
+  useAuth: vi.fn(),
+  useLocale: vi.fn(),
+}));
+
+vi.mock("@/contexts/auth-context", () => ({ useAuth: mocks.useAuth }));
+vi.mock("@/contexts/locale-context", () => ({ useLocale: mocks.useLocale }));
+vi.mock("@/lib/catalog-mode", () => ({ isLiveCatalogEnabled: mocks.isLiveCatalogEnabled }));
+vi.mock("@/lib/checkout-rpc", () => ({
+  CheckoutError: class CheckoutError extends Error {
+    code: string;
+    constructor(message: string, code: string) {
+      super(message);
+      this.code = code;
+    }
+  },
+  isLiveCheckoutEnabled: mocks.isLiveCheckoutEnabled,
+  submitCheckout: mocks.submitCheckout,
+}));
+vi.mock("@/lib/customer-account", () => ({
+  fetchCustomerAddresses: mocks.fetchCustomerAddresses,
+}));
+vi.mock("@/lib/supabase-public", () => ({
+  fetchPublishedRestaurantBySlug: mocks.fetchPublishedRestaurantBySlug,
+  fetchPublishedRestaurantCatalog: mocks.fetchPublishedRestaurantCatalog,
+}));
+vi.mock("@/components/auth/account-dialog", () => ({
+  AccountDialog: () => <button type="button">Account</button>,
+}));
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ to, children }: { to: string; children: ReactNode }) => <a href={to}>{children}</a>,
+}));
+vi.mock("@/components/ui/button", () => ({
+  Button: ({
+    children,
+    asChild,
+    ...props
+  }: {
+    children: ReactNode;
+    asChild?: boolean;
+    [key: string]: unknown;
+  }) => (asChild ? <>{children}</> : <button {...props}>{children}</button>),
+}));
+
+const restaurantId = "a1000000-0000-4000-8000-000000000001";
+const branchId = "a2000000-0000-4000-8000-000000000001";
+const zoneId = "a3000000-0000-4000-8000-000000000001";
+const itemId = "a4000000-0000-4000-8000-000000000001";
+const orderId = "a5000000-0000-4000-8000-000000000001";
+const userId = "a6000000-0000-4000-8000-000000000001";
+const addressId = "a7000000-0000-4000-8000-000000000001";
+
+const restaurant = {
+  id: restaurantId,
+  slug: "demo-restaurant",
+  name_ar: "مطعم تجريبي",
+  name_en: "Demo Restaurant",
+  description_ar: "",
+  description_en: "",
+  currency_code: "ILS",
+  is_published: true as const,
+};
+
+const catalog = {
+  currency: { code: "ILS", minor_units: 2 },
+  branches: [
+    {
+      id: branchId,
+      restaurant_id: restaurantId,
+      name_ar: "الفرع الرئيسي",
+      name_en: "Main branch",
+      public_address_ar: "غزة",
+      public_address_en: "Gaza",
+      timezone: "Asia/Gaza",
+      is_published: true as const,
+    },
+  ],
+  businessHours: [],
+  deliveryZones: [
+    {
+      id: zoneId,
+      restaurant_id: restaurantId,
+      branch_id: branchId,
+      name_ar: "النصيرات",
+      name_en: "Nuseirat",
+      delivery_fee: "5.00",
+      minimum_order: "20.00",
+      is_published: true as const,
+    },
+  ],
+  categories: [],
+  menuItems: [
+    {
+      id: itemId,
+      restaurant_id: restaurantId,
+      category_id: "a8000000-0000-4000-8000-000000000001",
+      name_ar: "وجبة تجريبية",
+      name_en: "Sample meal",
+      description_ar: "",
+      description_en: "",
+      price: "25.00",
+      is_available: true,
+      sort_order: 0,
+      is_published: true as const,
+      modifier_groups: [],
+    },
+  ],
+};
+
+const address = {
+  id: addressId,
+  user_id: userId,
+  label: "home" as const,
+  recipient_name: "Test Customer",
+  phone: "+970599000000",
+  city: "Nuseirat",
+  address_line: "Main Street",
+  details: "Near the square",
+  is_default: true,
+  created_at: "2026-12-20T10:00:00Z",
+  updated_at: "2026-12-20T10:00:00Z",
+};
+
+let LiveCartCheckout: typeof import("@/components/marketplace/live-cart-checkout").LiveCartCheckout;
+
+beforeAll(async () => {
+  vi.stubEnv("VITE_DAWQLY_AUTH_MODE", "live");
+  ({ LiveCartCheckout } = await import("@/components/marketplace/live-cart-checkout"));
+});
+
+beforeEach(() => {
+  mocks.useLocale.mockReturnValue({ locale: "en" });
+  mocks.useAuth.mockReturnValue({
+    status: "signed-in",
+    user: { id: userId, email: "customer@example.test" },
+    authConfig: {
+      url: "https://example.supabase.co",
+      publishableKey: "sb_publishable_test",
+    },
+    accessToken: "a".repeat(40),
+  });
+  mocks.fetchCustomerAddresses.mockReset().mockResolvedValue([address]);
+  mocks.fetchPublishedRestaurantBySlug.mockReset().mockResolvedValue(restaurant);
+  mocks.fetchPublishedRestaurantCatalog.mockReset().mockResolvedValue(catalog);
+  mocks.submitCheckout.mockReset().mockResolvedValue({ orderId, confirmed: true });
+  window.localStorage.clear();
+  window.localStorage.setItem(
+    "dawqly-live-cart-v1",
+    JSON.stringify({
+      restaurantId,
+      restaurantSlug: "demo-restaurant",
+      lines: [{ menuItemId: itemId, quantity: 2, selectedOptionIds: [] }],
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  vi.clearAllMocks();
+});
+
+afterAll(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("LiveCartCheckout", () => {
+  it("submits only restaurant, branch, zone and catalogue identifiers plus quantities", async () => {
+    render(<LiveCartCheckout />);
+
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
+    const [config, payload] = mocks.submitCheckout.mock.calls[0] as [
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
+
+    expect(config).toMatchObject({
+      supabaseUrl: "https://example.supabase.co",
+      anonKey: "sb_publishable_test",
+      liveEnabled: true,
+    });
+    expect(payload).toMatchObject({
+      p_restaurant_id: restaurantId,
+      p_branch_id: branchId,
+      p_delivery_zone_id: zoneId,
+      p_customer_name: address.recipient_name,
+      p_customer_phone: address.phone,
+      p_delivery_address: "Nuseirat، Main Street، Near the square",
+      p_items: [{ menu_item_id: itemId, quantity: 2, selected_option_ids: [] }],
+    });
+    expect(payload).toHaveProperty("p_request_key");
+    expect(payload).not.toHaveProperty("p_total");
+    expect(payload).not.toHaveProperty("p_delivery_fee");
+    expect(payload).not.toHaveProperty("p_unit_price");
+
+    expect(await screen.findByText(orderId)).toBeInTheDocument();
+    expect(window.localStorage.getItem("dawqly-live-cart-v1")).toBeNull();
+  });
+
+  it("keeps the cart and reuses the idempotency key after a network failure", async () => {
+    mocks.submitCheckout
+      .mockRejectedValueOnce(
+        new (class extends Error {
+          code = "network";
+        })("temporary network error"),
+      )
+      .mockResolvedValueOnce({ orderId, confirmed: true });
+
+    render(<LiveCartCheckout />);
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+
+    fireEvent.click(submit);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("safe retries reuse"));
+    expect(window.localStorage.getItem("dawqly-live-cart-v1")).not.toBeNull();
+
+    fireEvent.click(submit);
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(2));
+
+    const firstPayload = mocks.submitCheckout.mock.calls[0]?.[1] as Record<string, unknown>;
+    const retryPayload = mocks.submitCheckout.mock.calls[1]?.[1] as Record<string, unknown>;
+    expect(retryPayload["p_request_key"]).toBe(firstPayload["p_request_key"]);
+    expect(await screen.findByText(orderId)).toBeInTheDocument();
+  });
+});
