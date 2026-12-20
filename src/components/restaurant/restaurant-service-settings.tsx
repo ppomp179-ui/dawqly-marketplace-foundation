@@ -769,9 +769,6 @@ export function RestaurantServiceSettings({ restaurant, onRefresh }: Props) {
         </>
       )}
 
-      {!canManage ? (
-        <p className="mt-4 text-xs leading-6 text-muted-foreground">{copy.readOnly}</p>
-      ) : null}
     </section>
   );
 }
