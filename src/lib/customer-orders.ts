@@ -100,11 +100,15 @@ function isPublicKey(key: string): boolean {
   return decodeJwtClaims(value)?.["role"] === "anon";
 }
 
+function isAuthenticatedTokenForUser(token: string, userId: string): boolean {
+  const claims = decodeJwtClaims(token);
+  return Boolean(
+    claims && claims["role"] === "authenticated" && claims["sub"] === userId,
+  );
+}
+
 function requestUrl(config: CustomerOrderConfig, path: string): URL {
-  const claims = decodeJwtClaims(config.accessToken);
-  const isAuthenticatedUserToken =
-    claims !== null &&
-    claims["role"] === "authenticated" && claims["sub"] === config.userId;
+  const isAuthenticatedUserToken = isAuthenticatedTokenForUser(config.accessToken, config.userId);
   if (
     !config.url.trim() ||
     !isPublicKey(config.publishableKey) ||
