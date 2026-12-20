@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Disposable, network-isolated PostgreSQL verification for the review-only checkout SQL.
+# Full disposable PostgreSQL verification for the current DAWQLY migration chain.
 # This script accepts no connection string and never uses DATABASE_URL or production credentials.
 set -euo pipefail
 
@@ -66,16 +66,37 @@ done
 "$PG_BIN/pg_isready" -h "$SOCKET_DIR" -p "$PORT" -U postgres -d postgres >/dev/null
 
 PSQL=(psql -X -v ON_ERROR_STOP=1 -h "$SOCKET_DIR" -p "$PORT" -U postgres -d postgres)
+DB_URL="postgresql://postgres@/postgres?host=$SOCKET_DIR&port=$PORT"
 echo "Local server: $("$PG_BIN/postgres" --version); Unix socket only; no TCP listener."
-echo "Applying review-only migrations to disposable cluster $CLUSTER_DIR"
-"${PSQL[@]}" -f "$ROOT_DIR/db/tests/local-auth-bootstrap.sql" >/dev/null
-"${PSQL[@]}" -f "$ROOT_DIR/db/migrations/202612160001_phase2_foundation.sql" >/dev/null
-"${PSQL[@]}" -f "$ROOT_DIR/db/migrations/202612170002_secure_order_storage.sql" >/dev/null
+echo "Applying the current reviewed migration chain to disposable cluster $CLUSTER_DIR"
 
-echo "Running schema, RLS and RPC ACL smoke checks"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/local-auth-bootstrap.sql" >/dev/null
+for migration in \
+  20261217130527_dawqly_phase2_initial_schema.sql \
+  20261217130942_dawqly_currency_fk_index.sql \
+  20261217131000_secure_order_storage.sql \
+  20261217131100_harden_checkout_and_currency.sql \
+  20261217131200_harden_function_acl.sql \
+  20261217131300_least_privilege_public_acl.sql \
+  202612190007_restaurant_creation_rate_limit.sql \
+  202612200001_create_auth_user_profile_trigger.sql \
+  202612200002_customer_addresses.sql \
+  202612200003_restaurant_delivery_lifecycle.sql; do
+  echo "  -> $migration"
+  "${PSQL[@]}" -f "$ROOT_DIR/db/migrations/$migration" >/dev/null
+done
+
+echo "Running Auth profile and customer address tests"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/auth-profile-trigger.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/customer-addresses-rls.sql"
+
+echo "Running ACL, schema, tenant, checkout, lifecycle and function-boundary tests"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-acl-hardening.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-smoke.sql"
-echo "Running synthetic tenant isolation and checkout integration checks"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-function-acl.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-integration.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-negative.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-definer-rpc.sql"
 
 echo "Running two parallel retry submissions with one request key"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-concurrency-seed.sql" >/dev/null
@@ -95,4 +116,20 @@ ORDER_B=$(cat "$WORK_DIR/result-b")
 ORDER_COUNT=$("${PSQL[@]}" -qAt -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
 [[ "$ORDER_COUNT" == "1" ]]
 echo "PASS: parallel retries returned order $ORDER_A and created exactly one order row."
-echo "PASS: all main-branch disposable checkout checks completed; cluster will be removed."
+
+echo "Verifying reverse migration chain on the disposable cluster"
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200003_restaurant_delivery_lifecycle.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200002_customer_addresses.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200001_create_auth_user_profile_trigger.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612190007_restaurant_creation_rate_limit.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/restaurant-creation-rate-limit-rollback.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217131300_least_privilege_public_acl.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217131200_harden_function_acl.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217131100_harden_checkout_and_currency.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217131000_secure_order_storage.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217130942_dawqly_currency_fk_index.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261217130527_dawqly_phase2_initial_schema.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-rollback-verify.sql"
+
+echo "PASS: current migration chain, SQL/RLS/ACL/integration/concurrency tests and rollback checks completed."
+echo "Disposable PostgreSQL cluster will now be removed."
