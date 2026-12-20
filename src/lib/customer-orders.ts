@@ -11,7 +11,7 @@ export type CustomerOrderConfig = AuthConfig & {
 };
 
 export type CustomerOrderStatus =
-  "pending" | "accepted" | "preparing" | "ready" | "completed" | "cancelled";
+  "pending" | "accepted" | "preparing" | "ready" | "out_for_delivery" | "completed" | "cancelled";
 
 export type CustomerOrderItem = {
   id: string;
@@ -66,6 +66,7 @@ const ORDER_STATUSES = new Set<CustomerOrderStatus>([
   "accepted",
   "preparing",
   "ready",
+  "out_for_delivery",
   "completed",
   "cancelled",
 ]);
