@@ -111,6 +111,7 @@ describe("customer order history reader", () => {
       apikey: CONFIG.publishableKey,
       Authorization: `Bearer ${CONFIG.accessToken}`,
     });
+    expect(ordersInit?.cache).toBe("no-store");
 
     const [itemsUrl] = fetcher.mock.calls[1] ?? [];
     expect(String(itemsUrl)).toContain("/rest/v1/order_items?");
