@@ -40,6 +40,7 @@ The repository contains seven later migrations after that baseline:
 4. 20261217131300_least_privilege_public_acl
 5. 202612190007_restaurant_creation_rate_limit
 6. 202612200001_create_auth_user_profile_trigger
+7. 202612200002_customer_addresses
 
 These are **not recorded as applied in Production**.
 
