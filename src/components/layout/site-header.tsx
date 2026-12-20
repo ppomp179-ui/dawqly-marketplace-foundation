@@ -9,6 +9,7 @@ import { useLocale } from "@/contexts/locale-context";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
+import { isRestaurantAuthEnabled } from "@/lib/restaurant-workspace";
 import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 
 export function SiteHeader() {
@@ -46,12 +47,24 @@ export function SiteHeader() {
   const orderHistoryEnabled = isCustomerOrderHistoryEnabled({
     VITE_DAWQLY_ORDER_HISTORY_MODE: import.meta.env["VITE_DAWQLY_ORDER_HISTORY_MODE"],
   });
+  const restaurantPortalEnabled = isRestaurantAuthEnabled({
+    VITE_DAWQLY_AUTH_MODE: import.meta.env["VITE_DAWQLY_AUTH_MODE"],
+  });
   const links = [
     { to: "/", label: t.navHome, exact: true },
     { to: "/restaurants", label: t.navRestaurants, exact: false },
     { to: "/cart", label: locale === "ar" ? "السلة التجريبية" : "Demo cart", exact: true },
     ...(orderHistoryEnabled
       ? ([{ to: "/orders", label: locale === "ar" ? "طلباتي" : "My orders", exact: true }] as const)
+      : []),
+    ...(restaurantPortalEnabled
+      ? ([
+          {
+            to: "/restaurant-dashboard",
+            label: locale === "ar" ? "بوابة المطعم" : "Restaurant portal",
+            exact: true,
+          },
+        ] as const)
       : []),
     { to: "/how-it-works", label: t.navHow, exact: true },
   ] as const;
