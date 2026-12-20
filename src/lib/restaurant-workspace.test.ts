@@ -3,14 +3,22 @@ import { describe, expect, it, vi } from "vitest";
 import {
   RestaurantWorkspaceError,
   createWorkspaceBranch,
+  createWorkspaceBusinessHour,
   createWorkspaceCategory,
+  createWorkspaceDeliveryZone,
   createWorkspaceMenuItem,
+  deleteWorkspaceBusinessHour,
+  deleteWorkspaceDeliveryZone,
   fetchRestaurantWorkspace,
   isRestaurantAuthEnabled,
   updateWorkspaceBranch,
+  updateWorkspaceBusinessHour,
+  updateWorkspaceDeliveryZone,
   updateWorkspaceMenuItem,
   type RestaurantWorkspaceConfig,
   type WorkspaceBranch,
+  type WorkspaceBusinessHour,
+  type WorkspaceDeliveryZone,
 } from "@/lib/restaurant-workspace";
 
 const USER_ID = "a1000000-0000-4000-8000-000000000001";
@@ -83,7 +91,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([CATEGORY]))
-      .mockResolvedValueOnce(jsonResponse([ITEM]));
+      .mockResolvedValueOnce(jsonResponse([ITEM]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]));
 
     const result = await fetchRestaurantWorkspace(CONFIG, {}, fetcher);
 
@@ -95,7 +105,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
       categories: [CATEGORY],
       menuItems: [ITEM],
     });
-    expect(fetcher).toHaveBeenCalledTimes(6);
+    expect(fetcher).toHaveBeenCalledTimes(8);
 
     const [membershipUrl, membershipInit] = fetcher.mock.calls[0] ?? [];
     expect(String(membershipUrl)).toContain("/rest/v1/restaurant_memberships?");
@@ -159,7 +169,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([{ code: "ILS", minor_units: 2 }]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([CATEGORY]))
-      .mockResolvedValueOnce(jsonResponse([otherRestaurantItem]));
+      .mockResolvedValueOnce(jsonResponse([otherRestaurantItem]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]));
 
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
       code: "server",
@@ -239,6 +251,235 @@ describe("restaurant workspace feature gate and data adapter", () => {
           name_ar: "فرع",
           name_en: "Branch",
           public_address_ar: "أ".repeat(501),
+        },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+
+  it("creates, updates and deletes tenant-scoped business hours", async () => {
+    const hour: WorkspaceBusinessHour = {
+      id: "a1000000-0000-4000-8000-000000000006",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: "a1000000-0000-4000-8000-000000000005",
+      weekday: 0,
+      opens_at: "09:00:00",
+      closes_at: "17:00:00",
+      closes_next_day: false,
+      is_published: false,
+    };
+    const createFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([hour]));
+    const created = await createWorkspaceBusinessHour(
+      CONFIG,
+      RESTAURANT_ID,
+      {
+        branch_id: hour.branch_id,
+        weekday: 0,
+        opens_at: "09:00",
+        closes_at: "17:00",
+        closes_next_day: false,
+      },
+      createFetcher,
+    );
+    expect(created).toEqual(hour);
+    const [, createInit] = createFetcher.mock.calls[0] ?? [];
+    expect(createInit?.method).toBe("POST");
+    expect(JSON.parse(String(createInit?.body))).toMatchObject({
+      restaurant_id: RESTAURANT_ID,
+      branch_id: hour.branch_id,
+      opens_at: "09:00:00",
+      closes_at: "17:00:00",
+      is_published: false,
+    });
+
+    const updatedHour = { ...hour, closes_at: "18:00:00", is_published: true };
+    const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([updatedHour]));
+    await expect(
+      updateWorkspaceBusinessHour(
+        CONFIG,
+        RESTAURANT_ID,
+        hour.id,
+        {
+          branch_id: hour.branch_id,
+          weekday: 0,
+          opens_at: "09:00",
+          closes_at: "18:00",
+          closes_next_day: false,
+          is_published: true,
+        },
+        updateFetcher,
+      ),
+    ).resolves.toEqual(updatedHour);
+    const [updateUrl, updateInit] = updateFetcher.mock.calls[0] ?? [];
+    expect(new URL(String(updateUrl)).searchParams.get("id")).toBe(`eq.${hour.id}`);
+    expect(new URL(String(updateUrl)).searchParams.get("restaurant_id")).toBe(
+      `eq.${RESTAURANT_ID}`,
+    );
+    expect(JSON.parse(String(updateInit?.body))).toMatchObject({
+      closes_at: "18:00:00",
+      is_published: true,
+    });
+
+    const deleteFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      deleteWorkspaceBusinessHour(CONFIG, RESTAURANT_ID, hour.id, deleteFetcher),
+    ).resolves.toBeUndefined();
+    const [deleteUrl, deleteInit] = deleteFetcher.mock.calls[0] ?? [];
+    expect(deleteInit?.method).toBe("DELETE");
+    expect(new URL(String(deleteUrl)).searchParams.get("restaurant_id")).toBe(
+      `eq.${RESTAURANT_ID}`,
+    );
+  });
+
+  it("validates business-hour ranges and rejects invalid branch/day values before a request", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      createWorkspaceBusinessHour(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          branch_id: "a1000000-0000-4000-8000-000000000005",
+          weekday: 7,
+          opens_at: "09:00",
+          closes_at: "17:00",
+          closes_next_day: false,
+        },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      createWorkspaceBusinessHour(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          branch_id: "a1000000-0000-4000-8000-000000000005",
+          weekday: 0,
+          opens_at: "18:00",
+          closes_at: "09:00",
+          closes_next_day: false,
+        },
+        fetcher,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(
+      createWorkspaceBusinessHour(
+        CONFIG,
+        RESTAURANT_ID,
+        {
+          branch_id: "a1000000-0000-4000-8000-000000000005",
+          weekday: 0,
+          opens_at: "18:00",
+          closes_at: "09:00",
+          closes_next_day: true,
+        },
+        vi.fn<typeof fetch>().mockResolvedValueOnce(
+          jsonResponse([
+            {
+              id: "a1000000-0000-4000-8000-000000000006",
+              restaurant_id: RESTAURANT_ID,
+              branch_id: "a1000000-0000-4000-8000-000000000005",
+              weekday: 0,
+              opens_at: "18:00:00",
+              closes_at: "09:00:00",
+              closes_next_day: true,
+              is_published: false,
+            },
+          ]),
+        ),
+      ),
+    ).resolves.toMatchObject({ closes_next_day: true });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("creates, updates and deletes delivery zones with currency precision", async () => {
+    const zone: WorkspaceDeliveryZone = {
+      id: "a1000000-0000-4000-8000-000000000007",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: "a1000000-0000-4000-8000-000000000005",
+      name_ar: "النصيرات",
+      name_en: "Nuseirat",
+      delivery_fee: "5.00",
+      minimum_order: "20.00",
+      is_published: false,
+    };
+    const createFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([zone]));
+    await expect(
+      createWorkspaceDeliveryZone(
+        CONFIG,
+        RESTAURANT_ID,
+        2,
+        {
+          branch_id: zone.branch_id,
+          name_ar: " النصيرات ",
+          name_en: " Nuseirat ",
+          delivery_fee: "5.00",
+          minimum_order: "20.00",
+        },
+        createFetcher,
+      ),
+    ).resolves.toEqual(zone);
+    const [, createInit] = createFetcher.mock.calls[0] ?? [];
+    expect(JSON.parse(String(createInit?.body))).toMatchObject({
+      restaurant_id: RESTAURANT_ID,
+      branch_id: zone.branch_id,
+      delivery_fee: "5.00",
+      minimum_order: "20.00",
+      is_published: false,
+    });
+
+    const updatedZone = { ...zone, delivery_fee: "6.50", is_published: true };
+    const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([updatedZone]));
+    await expect(
+      updateWorkspaceDeliveryZone(
+        CONFIG,
+        RESTAURANT_ID,
+        zone.id,
+        2,
+        {
+          branch_id: zone.branch_id,
+          name_ar: zone.name_ar,
+          name_en: zone.name_en,
+          delivery_fee: "6.50",
+          minimum_order: "20.00",
+          is_published: true,
+        },
+        updateFetcher,
+      ),
+    ).resolves.toEqual(updatedZone);
+    const [updateUrl, updateInit] = updateFetcher.mock.calls[0] ?? [];
+    expect(new URL(String(updateUrl)).searchParams.get("id")).toBe(`eq.${zone.id}`);
+    expect(new URL(String(updateUrl)).searchParams.get("restaurant_id")).toBe(
+      `eq.${RESTAURANT_ID}`,
+    );
+    expect(JSON.parse(String(updateInit?.body))).toMatchObject({
+      delivery_fee: "6.50",
+      is_published: true,
+    });
+
+    const deleteFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      deleteWorkspaceDeliveryZone(CONFIG, RESTAURANT_ID, zone.id, deleteFetcher),
+    ).resolves.toBeUndefined();
+    const [deleteUrl, deleteInit] = deleteFetcher.mock.calls[0] ?? [];
+    expect(deleteInit?.method).toBe("DELETE");
+    expect(new URL(String(deleteUrl)).searchParams.get("id")).toBe(`eq.${zone.id}`);
+  });
+
+  it("rejects delivery prices that exceed currency precision before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      createWorkspaceDeliveryZone(
+        CONFIG,
+        RESTAURANT_ID,
+        2,
+        {
+          branch_id: "a1000000-0000-4000-8000-000000000005",
+          name_ar: "المنطقة",
+          name_en: "Zone",
+          delivery_fee: "1.005",
+          minimum_order: "10.00",
         },
         fetcher,
       ),
