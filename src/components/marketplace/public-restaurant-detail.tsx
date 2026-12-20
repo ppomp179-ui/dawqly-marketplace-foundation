@@ -236,10 +236,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                   );
                   if (hours.length === 0) return null;
                   return (
-                    <article key={branch.id} className="rounded-xl border border-border bg-card p-5">
-                      <h3 className="font-bold">
-                        {isArabic ? branch.name_ar : branch.name_en}
-                      </h3>
+                    <article
+                      key={branch.id}
+                      className="rounded-xl border border-border bg-card p-5"
+                    >
+                      <h3 className="font-bold">{isArabic ? branch.name_ar : branch.name_en}</h3>
                       <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
                         {branch.timezone}
                       </p>
@@ -275,10 +276,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                   );
                   if (zones.length === 0) return null;
                   return (
-                    <article key={branch.id} className="rounded-xl border border-border bg-card p-5">
-                      <h3 className="font-bold">
-                        {isArabic ? branch.name_ar : branch.name_en}
-                      </h3>
+                    <article
+                      key={branch.id}
+                      className="rounded-xl border border-border bg-card p-5"
+                    >
+                      <h3 className="font-bold">{isArabic ? branch.name_ar : branch.name_en}</h3>
                       <ul className="mt-3 space-y-3">
                         {zones.map((zone) => (
                           <li key={zone.id} className="rounded-lg bg-secondary/50 p-3">
