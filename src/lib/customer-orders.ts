@@ -10,6 +10,8 @@ export type CustomerOrderConfig = AuthConfig & {
   userId: string;
 };
 
+export type OrderFulfillmentType = "delivery" | "dine_in";
+
 export type CustomerOrderStatus =
   "pending" | "accepted" | "preparing" | "ready" | "out_for_delivery" | "completed" | "cancelled";
 
@@ -34,6 +36,7 @@ export type CustomerOrder = {
   restaurant_id: string;
   branch_id: string;
   delivery_zone_id: string | null;
+  fulfillment_type: OrderFulfillmentType;
   status: CustomerOrderStatus;
   currency_code: string;
   customer_name: string;
@@ -183,6 +186,7 @@ function parseOrder(
   if (!isRecord(value)) return null;
   const status = value["status"];
   const deliveryZoneId = value["delivery_zone_id"];
+  const fulfillmentType = value["fulfillment_type"];
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -193,6 +197,9 @@ function parseOrder(
     !UUID.test(value["branch_id"]) ||
     (deliveryZoneId !== null &&
       (typeof deliveryZoneId !== "string" || !UUID.test(deliveryZoneId))) ||
+    (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") ||
+    (fulfillmentType === "delivery" && deliveryZoneId === null) ||
+    (fulfillmentType === "dine_in" && (deliveryZoneId !== null || value["delivery_address"] !== "" || value["delivery_fee"] !== "0" && value["delivery_fee"] !== "0.00")) ||
     typeof status !== "string" ||
     !ORDER_STATUSES.has(status as CustomerOrderStatus) ||
     typeof value["currency_code"] !== "string" ||
@@ -218,6 +225,7 @@ function parseOrder(
     restaurant_id: value["restaurant_id"],
     branch_id: value["branch_id"],
     delivery_zone_id: deliveryZoneId as string | null,
+    fulfillment_type: fulfillmentType,
     status: status as CustomerOrderStatus,
     currency_code: value["currency_code"],
     customer_name: value["customer_name"],
@@ -274,7 +282,7 @@ export async function fetchCustomerOrderHistory(
   const orderUrl = requestUrl(config, "/rest/v1/orders");
   orderUrl.searchParams.set(
     "select",
-    "id,customer_id,restaurant_id,branch_id,delivery_zone_id,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
+    "id,customer_id,restaurant_id,branch_id,delivery_zone_id,fulfillment_type,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
   );
   orderUrl.searchParams.set("customer_id", "eq." + config.userId);
   orderUrl.searchParams.set("order", "created_at.desc,id.desc");
