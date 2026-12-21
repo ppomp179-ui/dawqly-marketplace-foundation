@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Languages, MapPin, Menu, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
 import { AccountDialog } from "@/components/auth/account-dialog";
 import { useLocale } from "@/contexts/locale-context";
+import { useAuth } from "@/contexts/auth-context";
+import { isCurrentUserPlatformAdmin, type PlatformAdminConfig } from "@/lib/platform-admin";
 import { isLocationId, locations } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
@@ -14,9 +16,34 @@ import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 
 export function SiteHeader() {
   const { t, locale, locationId, setLocationId, toggleLocale, localize } = useLocale();
+  const { status, user, authConfig, accessToken } = useAuth();
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const userId = user?.id;
+  const config = useMemo<PlatformAdminConfig | null>(() => {
+    if (!authConfig || !accessToken || !userId || user?.is_anonymous) return null;
+    return { ...authConfig, accessToken, userId };
+  }, [accessToken, authConfig, user?.is_anonymous, userId]);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileNavigationRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (status !== "signed-in" || !config) {
+      setIsPlatformAdmin(false);
+      return;
+    }
+    let active = true;
+    void isCurrentUserPlatformAdmin(config)
+      .then((allowed) => {
+        if (active) setIsPlatformAdmin(allowed);
+      })
+      .catch(() => {
+        if (active) setIsPlatformAdmin(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [config, status]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -72,6 +99,15 @@ export function SiteHeader() {
           {
             to: "/restaurant-dashboard",
             label: locale === "ar" ? "بوابة المطعم" : "Restaurant portal",
+            exact: true,
+          },
+        ] as const)
+      : []),
+    ...(isPlatformAdmin
+      ? ([
+          {
+            to: "/platform-admin",
+            label: locale === "ar" ? "إدارة المنصة" : "Platform admin",
             exact: true,
           },
         ] as const)

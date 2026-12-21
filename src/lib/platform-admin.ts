@@ -1,0 +1,256 @@
+import type { AuthConfig } from "@/lib/auth-client";
+import {
+  getTrustedSupabaseOrigin,
+  isAuthenticatedSupabaseUserToken,
+  isSupabasePublishableKey,
+} from "@/lib/supabase-client-security";
+
+export type PlatformAdminConfig = AuthConfig & {
+  accessToken: string;
+  userId: string;
+};
+
+export type PlatformAdminRestaurant = {
+  id: string;
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  currency_code: string;
+  is_published: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PlatformAdminStatusFilter = "all" | "published" | "unpublished";
+
+export type PlatformAdminRestaurantQuery = {
+  status?: PlatformAdminStatusFilter;
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export class PlatformAdminError extends Error {
+  constructor(
+    message: string,
+    public readonly code: "configuration" | "auth" | "invalid" | "network" | "server",
+    public readonly status?: number,
+  ) {
+    super(message);
+    this.name = "PlatformAdminError";
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const STATUSES = new Set<PlatformAdminStatusFilter>(["all", "published", "unpublished"]);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function requestUrl(config: PlatformAdminConfig, path: string): URL {
+  const origin = getTrustedSupabaseOrigin(config.url, { allowLoopback: true });
+  if (
+    !origin ||
+    !isSupabasePublishableKey(config.publishableKey) ||
+    !isAuthenticatedSupabaseUserToken(config.accessToken, config.userId) ||
+    !UUID.test(config.userId)
+  ) {
+    throw new PlatformAdminError(
+      "Platform administration requires a trusted Supabase project and a matching user session.",
+      "configuration",
+    );
+  }
+  return new URL(path, origin);
+}
+
+async function requestJson(
+  config: PlatformAdminConfig,
+  path: string,
+  options: { method?: "GET" | "POST"; body?: Record<string, unknown> } = {},
+  fetcher: typeof fetch = fetch,
+): Promise<unknown> {
+  const url = requestUrl(config, path);
+  let response: Response;
+  try {
+    response = await fetcher(url, {
+      method: options.method ?? "GET",
+      cache: "no-store",
+      headers: {
+        apikey: config.publishableKey,
+        Authorization: `Bearer ${config.accessToken}`,
+        Accept: "application/json",
+        ...(options.body === undefined ? {} : { "Content-Type": "application/json" }),
+      },
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
+    });
+  } catch {
+    throw new PlatformAdminError("Could not reach platform administration.", "network");
+  }
+
+  const text = await response.text();
+  let payload: unknown = null;
+  try {
+    payload = text ? JSON.parse(text) : null;
+  } catch {
+    payload = null;
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw new PlatformAdminError(
+        "Platform administrator access is required or your session has expired.",
+        "auth",
+        response.status,
+      );
+    }
+    if ([400, 409, 422].includes(response.status)) {
+      throw new PlatformAdminError(
+        "The server rejected the administration request.",
+        "invalid",
+        response.status,
+      );
+    }
+    throw new PlatformAdminError(
+      "Platform administration is temporarily unavailable.",
+      "server",
+      response.status,
+    );
+  }
+  return payload;
+}
+
+function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
+  if (
+    !isRecord(value) ||
+    typeof value["id"] !== "string" ||
+    !UUID.test(value["id"]) ||
+    typeof value["slug"] !== "string" ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value["slug"]) ||
+    typeof value["name_ar"] !== "string" ||
+    value["name_ar"].length < 1 ||
+    value["name_ar"].length > 160 ||
+    typeof value["name_en"] !== "string" ||
+    value["name_en"].length < 1 ||
+    value["name_en"].length > 160 ||
+    typeof value["currency_code"] !== "string" ||
+    !/^[A-Z]{3}$/.test(value["currency_code"]) ||
+    typeof value["is_published"] !== "boolean" ||
+    typeof value["created_at"] !== "string" ||
+    !Number.isFinite(Date.parse(value["created_at"])) ||
+    typeof value["updated_at"] !== "string" ||
+    !Number.isFinite(Date.parse(value["updated_at"]))
+  ) {
+    return null;
+  }
+  return {
+    id: value["id"],
+    slug: value["slug"],
+    name_ar: value["name_ar"],
+    name_en: value["name_en"],
+    currency_code: value["currency_code"],
+    is_published: value["is_published"],
+    created_at: value["created_at"],
+    updated_at: value["updated_at"],
+  };
+}
+
+/** The browser can read only its own role; the table's RLS prevents role enumeration. */
+export async function isCurrentUserPlatformAdmin(
+  config: PlatformAdminConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  const url = requestUrl(config, "/rest/v1/user_roles");
+  url.searchParams.set("select", "user_id,role");
+  url.searchParams.set("user_id", `eq.${config.userId}`);
+  url.searchParams.set("role", "eq.admin");
+  url.searchParams.set("limit", "1");
+  const payload = await requestJson(config, url.toString(), {}, fetcher);
+  if (!Array.isArray(payload)) {
+    throw new PlatformAdminError("The platform role response is invalid.", "server");
+  }
+  if (payload.length === 0) return false;
+  const row = payload[0];
+  if (!isRecord(row) || row["user_id"] !== config.userId || row["role"] !== "admin") {
+    throw new PlatformAdminError(
+      "The platform role response did not match the current user.",
+      "server",
+    );
+  }
+  return true;
+}
+
+export async function fetchPlatformAdminRestaurants(
+  config: PlatformAdminConfig,
+  query: PlatformAdminRestaurantQuery = {},
+  fetcher: typeof fetch = fetch,
+): Promise<PlatformAdminRestaurant[]> {
+  const status = query.status ?? "all";
+  const search = (query.search ?? "").trim();
+  const limit = query.limit ?? 50;
+  const offset = query.offset ?? 0;
+  if (
+    !STATUSES.has(status) ||
+    search.length > 80 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100 ||
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > 10000
+  ) {
+    throw new PlatformAdminError(
+      "The restaurant search or pagination values are invalid.",
+      "invalid",
+    );
+  }
+
+  const payload = await requestJson(
+    config,
+    "/rest/v1/rpc/admin_list_restaurants",
+    {
+      method: "POST",
+      body: {
+        p_status: status,
+        p_search: search || null,
+        p_limit: limit,
+        p_offset: offset,
+      },
+    },
+    fetcher,
+  );
+  if (!Array.isArray(payload)) {
+    throw new PlatformAdminError("The platform restaurant response is invalid.", "server");
+  }
+  const restaurants = payload.map(parseRestaurant);
+  if (restaurants.some((restaurant) => restaurant === null)) {
+    throw new PlatformAdminError("A platform restaurant record failed validation.", "server");
+  }
+  return restaurants as PlatformAdminRestaurant[];
+}
+
+export async function setPlatformRestaurantPublication(
+  config: PlatformAdminConfig,
+  restaurantId: string,
+  isPublished: boolean,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (!UUID.test(restaurantId) || typeof isPublished !== "boolean") {
+    throw new PlatformAdminError(
+      "A valid restaurant and publication state are required.",
+      "invalid",
+    );
+  }
+  const payload = await requestJson(
+    config,
+    "/rest/v1/rpc/admin_set_restaurant_publication",
+    {
+      method: "POST",
+      body: { p_restaurant_id: restaurantId, p_is_published: isPublished },
+    },
+    fetcher,
+  );
+  if (payload !== true) {
+    throw new PlatformAdminError("The server did not confirm the publication change.", "server");
+  }
+}
