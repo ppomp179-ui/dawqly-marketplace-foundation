@@ -175,18 +175,22 @@ describe("restaurant modifier management adapter", () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([updated]));
 
     await expect(
-      updateWorkspaceModifierGroup(CONFIG, RESTAURANT_ID, GROUP_ID, {
-        min_selections: 1,
-        max_selections: 3,
-        is_published: true,
-      }, fetcher),
+      updateWorkspaceModifierGroup(
+        CONFIG,
+        RESTAURANT_ID,
+        GROUP_ID,
+        {
+          min_selections: 1,
+          max_selections: 3,
+          is_published: true,
+        },
+        fetcher,
+      ),
     ).resolves.toEqual(updated);
 
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(new URL(String(url)).searchParams.get("id")).toBe(`eq.${GROUP_ID}`);
-    expect(new URL(String(url)).searchParams.get("restaurant_id")).toBe(
-      `eq.${RESTAURANT_ID}`,
-    );
+    expect(new URL(String(url)).searchParams.get("restaurant_id")).toBe(`eq.${RESTAURANT_ID}`);
     expect(JSON.parse(String(init?.body))).toEqual({
       min_selections: 1,
       max_selections: 3,
@@ -220,9 +224,7 @@ describe("restaurant modifier management adapter", () => {
     ).resolves.toEqual(updated);
 
     const [url, init] = fetcher.mock.calls[0] ?? [];
-    expect(new URL(String(url)).searchParams.get("modifier_group_id")).toBe(
-      `eq.${GROUP_ID}`,
-    );
+    expect(new URL(String(url)).searchParams.get("modifier_group_id")).toBe(`eq.${GROUP_ID}`);
     expect(JSON.parse(String(init?.body))).toEqual({
       is_available: false,
       is_published: true,
@@ -265,9 +267,11 @@ describe("restaurant modifier management adapter", () => {
       is_published: false,
       group: GROUP,
     };
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...assignment, group: undefined, is_published: true }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...assignment, group: undefined, is_published: true }]),
+      );
 
     await expect(
       updateWorkspaceMenuItemModifierGroup(CONFIG, RESTAURANT_ID, assignment, true, fetcher),
