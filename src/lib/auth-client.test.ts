@@ -316,6 +316,17 @@ describe("customer Auth client", () => {
     expect(readStoredAuthSession(storage)).toBeNull();
   });
 
+
+  it("preserves the anonymous-user marker when restoring a stored session", () => {
+    const storage = createStorage();
+    const anonymousSession = {
+      ...(SESSION as AuthSession),
+      user: { ...USER, is_anonymous: true },
+    };
+    writeStoredAuthSession(storage, anonymousSession);
+    expect(readStoredAuthSession(storage)?.user.is_anonymous).toBe(true);
+  });
+
   it("drops corrupt or incomplete persisted sessions", () => {
     const storage = createStorage();
     storage.setItem("dawqly-auth-session", "{bad json");
