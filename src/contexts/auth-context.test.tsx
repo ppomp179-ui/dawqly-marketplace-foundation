@@ -2,10 +2,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 type AuthModule = typeof import("./auth-context");
-type AuthValue = Pick<
-  ReturnType<AuthModule["useAuth"]>,
-  "status" | "user" | "signIn" | "signOut"
->;
+type AuthValue = Pick<ReturnType<AuthModule["useAuth"]>, "status" | "user" | "signIn" | "signOut">;
 
 let authModule: AuthModule;
 let currentAuth: AuthValue | null = null;
