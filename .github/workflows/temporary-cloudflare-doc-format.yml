@@ -1,0 +1,50 @@
+name: Temporary Cloudflare documentation formatter
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "README.md"
+      - "roadmap.md"
+      - "docs/verified-project-state-2026-12-21-after-pr82.md"
+      - "docs/cloudflare-preview-deployment.md"
+      - ".github/workflows/temporary-cloudflare-doc-format.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format changed documentation with repository Prettier
+        run: bun run prettier --write README.md roadmap.md docs/verified-project-state-2026-12-21-after-pr82.md docs/cloudflare-preview-deployment.md
+
+      - name: Commit formatting changes
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if git diff --quiet -- README.md roadmap.md docs/verified-project-state-2026-12-21-after-pr82.md docs/cloudflare-preview-deployment.md; then
+            echo "Documentation already matches Prettier."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md roadmap.md docs/verified-project-state-2026-12-21-after-pr82.md docs/cloudflare-preview-deployment.md
+          git commit -m "style(docs): format Cloudflare deployment report"
+          git push origin "HEAD:${HEAD_REF}"
