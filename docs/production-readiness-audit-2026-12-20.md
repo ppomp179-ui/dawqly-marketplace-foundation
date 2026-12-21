@@ -1,7 +1,7 @@
-# DAWQLY production-readiness audit — 2026-12-20
+# DAWQLY production-readiness audit — 2026-12-21
 
 **Repository:** ppomp179-ui/dawqly-marketplace-foundation  
-**Main commit reviewed:** 339f9604d6ad8d43eb5accd5c082b41090567f67 (includes PRs #53–#59)  
+**Main commit reviewed:** 44747567119fab776b41aa0537260252a0ad9ea7 (includes PRs #53–#62)  
 **Supabase project:** DAWQLY-Production / ryilcsjaeykbtkcdmncr  
 **Database changes made during this audit:** none  
 **Data changes made during this audit:** none  
@@ -30,7 +30,7 @@ The only migration entries are:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The audited main commit contains eight subsequent migrations that are not present in the Production migration ledger:
+The audited main commit contains nine subsequent migrations that are not present in the Production migration ledger:
 
 1. 20261217131000_secure_order_storage
 1. 20261217131100_harden_checkout_and_currency
@@ -40,6 +40,7 @@ The audited main commit contains eight subsequent migrations that are not presen
 1. 202612200001_create_auth_user_profile_trigger
 1. 202612200002_customer_addresses
 1. 202612200003_restaurant_delivery_lifecycle
+1. 202612200004_order_status_audit
 
 The project has only its default Supabase branch; no separate hosted Staging branch was returned by the branch-list operation.
 
@@ -54,7 +55,7 @@ Every inspected public table had this explicit ACL pattern:
     authenticated=arwdDxtm/postgres,
     service_role=arwdDxtm/postgres
 
-For anon and authenticated, the direct privileges include SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES and TRIGGER. This is broader than the intended repository permission matrix.
+For anon and authenticated, the direct privileges include SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN. This is broader than the intended repository permission matrix.
 
 RLS being enabled does not make these grants least-privilege. PostgreSQL does not apply row-level security to TRUNCATE; it is a table-level operation. This is a database-level release blocker and must be corrected before enabling customer or restaurant live operations.
 
@@ -62,7 +63,7 @@ RLS being enabled does not make these grants least-privilege. PostgreSQL does no
 
 db/migrations/20261217131300_least_privilege_public_acl.sql revokes inherited/broad table, sequence and function grants from PUBLIC, anon and authenticated, then restores a deliberately limited permission matrix. It also sets safer future default privileges for the application migration owner.
 
-db/tests/secure-checkout-ci-acl-hardening.sql checks the effective ACL matrix, denies structural privileges to client roles, verifies restricted RPC grants and probes defaults for future tables, sequences and functions.
+db/tests/secure-checkout-ci-acl-hardening.sql checks the effective ACL matrix, denies TRUNCATE, REFERENCES, TRIGGER and MAINTAIN to client roles, verifies restricted RPC grants and probes defaults for future tables, sequences and functions.
 
 The reverse migration for this ACL hardening is intentionally a no-op: restoring broad client-role ACLs would weaken security. This is a deliberate security posture, not a missing rollback implementation.
 
@@ -99,7 +100,7 @@ The repository includes 202612190007_restaurant_creation_rate_limit, which adds 
 - Restaurant order queue and role-gated status-transition client/RPC, including a restaurant-managed out_for_delivery handoff before completion (repository migration only).
 - Installable PWA shell and offline fallback.
 
-The repository also now contains a proposed migration that records successful order-status transitions in audit_events with actor, previous and next status. It is not yet part of the audited main commit and has not been applied to Production.
+The audited main commit now includes the migration that records successful order-status transitions in audit_events with actor, previous and next states. It is not applied to Production.
 
 These are implementation facts, not proof that Production can run them. In the connected Production project, required post-baseline migrations are absent, catalog rows are empty, and broad ACL privileges remain. Keep Auth/onboarding, order history, checkout submission and restaurant order operations disabled in Production until the release gates are met.
 
@@ -132,7 +133,7 @@ These checks are valuable but do not prove hosted Staging or Production. The Sup
 
 1. Create/obtain a separate Staging database without unapproved spending. Do not use Production as the test database.
 1. Capture and compare the exact Production schema, migration ledger, table ACLs, function definitions, and default privileges against the repository migration baseline.
-1. Apply the complete seven-migration chain in its recorded order to Staging.
+1. Apply the complete nine-migration chain in its recorded order to Staging.
 1. Run local and hosted Auth/PostgREST tests using real JWTs, including owner/manager/editor boundaries and cross-tenant attempts.
 1. Verify all client-role table, sequence, schema, function and future default privileges against the intended matrix. Specifically assert that anon/authenticated cannot TRUNCATE, REFERENCES or TRIGGER application tables.
 1. Test checkout pricing, modifiers, delivery-zone ownership, currency precision, minimum order, idempotency, concurrent retries, and every order-status transition.
