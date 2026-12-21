@@ -42,6 +42,7 @@ export function CustomerOrderHistory() {
         address: "عنوان التوصيل",
         items: "الوجبات",
         quantity: "الكمية",
+        removedIngredients: "بدون",
         subtotal: "قيمة الوجبات",
         deliveryFee: "رسوم التوصيل",
         total: "الإجمالي",
@@ -69,6 +70,7 @@ export function CustomerOrderHistory() {
         address: "Delivery address",
         items: "Items",
         quantity: "Qty",
+        removedIngredients: "Without",
         subtotal: "Items subtotal",
         deliveryFee: "Delivery fee",
         total: "Total",
@@ -257,8 +259,16 @@ export function CustomerOrderHistory() {
                                   .join("، ")}
                               </p>
                             ) : null}
-                          </div>
-                          <b className="shrink-0 text-sm" dir="ltr">
+                            {item.removed_ingredients.length > 0 ? (
+                              <p className="mt-1 text-xs leading-5 text-amber-700">
+                                <b>{copy.removedIngredients}:</b>{" "}
+                                {item.removed_ingredients
+                                  .map((ingredient) => (isArabic ? ingredient.name_ar : ingredient.name_en))
+                                  .join("، ")}
+                              </p>
+                            ) : null}
+                            </div>
+                            <b className="shrink-0 text-sm" dir="ltr">
                             {formatCurrencyAmount(
                               item.line_total,
                               order.currency_code,
