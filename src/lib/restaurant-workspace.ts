@@ -1667,7 +1667,10 @@ export async function updateWorkspaceMenuItem(
     { method: "PATCH", body },
     fetcher,
   );
-  const item = parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId);
+  const item = {
+    ...parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId),
+    modifier_groups: [],
+  };
   if (item.id !== itemId || item.restaurant_id !== restaurantId) {
     throw new RestaurantWorkspaceError(
       "The updated menu item does not belong to this restaurant.",
