@@ -652,7 +652,7 @@ export function RestaurantMenuItemModifiers({
                   ))}
                 </div>
 
-                {addingOptionTo                {addingOptionTo === assignment.group.id ? (
+                {addingOptionTo === assignment.group.id ? (
                   <form
                     onSubmit={(event) => void saveOption(event, assignment.group.id)}
                     className="mt-3 grid gap-2 rounded-lg bg-secondary/30 p-3 sm:grid-cols-2"
