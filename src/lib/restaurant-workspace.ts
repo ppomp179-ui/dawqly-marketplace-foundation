@@ -1985,3 +1985,21 @@ export async function updateWorkspaceMenuItemModifierGroup(
   }
   return { ...assignment, is_published: isPublished };
 }
+
+export async function deleteWorkspaceModifierGroup(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  groupId: string,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (!UUID.test(restaurantId) || !UUID.test(groupId)) {
+    throw new RestaurantWorkspaceError("Invalid modifier group identifier.", "invalid");
+  }
+  await request(
+    config,
+    "modifier_groups",
+    { id: `eq.${groupId}`, restaurant_id: `eq.${restaurantId}` },
+    { method: "DELETE" },
+    fetcher,
+  );
+}
