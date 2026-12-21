@@ -165,4 +165,50 @@ describe("PublicRestaurantDirectory pagination", () => {
       document.querySelector('a[href="/restaurants/falafel-house-1"]'),
     ).not.toBeInTheDocument();
   });
+
+  it("updates the search text when the route query changes while mounted", async () => {
+    mocks.fetchPublishedRestaurants.mockResolvedValueOnce(firstPage);
+    const view = renderDirectory("falafel");
+
+    await waitFor(() => {
+      expect(screen.getByRole("searchbox")).toHaveValue("falafel");
+    });
+
+    view.rerender(
+      <LocaleProvider>
+        <PublicRestaurantDirectory initialQuery="pizza" />
+      </LocaleProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole("searchbox")).toHaveValue("pizza");
+    });
+  });
+
+  it("aborts an in-flight load-more request when the directory unmounts", async () => {
+    mocks.fetchPublishedRestaurants.mockResolvedValueOnce(firstPage);
+    mocks.fetchPublishedRestaurants.mockImplementationOnce(
+      (options: { signal?: AbortSignal }) =>
+        new Promise<PublicRestaurantRecord[]>((resolve) => {
+          options.signal?.addEventListener("abort", () => resolve([]), { once: true });
+        }),
+    );
+
+    const view = renderDirectory();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "عرض المزيد" })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "عرض المزيد" }));
+    await waitFor(() => {
+      expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(2);
+    });
+
+    const pageSignal = mocks.fetchPublishedRestaurants.mock.calls[1]?.[0]?.signal;
+    expect(pageSignal).toBeInstanceOf(AbortSignal);
+    view.unmount();
+    expect(pageSignal?.aborted).toBe(true);
+  });
+
 });
