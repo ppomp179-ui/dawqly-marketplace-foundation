@@ -57,9 +57,9 @@ describe("platform admin client", () => {
   });
 
   it("checks only the current user's admin row through the RLS-protected table", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ user_id: USER_ID, role: "admin" }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ user_id: USER_ID, role: "admin" }]));
 
     await expect(isCurrentUserPlatformAdmin(CONFIG, fetcher)).resolves.toBe(true);
     const [url, init] = fetcher.mock.calls[0] ?? [];
@@ -77,9 +77,9 @@ describe("platform admin client", () => {
   });
 
   it("rejects a role response that attempts to identify a different user", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ user_id: RESTAURANT_ID, role: "admin" }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ user_id: RESTAURANT_ID, role: "admin" }]));
     await expect(isCurrentUserPlatformAdmin(CONFIG, fetcher)).rejects.toMatchObject({
       code: "server",
     });
@@ -121,9 +121,9 @@ describe("platform admin client", () => {
   });
 
   it("rejects malformed restaurant rows rather than displaying unvalidated data", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...RESTAURANT, is_published: "true" }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...RESTAURANT, is_published: "true" }]));
     await expect(fetchPlatformAdminRestaurants(CONFIG, {}, fetcher)).rejects.toMatchObject({
       code: "server",
     });
@@ -147,9 +147,9 @@ describe("platform admin client", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse({ message: "denied" }, 403))
       .mockResolvedValueOnce(jsonResponse({ message: "denied" }, 403));
-    await expect(
-      fetchPlatformAdminRestaurants(CONFIG, {}, fetcher),
-    ).rejects.toBeInstanceOf(PlatformAdminError);
+    await expect(fetchPlatformAdminRestaurants(CONFIG, {}, fetcher)).rejects.toBeInstanceOf(
+      PlatformAdminError,
+    );
     await expect(
       setPlatformRestaurantPublication(CONFIG, RESTAURANT_ID, false, fetcher),
     ).rejects.toMatchObject({ code: "auth" });
