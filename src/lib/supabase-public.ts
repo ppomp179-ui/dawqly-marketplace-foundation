@@ -162,6 +162,7 @@ export type PublicBranchRecord = {
   public_address_en: string;
   timezone: string;
   is_published: true;
+  accepts_dine_in: boolean;
 };
 
 export type PublicBusinessHourRecord = {
@@ -397,6 +398,7 @@ function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
     typeof value["public_address_ar"] === "string" &&
     typeof value["public_address_en"] === "string" &&
     isNonEmptyString(value["timezone"]) &&
+    typeof value["accepts_dine_in"] === "boolean" &&
     value["is_published"] === true
   );
 }
@@ -584,7 +586,7 @@ export async function fetchPublishedRestaurantCatalog(
     ),
     fetchPublicRows(
       "branches",
-      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published,accepts_dine_in",
       { ...restaurantFilter, is_published: "eq.true" },
       "name_ar.asc,id.asc",
       relatedDataOptions,
