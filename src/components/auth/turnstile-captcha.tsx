@@ -52,9 +52,11 @@ function loadTurnstileScript(): Promise<void> {
 export function TurnstileCaptcha({
   siteKey,
   onTokenChange,
+  errorMessage,
 }: {
   siteKey: string;
   onTokenChange: (token: string | null) => void;
+  errorMessage: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [unavailable, setUnavailable] = useState(false);
@@ -103,7 +105,7 @@ export function TurnstileCaptcha({
       <div ref={containerRef} className="min-h-16" />
       {unavailable ? (
         <p role="alert" className="text-xs text-destructive">
-          تعذر تحميل اختبار الحماية. حدّث الصفحة أو حاول لاحقًا.
+          {errorMessage}
         </p>
       ) : null}
     </div>
