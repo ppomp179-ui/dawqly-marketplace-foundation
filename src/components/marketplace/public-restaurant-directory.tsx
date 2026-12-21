@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocale } from "@/contexts/locale-context";
 import { normalizeSearchText } from "@/lib/marketplace";
@@ -20,7 +20,7 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<"configuration" | "request" | null>(null);
-  const [retry, setRetry] = useState(0);
+  const [retry, setRetry] = useState(0);\n  const pageRequestRef = useRef<AbortController | null>(null);\n  const loadingMoreRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
