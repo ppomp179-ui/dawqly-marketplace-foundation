@@ -270,6 +270,46 @@ describe("LiveCartCheckout", () => {
     expect(window.localStorage.getItem("dawqly-live-cart-v1")).toBeNull();
   });
 
+  it("shows ingredient exclusions and sends their IDs to the secure checkout RPC", async () => {
+    window.localStorage.setItem(
+      "dawqly-live-cart-v1",
+      JSON.stringify({
+        restaurantId,
+        restaurantSlug: "demo-restaurant",
+        lines: [
+          {
+            menuItemId: itemId,
+            quantity: 1,
+            selectedOptionIds: [],
+            removedIngredientIds: [ingredientId],
+          },
+        ],
+      }),
+    );
+
+    render(<LiveCartCheckout />);
+
+    expect(await screen.findByText("Without: Tomato")).toBeInTheDocument();
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
+    const [, payload] = (
+      mocks.submitCheckout.mock.calls as unknown as Array<
+        [Record<string, unknown>, Record<string, unknown>]
+      >
+    )[0]!;
+    expect(payload["p_items"]).toEqual([
+      {
+        menu_item_id: itemId,
+        quantity: 1,
+        selected_option_ids: [],
+        removed_ingredient_ids: [ingredientId],
+      },
+    ]);
+  });
+
   it("keeps the cart and reuses the idempotency key after a network failure", async () => {
     mocks.submitCheckout
       .mockRejectedValueOnce(new CheckoutError("temporary network error", "network"))
