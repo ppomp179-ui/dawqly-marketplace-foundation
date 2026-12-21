@@ -124,6 +124,7 @@ async function requestJson(
   return payload;
 }
 
+// These counts improve review UX; the publication RPC and database triggers revalidate on write.
 function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
   if (
     !isRecord(value) ||
