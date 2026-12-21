@@ -8,8 +8,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#102a43",
+  "background_color": "#F5F1E8",
+  "theme_color": "#183A32",
   "categories": ["food", "shopping"],
   "icons": [
     {

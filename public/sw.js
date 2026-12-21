@@ -1,5 +1,5 @@
-const CACHE_NAME = "dawqly-shell-v1";
-const SHELL_ASSETS = ["/offline.html", "/manifest.webmanifest", "/pwa-icon.svg", "/favicon.ico"];
+const CACHE_NAME = "dawqly-shell-v2";
+const SHELL_ASSETS = ["/offline.html", "/manifest.webmanifest", "/pwa-icon.svg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
