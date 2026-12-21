@@ -29,6 +29,9 @@ export function CustomerOrderHistory() {
   const copy = isArabic
     ? {
         title: "سجل الطلبات",
+        fulfillment: "طريقة الطلب",
+        delivery: "توصيل",
+        dineIn: "داخل المطعم",
         loading: "جارٍ تحميل طلباتك...",
         empty: "لا توجد طلبات مرتبطة بهذا الحساب حتى الآن.",
         error: "تعذر تحميل سجل الطلبات. حاول مرة أخرى.",
@@ -52,6 +55,9 @@ export function CustomerOrderHistory() {
       }
     : {
         title: "Order history",
+        fulfillment: "Order type",
+        delivery: "Delivery",
+        dineIn: "Dine-in",
         loading: "Loading your orders...",
         empty: "There are no orders linked to this account yet.",
         error: "Could not load order history. Try again.",
@@ -209,12 +215,22 @@ export function CustomerOrderHistory() {
                 </div>
 
                 <div className="space-y-4 p-4">
-                  <div>
-                    <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
-                    <p className="mt-1 text-sm leading-6 text-foreground">
-                      {order.delivery_address}
+                  <div className="rounded-lg bg-secondary/40 p-3">
+                    <p className="text-xs font-semibold text-muted-foreground">
+                      {copy.fulfillment}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold">
+                      {order.fulfillment_type === "dine_in" ? copy.dineIn : copy.delivery}
                     </p>
                   </div>
+                  {order.fulfillment_type === "delivery" ? (
+                                      <div>
+                                        <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
+                                        <p className="mt-1 text-sm leading-6 text-foreground">
+                                          {order.delivery_address}
+                                        </p>
+                                      </div>
+                  ) : null}
 
                   <div className="border-t border-border pt-3">
                     <p className="mb-2 text-xs font-semibold text-muted-foreground">{copy.items}</p>
@@ -261,17 +277,19 @@ export function CustomerOrderHistory() {
                         )}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-3 text-muted-foreground">
-                      <span>{copy.deliveryFee}</span>
-                      <span dir="ltr">
-                        {formatCurrencyAmount(
-                          order.delivery_fee,
-                          order.currency_code,
-                          order.currency_minor_units,
-                          locale,
-                        )}
-                      </span>
-                    </div>
+                    {order.fulfillment_type === "delivery" ? (
+                                          <div className="flex justify-between gap-3 text-muted-foreground">
+                                            <span>{copy.deliveryFee}</span>
+                                            <span dir="ltr">
+                                              {formatCurrencyAmount(
+                                                order.delivery_fee,
+                                                order.currency_code,
+                                                order.currency_minor_units,
+                                                locale,
+                                              )}
+                                            </span>
+                                          </div>
+                    ) : null}
                     <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold text-primary">
                       <span>{copy.total}</span>
                       <span dir="ltr">
