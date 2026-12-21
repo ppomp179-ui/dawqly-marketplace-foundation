@@ -206,6 +206,7 @@ export function LiveCartCheckout() {
         guestCaptchaRequired: "أكمل اختبار الحماية أولًا.",
         guestWarning: "احتفظ بجلسة هذا المتصفح لمتابعة طلبك. تسجيل الخروج أو مسح بيانات المتصفح يفقدك الوصول إلى طلبات الضيف.",
         guestError: "تعذر إنشاء جلسة الضيف. أعد اختبار الحماية وحاول مجددًا.",
+        guestCaptchaLoadError: "تعذر تحميل اختبار الحماية. حدّث الصفحة أو حاول لاحقًا.",
         accountDisabled: "خدمة الحسابات غير مهيأة؛ لا يمكن إرسال طلب مرتبط بعميل.",
         submit: "إرسال الطلب",
         submitting: "جارٍ إرسال الطلب...",
@@ -260,6 +261,7 @@ export function LiveCartCheckout() {
         guestCaptchaRequired: "Complete the security check first.",
         guestWarning: "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
         guestError: "Could not create a guest session. Complete the security check again and retry.",
+        guestCaptchaLoadError: "The security check could not load. Refresh the page or retry later.",
         accountDisabled:
           "Customer accounts are not configured; an account-linked order cannot be submitted.",
         submit: "Submit order",
@@ -799,7 +801,11 @@ export function LiveCartCheckout() {
                         <p className="text-sm font-semibold">{copy.guestIntro}</p>
                         <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.guestWarning}</p>
                       </div>
-                      <TurnstileCaptcha siteKey={TURNSTILE_SITE_KEY} onTokenChange={setCaptchaToken} />
+                      <TurnstileCaptcha
+                        siteKey={TURNSTILE_SITE_KEY}
+                        onTokenChange={setCaptchaToken}
+                        errorMessage={copy.guestCaptchaLoadError}
+                      />
                       <Button
                         type="button"
                         className="w-full"
