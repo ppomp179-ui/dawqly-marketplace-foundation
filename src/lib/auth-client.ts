@@ -9,6 +9,7 @@ export type AuthUser = {
   email?: string;
   email_confirmed_at?: string | null;
   user_metadata?: Record<string, unknown>;
+  is_anonymous?: boolean;
 };
 
 export type AuthSession = {
@@ -30,6 +31,8 @@ export type AuthEnvironment = {
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_PUBLISHABLE_KEY?: string;
   VITE_SUPABASE_ANON_KEY?: string;
+  VITE_DAWQLY_GUEST_CHECKOUT?: string;
+  VITE_DAWQLY_TURNSTILE_SITE_KEY?: string;
 };
 
 export type AuthStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -92,6 +95,7 @@ function parseUser(value: unknown): AuthUser | null {
     user.email_confirmed_at = value["email_confirmed_at"];
   }
   if (isRecord(value["user_metadata"])) user.user_metadata = value["user_metadata"];
+  if (typeof value["is_anonymous"] === "boolean") user.is_anonymous = value["is_anonymous"];
   return user;
 }
 
@@ -218,6 +222,48 @@ export async function signInWithPassword(
     fetcher,
   );
   return requireSession(payload);
+}
+
+/**
+ * Guest sign-in uses Supabase Anonymous Auth, not the public anon API role.
+ * A verified Cloudflare Turnstile token is required for every new guest session.
+ */
+export async function signInAnonymously(
+  config: AuthConfig,
+  captchaToken: string,
+  fetcher: typeof fetch = fetch,
+): Promise<AuthSession> {
+  const token = captchaToken.trim();
+  if (token.length < 1 || token.length > 4096) {
+    throw new AuthError("أكمل اختبار التحقق قبل المتابعة كضيف.", "invalid");
+  }
+
+  const payload = await authRequest(
+    config,
+    "/auth/v1/signup",
+    {
+      data: {},
+      gotrue_meta_security: { captcha_token: token },
+    },
+    fetcher,
+  );
+  const session = requireSession(payload);
+  if (session.user.is_anonymous !== true) {
+    throw new AuthError("لم يؤكد الخادم إنشاء جلسة ضيف. لم يتم حفظ الجلسة.", "server");
+  }
+  return session;
+}
+
+export function isGuestCheckoutEnabled(
+  env: Pick<AuthEnvironment, "VITE_DAWQLY_GUEST_CHECKOUT" | "VITE_DAWQLY_TURNSTILE_SITE_KEY">,
+): boolean {
+  const siteKey = env.VITE_DAWQLY_TURNSTILE_SITE_KEY?.trim() ?? "";
+  return (
+    env.VITE_DAWQLY_GUEST_CHECKOUT?.trim().toLowerCase() === "true" &&
+    siteKey.length >= 16 &&
+    siteKey.length <= 128 &&
+    !/\s/.test(siteKey)
+  );
 }
 
 export async function signUpWithEmail(
