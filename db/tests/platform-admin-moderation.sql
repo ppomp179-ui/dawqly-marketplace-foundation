@@ -11,7 +11,22 @@ INSERT INTO public.user_roles(user_id, role) VALUES
 
 INSERT INTO public.restaurants(id, slug, name_ar, name_en, currency_code, is_published) VALUES
   ('f1200000-0000-4000-8000-000000000001', 'admin-published-test', 'مطعم منشور', 'Published Test', 'ILS', true),
-  ('f1200000-0000-4000-8000-000000000002', 'admin-draft-test', 'مطعم مسودة', 'Draft Test', 'ILS', false);
+  ('f1200000-0000-4000-8000-000000000002', 'admin-draft-test', 'مطعم مسودة', 'Draft Test', 'ILS', false),
+  ('f1200000-0000-4000-8000-000000000003', 'admin-incomplete-test', 'مطعم غير مكتمل', 'Incomplete Test', 'ILS', false);
+
+INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, is_published) VALUES
+  ('f1300000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000002', 'الفرع الرئيسي', 'Main Branch', true);
+
+INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
+  ('f1400000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000002', 'الوجبات', 'Meals', true);
+
+INSERT INTO public.menu_items(
+  id, restaurant_id, category_id, name_ar, name_en, price, is_available, is_published
+) VALUES
+  ('f1500000-0000-4000-8000-000000000001',
+   'f1200000-0000-4000-8000-000000000002',
+   'f1400000-0000-4000-8000-000000000001',
+   'وجبة تجريبية', 'Test Meal', 20, true, true);
 
 SET LOCAL ROLE authenticated;
 SELECT set_config(
@@ -36,10 +51,24 @@ BEGIN
   FROM public.admin_list_restaurants('all', null, 50, 0)
   WHERE id IN (
     'f1200000-0000-4000-8000-000000000001',
-    'f1200000-0000-4000-8000-000000000002'
+    'f1200000-0000-4000-8000-000000000002',
+    'f1200000-0000-4000-8000-000000000003'
   );
-  IF v_count <> 2 THEN
-    RAISE EXCEPTION 'Platform admin must list both published and unpublished restaurants';
+  IF v_count <> 3 THEN
+    RAISE EXCEPTION 'Platform admin must list published, draft and incomplete restaurants';
+  END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_set_restaurant_publication(
+      'f1200000-0000-4000-8000-000000000003',
+      true
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Admin must not publish a restaurant without a public branch, category and item';
   END IF;
 
   SELECT EXISTS (
@@ -72,6 +101,16 @@ BEGIN
     RAISE EXCEPTION 'Publication changes must generate an actor-bound audit event';
   END IF;
 
+  BEGIN
+    PERFORM * FROM public.admin_list_restaurants(NULL, null, 10, 0);
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'NULL admin publication filter must be rejected';
+  END IF;
+
+  v_rejected := false;
   BEGIN
     PERFORM * FROM public.admin_list_restaurants('invalid', null, 10, 0);
   EXCEPTION WHEN SQLSTATE '22023' THEN
