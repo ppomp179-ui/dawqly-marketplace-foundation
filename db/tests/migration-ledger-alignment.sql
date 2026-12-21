@@ -1,4 +1,4 @@
--- Assert that a clean Supabase reset creates the exact twenty migration entries
+-- Assert that a clean Supabase reset creates the exact twenty-one migration entries
 -- represented by the DAWQLY Production baseline plus the reviewed future migrations.
 -- Run only against a disposable local Supabase stack after `supabase db reset`.
 -- Never run this as a migration or against Production.
@@ -32,7 +32,8 @@ BEGIN
     ('20261221180000', 'platform_admin_moderation'),
     ('20261221190000', 'restaurant_publication_readiness_guard'),
     ('20261221200000', 'publication_guard_advisory_lock'),
-    ('20261221210000', 'platform_admin_publication_readiness_metrics')
+    ('20261221210000', 'platform_admin_publication_readiness_metrics'),
+    ('20261221220000', 'align_ingredient_snapshot_contract')
   ) AS expected(version, name)
   WHERE NOT EXISTS (
     SELECT 1
@@ -46,8 +47,8 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO v_count FROM supabase_migrations.schema_migrations;
-  IF v_count <> 20 THEN
-    RAISE EXCEPTION 'Expected exactly 20 DAWQLY migration entries after reset; found %', v_count;
+  IF v_count <> 21 THEN
+    RAISE EXCEPTION 'Expected exactly 21 DAWQLY migration entries after reset; found %', v_count;
   END IF;
 
   IF EXISTS (
