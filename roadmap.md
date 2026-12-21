@@ -1,8 +1,8 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #75
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #77
 
 ## Current release status
 
-**Not production-ready.** The marketplace is functional in demo mode. The current main branch includes live-catalogue adapters, gated customer and guest Auth, profiles/addresses/order history, restaurant workspaces, delivery and dine-in checkout RPCs, ingredients/modifiers, restaurant order lifecycle, audit history, platform-admin restaurant moderation and publication-readiness database guards. Live backend operations remain gated. Production is still at its original two-migration baseline; hosted Staging has the order foundation but its migration ledger does not yet exactly match current main.
+**Not production-ready.** The marketplace is functional in demo mode. The current main branch includes live-catalogue adapters, gated customer and guest Auth, profiles/addresses/order history, restaurant workspaces, delivery and dine-in checkout RPCs, ingredients/modifiers, restaurant order lifecycle, audit history, platform-admin restaurant moderation, database publication-readiness guards and admin-side branch/category/menu readiness metrics. Live backend operations remain gated. Production is still at its original two-migration baseline. Hosted Staging has the core order schema, but its historic migration ledger differs from the flattened current repository history and its ingredient-order RPC snapshot shape failed a direct regression check.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -76,6 +76,14 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [ ] Offline data synchronization, resilient form submission and weak-network workflows after web pilot acceptance.
 - [ ] Native mobile app packaging, if the pilot demonstrates a need.
 
+### Newly verified hosted checkout discrepancy — 2026-12-21
+
+The disposable/local tests remain the canonical clean-reset gate, but a direct execution of `db/tests/menu-item-ingredient-checkout.sql` against hosted DAWQLY-Staging exposed a real compatibility defect: the Staging delivery and dine-in checkout RPCs store removed ingredients as `{ingredient_id,name_ar,name_en}`; current customer-history and restaurant-queue readers require `{id,name_ar,name_en,allergen_code}`. The test failed inside its synthetic transaction and rolled back. A follow-up read-only count confirmed zero users, restaurants, orders, order items and ingredients remain.
+
+A forward-only repair migration `20261221220000_align_ingredient_snapshot_contract.sql` is proposed in this PR. It replaces only the two checkout RPC definitions and their authenticated-only grants, leaves the existing table/column and order rows untouched, and reruns the ingredient checkout regression after the platform-admin metrics migration. It is not yet applied to Staging. Do not merge or apply it until the new clean-reset CI jobs pass.
+
+Staging currently has 19 applied ledger rows. Two historical ingredient entries (`menu_item_ingredient_customization` and `20261221170000_order_item_ingredient_removals`) represent older split steps that the current repository has since consolidated under one migration file. The current main's advisory-lock and admin-readiness-metrics migrations are not yet applied to Staging. Do not rewrite ledger history to mimic a clean reset; apply reviewed forward-only migrations and verify schema/function behavior instead.
+
 ## Hosted Staging verification snapshot — 2026-12-21 after PR #75
 
 Read-only inspection of `DAWQLY-Staging` (`mpgutfjcfuaudzddkuhw`) found 19 public application tables with RLS enabled, the order/order-item/customer-address tables, and 14 currency rows. There are no Auth users, restaurants, branches, menu items, orders or customer addresses. No Edge Functions are registered.
@@ -97,12 +105,12 @@ Read-only inspection of the connected DAWQLY-Production Supabase project found:
 - No orders or order_items tables.
 - No submit_order or transition_order_status RPCs.
 - Only two migration ledger entries: 20261217130527_dawqly_phase2_initial_schema and 20261217130942_dawqly_currency_fk_index.
-- Current main contains 19 migration files in total (two original baseline migrations plus 17 later migrations), adding secure order storage, checkout hardening, function/table ACLs, restaurant-creation quota, Auth profiles, customer addresses, delivery lifecycle, order auditing, policy/index hardening, anonymous Auth guards, dine-in orders, ingredient customization, platform-admin moderation and publication-readiness enforcement. None of those later migrations is applied to Production.
+- Current main contains 20 migration files in total (two original baseline migrations plus 18 later migrations), adding secure order storage, checkout hardening, function/table ACLs, restaurant-creation quota, Auth profiles, customer addresses, delivery lifecycle, order auditing, policy/index hardening, anonymous Auth guards, dine-in orders, ingredient customization, platform-admin moderation, publication-readiness enforcement, its advisory-lock correction and admin readiness metrics. None of those later migrations is applied to Production. This PR adds a 21st migration to align hosted checkout ingredient snapshots with the current customer/restaurant readers.
 - Direct has_table_privilege inspection found anon and authenticated retain broad table privileges on Production tables, including TRUNCATE. RLS does not control TRUNCATE. The tested F22 ACL migration corrects this in a disposable database but is not yet deployed.
 - Production create_restaurant has not received the repository's 3-per-24-hour rate-limit migration.
 - Two Production Security Advisor warnings remain for the authenticated SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their live definitions have empty search_path, deny anon execution and contain authentication/owner checks; the Advisor findings remain open, not marked resolved.
 
-See docs/production-release-gates-2026-12-19.md for the historical Production evidence and [docs/verified-project-state-2026-12-21-after-pr75.md](docs/verified-project-state-2026-12-21-after-pr75.md) for the latest Staging/Production comparison and release gates.
+See docs/production-release-gates-2026-12-19.md for the historical Production evidence and [docs/verified-project-state-2026-12-21-after-pr77.md](docs/verified-project-state-2026-12-21-after-pr77.md) for the latest Staging regression, migration and release-gate evidence.
 
 ## Mandatory release gates
 

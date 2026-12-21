@@ -59,6 +59,7 @@ jobs:
           test -s db/migrations/20261221190000_restaurant_publication_readiness_guard.sql
           test -s db/migrations/20261221200000_publication_guard_advisory_lock.sql
           test -s db/migrations/20261221210000_platform_admin_publication_readiness_metrics.sql
+          test -s db/migrations/20261221220000_align_ingredient_snapshot_contract.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version

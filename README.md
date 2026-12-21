@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-21 after PR #75.** Current main: `5ca8e93fcc9ebe4160a8641dbd339195549823ad`. The codebase includes the marketplace, customer and restaurant workflows, delivery/dine-in checkout RPCs, platform-admin restaurant moderation and database publication-readiness enforcement. It is **not production-ready**: Staging has an unresolved migration-history mismatch and no test identities/catalogue data, Production remains at its two-migration baseline, and no public deployment is linked. See [the current verified state report](docs/verified-project-state-2026-12-21-after-pr75.md).
+> **Verified 2026-12-21 after PR #77.** Current main: `8360ee679925f76984e45b8e01c5ee6c166ec9b7`. The codebase includes the marketplace, customer and restaurant workflows, delivery/dine-in checkout RPCs, platform-admin restaurant moderation and database-enforced publication readiness with admin-side readiness metrics. It is **not production-ready**: hosted Staging has historical migration differences and a checkout snapshot mismatch now covered by a proposed forward-only repair, Production remains at its original baseline, and no public deployment is linked. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr77.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -36,11 +36,11 @@ The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only i
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository currently contains 19 ordered migration files in total. They include secure order storage, checkout hardening, function/table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, delivery lifecycle, order-status auditing, policy/index hardening, anonymous-session boundaries, dine-in orders, ingredient customization, platform-admin moderation and restaurant publication-readiness enforcement. Production still records only its original two migrations; none of the later migrations is applied there.
+The current main branch contains 20 ordered migration files in total (two original baseline migrations plus 18 later migrations). They include secure order storage, checkout hardening, function/table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, delivery lifecycle, order-status auditing, policy/index hardening, anonymous-session boundaries, dine-in orders, ingredient customization, platform-admin moderation, restaurant publication-readiness enforcement, deadlock-safe advisory locking and platform-admin publication-readiness metrics. The current PR adds migration 21, which reconciles the hosted ingredient-order snapshot shape with the client contract. Production still records only its original two migrations; none of the later migrations is applied there.
 
 The latest read-only Production inspection found warnings for authenticated execution of the SECURITY DEFINER functions `create_restaurant` and `set_restaurant_member`. Their Production definitions use an empty `search_path` and ownership checks; later repository/Staging code adds anonymous-user restrictions and further role-boundary tests. The Production database has not received those later migrations.
 
-See docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for evidence and rollout constraints.
+See [docs/verified-project-state-2026-12-21-after-pr77.md](docs/verified-project-state-2026-12-21-after-pr77.md) for the latest Staging regression result and release gates, plus docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for the historical Production evidence.
 
 ## PWA and offline behavior
 
