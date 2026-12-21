@@ -88,7 +88,9 @@ describe("PlatformAdminDashboard publication readiness", () => {
     expect(screen.getByText("Published branches: 1")).toBeInTheDocument();
     expect(screen.getByText("Published categories: 2")).toBeInTheDocument();
     expect(screen.getByText("Published available meals: 4")).toBeInTheDocument();
-    expect(screen.getByText("Not ready to publish. Complete the branch, category and meal setup first.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not ready to publish. Complete the branch, category and meal setup first."),
+    ).toBeInTheDocument();
     expect(screen.getByText("Published branches: 0")).toBeInTheDocument();
     expect(screen.getByText("Published categories: 0")).toBeInTheDocument();
     expect(screen.getByText("Published available meals: 0")).toBeInTheDocument();
@@ -116,8 +118,6 @@ describe("PlatformAdminDashboard publication readiness", () => {
 
     const cardTitle = await screen.findByText("Incomplete Restaurant");
     const card = cardTitle.closest("div.rounded-xl.border");
-    expect(
-      within(card as HTMLElement).getByRole("button", { name: "Unpublish" }),
-    ).toBeEnabled();
+    expect(within(card as HTMLElement).getByRole("button", { name: "Unpublish" })).toBeEnabled();
   });
 });
