@@ -19,15 +19,15 @@ CREATE TABLE IF NOT EXISTS auth.users (
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql STABLE
-AS $
+AS $auth_uid$
   SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$;
+$auth_uid$;
 
 -- Minimal JWT-claims shim for testing Supabase anonymous-user authorization locally.
 CREATE OR REPLACE FUNCTION auth.jwt()
 RETURNS jsonb
 LANGUAGE sql STABLE
-AS $
+AS $auth_jwt$
   SELECT coalesce(
     nullif(current_setting('request.jwt.claims', true), '')::jsonb,
     jsonb_build_object(
@@ -35,7 +35,7 @@ AS $
       'role', current_user
     )
   );
-$;
+$auth_jwt$;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT SELECT ON auth.users TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
