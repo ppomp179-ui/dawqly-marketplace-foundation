@@ -18,6 +18,8 @@ import {
   readStoredAuthSession,
   refreshAuthSession,
   signInWithPassword,
+  signInAnonymously as createAnonymousSession,
+  isGuestCheckoutEnabled,
   signOutFromAuth,
   signUpWithEmail,
   writeStoredAuthSession,
@@ -40,6 +42,7 @@ type AuthContextValue = {
     password: string;
     displayName: string;
   }) => Promise<SignUpResult>;
+  signInAnonymously: (captchaToken: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -167,6 +170,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [storeSession],
   );
 
+  const signInAnonymously = useCallback(
+    async (captchaToken: string) => {
+      if (!authConfig) {
+        throw new AuthError("تسجيل الدخول كضيف غير مهيأ في إعدادات المشروع.", "disabled");
+      }
+      if (
+        !isGuestCheckoutEnabled({
+          VITE_DAWQLY_GUEST_CHECKOUT: import.meta.env["VITE_DAWQLY_GUEST_CHECKOUT"],
+          VITE_DAWQLY_TURNSTILE_SITE_KEY: import.meta.env["VITE_DAWQLY_TURNSTILE_SITE_KEY"],
+        })
+      ) {
+        throw new AuthError("تسجيل الدخول كضيف غير مفعّل أو أن الحماية غير مهيأة.", "disabled");
+      }
+      const nextSession = await createAnonymousSession(authConfig, captchaToken);
+      storeSession(nextSession);
+    },
+    [storeSession],
+  );
+
   const signUp = useCallback(
     async (input: { email: string; password: string; displayName: string }) => {
       if (!authConfig) {
@@ -201,9 +223,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       accessToken: session?.access_token ?? null,
       signIn,
       signUp,
+      signInAnonymously,
       signOut,
     }),
-    [signIn, signOut, signUp, session, status],
+    [signIn, signInAnonymously, signOut, signUp, session, status],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
