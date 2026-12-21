@@ -135,17 +135,17 @@ A preview host, hostname, Supabase URL/publishable key, secure environment varia
 
 ## 7. Original blueprint phase map (0–8)
 
-| Blueprint phase | Current verified state |
-|---|---|
-| 0 — identity, architecture and decisions | Reference scope and core technology decisions are established. |
-| 1 — marketplace UI and UX | Core web routes, bilingual RTL/LTR, demo and responsive foundation are implemented; production visual QA on real devices remains. |
-| 2 — database and security | Major schema, RLS, ACL, order RPCs and hosted Staging tests exist; Production migration and ACL rollout is not done. |
-| 3 — live catalogue | Read adapters and route integration exist; Staging has no approved restaurant catalogue records and Production is empty. |
-| 4 — accounts and workspaces | Customer Auth/profile/address code and restaurant roles/workspaces exist behind gates; real hosted Auth/role acceptance remains. |
-| 5 — cart and orders | Server-authoritative delivery/dine-in foundations, ingredient/modifier validation, snapshots, idempotency, lifecycle and tests are present; no real customer/restaurant order pilot exists. |
-| 6 — administration, subscriptions and notifications | Restaurant moderation and readiness metrics exist; subscriptions, billing, full financial reporting and operational notifications are not built. |
-| 7 — AI and communications | AI phone/WhatsApp/voice agent, provider webhooks, human handoff and retrieval/orchestration are not implemented. |
-| 8 — pilot and scale | Not started: no public hosting, approved live catalogue, real hosted Auth acceptance, restaurant pilot, support runbook or operational KPI review. |
+| Blueprint phase                                     | Current verified state                                                                                                                                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — identity, architecture and decisions            | Reference scope and core technology decisions are established.                                                                                                                              |
+| 1 — marketplace UI and UX                           | Core web routes, bilingual RTL/LTR, demo and responsive foundation are implemented; production visual QA on real devices remains.                                                           |
+| 2 — database and security                           | Major schema, RLS, ACL, order RPCs and hosted Staging tests exist; Production migration and ACL rollout is not done.                                                                        |
+| 3 — live catalogue                                  | Read adapters and route integration exist; Staging has no approved restaurant catalogue records and Production is empty.                                                                    |
+| 4 — accounts and workspaces                         | Customer Auth/profile/address code and restaurant roles/workspaces exist behind gates; real hosted Auth/role acceptance remains.                                                            |
+| 5 — cart and orders                                 | Server-authoritative delivery/dine-in foundations, ingredient/modifier validation, snapshots, idempotency, lifecycle and tests are present; no real customer/restaurant order pilot exists. |
+| 6 — administration, subscriptions and notifications | Restaurant moderation and readiness metrics exist; subscriptions, billing, full financial reporting and operational notifications are not built.                                            |
+| 7 — AI and communications                           | AI phone/WhatsApp/voice agent, provider webhooks, human handoff and retrieval/orchestration are not implemented.                                                                            |
+| 8 — pilot and scale                                 | Not started: no public hosting, approved live catalogue, real hosted Auth acceptance, restaurant pilot, support runbook or operational KPI review.                                          |
 
 ### Additional blueprint requirements not implemented
 

@@ -30,6 +30,7 @@ Three migrations were applied using Supabase's migration mechanism:
 Staging now has 22 migration-ledger entries. The older Staging history contains two ingredient-related entries from an earlier split migration rollout; these were preserved. No rows in `supabase_migrations.schema_migrations` were manually rewritten.
 
 Read-only inventory after testing:
+
 - 19 public application tables, RLS enabled on 19/19.
 - 14 currency rows.
 - Zero Auth users, restaurants, memberships, branches, categories, menu items, ingredients, modifier groups, addresses, orders or order items.
