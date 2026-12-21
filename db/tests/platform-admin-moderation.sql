@@ -215,6 +215,33 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.admin_set_restaurant_publication(uuid,boolean)', 'EXECUTE') IS NOT TRUE THEN
     RAISE EXCEPTION 'Authenticated role must have RPC entrypoint grants, with admin-only checks inside';
   END IF;
+
+  IF position(
+       'published_branch_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'published_category_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'publishable_menu_item_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'can_publish boolean' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0 THEN
+    RAISE EXCEPTION 'Admin list RPC must expose all four publication readiness result fields';
+  END IF;
 END
 $acl$;
 
