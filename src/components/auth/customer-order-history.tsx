@@ -224,12 +224,14 @@ export function CustomerOrderHistory() {
                     </p>
                   </div>
                   {order.fulfillment_type === "delivery" ? (
-                                      <div>
-                                        <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
-                                        <p className="mt-1 text-sm leading-6 text-foreground">
-                                          {order.delivery_address}
-                                        </p>
-                                      </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {copy.address}
+                      </p>
+                      <p className="mt-1 text-sm leading-6 text-foreground">
+                        {order.delivery_address}
+                      </p>
+                    </div>
                   ) : null}
 
                   <div className="border-t border-border pt-3">
@@ -278,17 +280,17 @@ export function CustomerOrderHistory() {
                       </span>
                     </div>
                     {order.fulfillment_type === "delivery" ? (
-                                          <div className="flex justify-between gap-3 text-muted-foreground">
-                                            <span>{copy.deliveryFee}</span>
-                                            <span dir="ltr">
-                                              {formatCurrencyAmount(
-                                                order.delivery_fee,
-                                                order.currency_code,
-                                                order.currency_minor_units,
-                                                locale,
-                                              )}
-                                            </span>
-                                          </div>
+                      <div className="flex justify-between gap-3 text-muted-foreground">
+                        <span>{copy.deliveryFee}</span>
+                        <span dir="ltr">
+                          {formatCurrencyAmount(
+                            order.delivery_fee,
+                            order.currency_code,
+                            order.currency_minor_units,
+                            locale,
+                          )}
+                        </span>
+                      </div>
                     ) : null}
                     <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold text-primary">
                       <span>{copy.total}</span>
