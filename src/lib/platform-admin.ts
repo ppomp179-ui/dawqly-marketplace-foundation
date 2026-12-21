@@ -151,11 +151,10 @@ function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
     !Number.isInteger(value["publishable_menu_item_count"]) ||
     (value["publishable_menu_item_count"] as number) < 0 ||
     typeof value["can_publish"] !== "boolean" ||
-    value["can_publish"] !== (
-      (value["published_branch_count"] as number) > 0 &&
-      (value["published_category_count"] as number) > 0 &&
-      (value["publishable_menu_item_count"] as number) > 0
-    )
+    value["can_publish"] !==
+      ((value["published_branch_count"] as number) > 0 &&
+        (value["published_category_count"] as number) > 0 &&
+        (value["publishable_menu_item_count"] as number) > 0)
   ) {
     return null;
   }
