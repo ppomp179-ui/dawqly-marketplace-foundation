@@ -64,6 +64,11 @@ export function PlatformAdminDashboard() {
         publish: "اعتماد ونشر",
         unpublish: "إلغاء النشر",
         currency: "العملة",
+        branches: "الفروع المنشورة",
+        categories: "الأقسام المنشورة",
+        menuItems: "الوجبات المنشورة والمتاحة",
+        readyToPublish: "مستوفي لشروط النشر",
+        incomplete: "غير جاهز للنشر. أكمل بيانات الفرع والقائمة والوجبات أولًا.",
         slug: "الرابط",
         created: "تاريخ التسجيل",
         count: "مطاعم في هذه الصفحة",
@@ -101,6 +106,11 @@ export function PlatformAdminDashboard() {
         publish: "Approve and publish",
         unpublish: "Unpublish",
         currency: "Currency",
+        branches: "Published branches",
+        categories: "Published categories",
+        menuItems: "Published available meals",
+        readyToPublish: "Meets publication requirements",
+        incomplete: "Not ready to publish. Complete the branch, category and meal setup first.",
         slug: "Slug",
         created: "Created",
         count: "Restaurants on this page",
@@ -174,7 +184,11 @@ export function PlatformAdminDashboard() {
   }
 
   async function updatePublication(restaurant: PlatformAdminRestaurant) {
-    if (!config || busyRestaurantId) return;
+    if (
+      !config ||
+      busyRestaurantId ||
+      (!restaurant.is_published && !restaurant.can_publish)
+    ) return;
     setBusyRestaurantId(restaurant.id);
     setError(null);
     setFeedback(null);
@@ -327,11 +341,39 @@ export function PlatformAdminDashboard() {
                         {" · "}
                         {copy.created}: {new Date(restaurant.created_at).toLocaleDateString(locale)}
                       </p>
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                        <span className="rounded-lg bg-secondary px-2.5 py-1">
+                          {copy.branches}: {restaurant.published_branch_count}
+                        </span>
+                        <span className="rounded-lg bg-secondary px-2.5 py-1">
+                          {copy.categories}: {restaurant.published_category_count}
+                        </span>
+                        <span className="rounded-lg bg-secondary px-2.5 py-1">
+                          {copy.menuItems}: {restaurant.publishable_menu_item_count}
+                        </span>
+                      </div>
+                      <p
+                        className={
+                          restaurant.can_publish
+                            ? "mt-2 text-xs font-semibold text-emerald-700"
+                            : "mt-2 text-xs font-semibold text-amber-700"
+                        }
+                      >
+                        {restaurant.can_publish ? copy.readyToPublish : copy.incomplete}
+                      </p>
                     </div>
                     <Button
                       variant={restaurant.is_published ? "outline" : "default"}
                       onClick={() => void updatePublication(restaurant)}
-                      disabled={busyRestaurantId !== null}
+                      disabled={
+                        busyRestaurantId !== null ||
+                        (!restaurant.is_published && !restaurant.can_publish)
+                      }
+                      title={
+                        !restaurant.is_published && !restaurant.can_publish
+                          ? copy.incomplete
+                          : undefined
+                      }
                     >
                       {busyRestaurantId === restaurant.id
                         ? isArabic
