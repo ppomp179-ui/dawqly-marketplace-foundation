@@ -89,17 +89,47 @@ END
 $dine_in$;
 
 RESET ROLE;
+
+-- Simulate restaurant completion of a dine-in order: ready -> completed,
+-- without ever entering the delivery-only out_for_delivery state.
+UPDATE public.orders
+SET status='ready'
+WHERE customer_id='d1100000-0000-4000-8000-000000000001'
+  AND fulfillment_type='dine_in';
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','d1100000-0000-4000-8000-000000000002',true);
 SELECT set_config('request.jwt.claims','{"sub":"d1100000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
 DO $lifecycle$
+DECLARE
+  v_order_id uuid;
+  v_rejected boolean := false;
 BEGIN
   IF NOT dawqly_private.has_restaurant_role(
     'd1200000-0000-4000-8000-000000000001',
     ARRAY['owner']::public.restaurant_role[]
   ) THEN RAISE EXCEPTION 'Owner fixture was not created'; END IF;
+
+  SELECT id INTO v_order_id
+  FROM public.orders
+  WHERE customer_id='d1100000-0000-4000-8000-000000000001'
+    AND fulfillment_type='dine_in' AND status='ready';
+
+  BEGIN
+    PERFORM public.transition_order_status(v_order_id,'out_for_delivery');
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Dine-in order must not transition to out_for_delivery';
+  END IF;
+
+  PERFORM public.transition_order_status(v_order_id,'completed');
+  IF NOT EXISTS (SELECT 1 FROM public.orders WHERE id=v_order_id AND status='completed') THEN
+    RAISE EXCEPTION 'Dine-in order should transition directly from ready to completed';
+  END IF;
 END
 $lifecycle$;
 
+RESET ROLE;
 ROLLBACK;
 SELECT 'dine-in checkout, branch eligibility, idempotency and lifecycle tests passed' AS result;
