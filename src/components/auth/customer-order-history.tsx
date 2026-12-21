@@ -32,6 +32,7 @@ export function CustomerOrderHistory() {
         fulfillment: "طريقة الطلب",
         delivery: "توصيل",
         dineIn: "داخل المطعم",
+        served: "تم تقديم الطلب",
         loading: "جارٍ تحميل طلباتك...",
         empty: "لا توجد طلبات مرتبطة بهذا الحساب حتى الآن.",
         error: "تعذر تحميل سجل الطلبات. حاول مرة أخرى.",
@@ -58,6 +59,7 @@ export function CustomerOrderHistory() {
         fulfillment: "Order type",
         delivery: "Delivery",
         dineIn: "Dine-in",
+        served: "Served",
         loading: "Loading your orders...",
         empty: "There are no orders linked to this account yet.",
         error: "Could not load order history. Try again.",
@@ -80,7 +82,11 @@ export function CustomerOrderHistory() {
         cancelled: "Cancelled",
       };
 
-  const statusLabel = (orderStatus: CustomerOrderStatus) => {
+  const statusLabel = (
+    orderStatus: CustomerOrderStatus,
+    fulfillmentType: "delivery" | "dine_in",
+  ) => {
+    if (orderStatus === "completed" && fulfillmentType === "dine_in") return copy.served;
     const labels: Record<CustomerOrderStatus, string> = {
       pending: copy.pending,
       accepted: copy.accepted,
@@ -210,7 +216,7 @@ export function CustomerOrderHistory() {
                           : "rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-foreground"
                     }
                   >
-                    {statusLabel(order.status)}
+                    {statusLabel(order.status, order.fulfillment_type)}
                   </span>
                 </div>
 
