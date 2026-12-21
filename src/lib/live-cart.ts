@@ -6,7 +6,7 @@ export type LiveCartLine = {
   menuItemId: string;
   quantity: number;
   selectedOptionIds: string[];
-  removedIngredientIds: string[];
+  removedIngredientIds?: string[];
 };
 
 export type LiveCartDraft = {
@@ -94,7 +94,7 @@ export function getLiveCartLineKey(line: LiveCartLine): string {
   return JSON.stringify([
     line.menuItemId,
     [...line.selectedOptionIds].sort(),
-    [...line.removedIngredientIds].sort(),
+    [...(line.removedIngredientIds ?? [])].sort(),
   ]);
 }
 
