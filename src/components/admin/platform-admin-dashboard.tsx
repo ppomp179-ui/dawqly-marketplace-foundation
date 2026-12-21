@@ -184,11 +184,9 @@ export function PlatformAdminDashboard() {
   }
 
   async function updatePublication(restaurant: PlatformAdminRestaurant) {
-    if (
-      !config ||
-      busyRestaurantId ||
-      (!restaurant.is_published && !restaurant.can_publish)
-    ) return;
+    if (!config || busyRestaurantId || (!restaurant.is_published && !restaurant.can_publish)) {
+      return;
+    }
     setBusyRestaurantId(restaurant.id);
     setError(null);
     setFeedback(null);
