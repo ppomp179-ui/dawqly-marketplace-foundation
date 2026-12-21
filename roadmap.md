@@ -1,18 +1,18 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #82
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #83
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.**
 
-Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #82](docs/verified-project-state-2026-12-21-after-pr82.md).
+Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #83](docs/verified-project-state-2026-12-21-after-pr83.md).
 
-The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#82 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races and aligned the browser/PWA branding. The latest merged commit is `b37302fa72a6f1bd563c232fa9aaa03f1e787278`. The hosted Staging schema and SQL regression suite remain verified.
+The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#83 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races, aligned the browser/PWA branding and merged the guarded Cloudflare Workers Preview deployment path. The current main HEAD `f3a40b5e3ea70903b83958d7dfac83a1bce93a40` is a documentation-only verification update after the PR #83 code/infra merge `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. The hosted Staging schema and SQL regression suite remain verified.
 
 That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and a gated demo Preview deployment workflow is prepared, but no DAWQLY Worker has been published yet. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
 
 ## Verified repository, CI and Staging state
 
-- Main commit: `b37302fa72a6f1bd563c232fa9aaa03f1e787278`.
+- Main commit: `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`.
 - Main CI push run [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333): success.
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
