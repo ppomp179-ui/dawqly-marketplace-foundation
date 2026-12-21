@@ -7,6 +7,7 @@ import { formatCurrencyAmount } from "@/lib/money";
 import {
   createWorkspaceMenuItemModifierGroup,
   createWorkspaceModifierGroup,
+  deleteWorkspaceModifierGroup,
   createWorkspaceModifierOption,
   updateWorkspaceMenuItemModifierGroup,
   updateWorkspaceModifierGroup,
@@ -163,11 +164,9 @@ export function RestaurantMenuItemModifiers({
       } catch (error) {
         // Do not leave an unlinked group behind when the second half of creation fails.
         // A cleanup failure is tolerated; the tenant-scoped row remains unpublished.
-        await import("@/lib/restaurant-workspace")
-          .then(({ deleteWorkspaceModifierGroup }) =>
-            deleteWorkspaceModifierGroup(config, restaurantId, group.id),
-          )
-          .catch(() => undefined);
+        await deleteWorkspaceModifierGroup(config, restaurantId, group.id).catch(
+          () => undefined,
+        );
         throw error;
       }
       setGroupForm(EMPTY_GROUP);
