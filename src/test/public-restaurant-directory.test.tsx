@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LocaleProvider } from "@/contexts/locale-context";
@@ -71,6 +71,24 @@ function renderDirectory(initialQuery = "") {
       <PublicRestaurantDirectory initialQuery={initialQuery} />
     </LocaleProvider>,
   );
+}
+
+function deferred<T>() {
+  let resolve!: (value: T | PromiseLike<T>) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+function requestSignal(callIndex: number): AbortSignal {
+  const options = mocks.fetchPublishedRestaurants.mock.calls[callIndex]?.[0] as
+    { signal?: AbortSignal } | undefined;
+  if (!options?.signal)
+    throw new Error(`Request ${callIndex + 1} did not receive an abort signal.`);
+  return options.signal;
 }
 
 beforeEach(() => {
