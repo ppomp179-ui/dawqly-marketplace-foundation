@@ -6,6 +6,7 @@ export type LiveCartLine = {
   menuItemId: string;
   quantity: number;
   selectedOptionIds: string[];
+  removedIngredientIds: string[];
 };
 
 export type LiveCartDraft = {
@@ -54,17 +55,29 @@ export function parseLiveCart(value: unknown): LiveCartDraft | null {
       (rawLine["quantity"] as number) > MAX_LIVE_CART_QUANTITY ||
       !Array.isArray(rawLine["selectedOptionIds"]) ||
       rawLine["selectedOptionIds"].length > 40 ||
-      rawLine["selectedOptionIds"].some((id) => typeof id !== "string" || !UUID.test(id))
+      rawLine["selectedOptionIds"].some((id) => typeof id !== "string" || !UUID.test(id)) ||
+      (rawLine["removedIngredientIds"] !== undefined &&
+        (!Array.isArray(rawLine["removedIngredientIds"]) ||
+          rawLine["removedIngredientIds"].length > 40 ||
+          rawLine["removedIngredientIds"].some(
+            (id) => typeof id !== "string" || !UUID.test(id),
+          )))
     ) {
       return null;
     }
 
     const optionIds = [...new Set(rawLine["selectedOptionIds"] as string[])].sort();
     if (optionIds.length !== rawLine["selectedOptionIds"].length) return null;
+    const rawRemoved = Array.isArray(rawLine["removedIngredientIds"])
+      ? (rawLine["removedIngredientIds"] as string[])
+      : [];
+    const removedIngredientIds = [...new Set(rawRemoved)].sort();
+    if (removedIngredientIds.length !== rawRemoved.length) return null;
     const line: LiveCartLine = {
       menuItemId: rawLine["menuItemId"],
       quantity: rawLine["quantity"] as number,
       selectedOptionIds: optionIds,
+      removedIngredientIds,
     };
     const key = getLiveCartLineKey(line);
     if (seen.has(key)) return null;
@@ -80,7 +93,11 @@ export function parseLiveCart(value: unknown): LiveCartDraft | null {
 }
 
 export function getLiveCartLineKey(line: LiveCartLine): string {
-  return JSON.stringify([line.menuItemId, [...line.selectedOptionIds].sort()]);
+  return JSON.stringify([
+    line.menuItemId,
+    [...line.selectedOptionIds].sort(),
+    [...line.removedIngredientIds].sort(),
+  ]);
 }
 
 /**
@@ -94,6 +111,7 @@ export function addLiveCartItem(
   restaurantSlug: string,
   menuItemId: string,
   selectedOptionIds: string[] = [],
+  removedIngredientIds: string[] = [],
 ): LiveCartDraft | null {
   if (
     !UUID.test(restaurantId) ||
@@ -102,7 +120,11 @@ export function addLiveCartItem(
     !Array.isArray(selectedOptionIds) ||
     selectedOptionIds.length > 40 ||
     selectedOptionIds.some((id) => typeof id !== "string" || !UUID.test(id)) ||
-    new Set(selectedOptionIds).size !== selectedOptionIds.length
+    new Set(selectedOptionIds).size !== selectedOptionIds.length ||
+    !Array.isArray(removedIngredientIds) ||
+    removedIngredientIds.length > 40 ||
+    removedIngredientIds.some((id) => typeof id !== "string" || !UUID.test(id)) ||
+    new Set(removedIngredientIds).size !== removedIngredientIds.length
   ) {
     return null;
   }
@@ -114,6 +136,7 @@ export function addLiveCartItem(
     menuItemId,
     quantity: 1,
     selectedOptionIds: [...selectedOptionIds].sort(),
+    removedIngredientIds: [...removedIngredientIds].sort(),
   };
   const key = getLiveCartLineKey(incoming);
   const lines = cart?.lines ?? [];
