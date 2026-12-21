@@ -24,6 +24,11 @@ export type RestaurantOrderItem = {
   unit_price: string;
   quantity: number;
   selected_options: RestaurantOrderOption[];
+  removed_ingredients: Array<{
+    ingredient_id: string;
+    name_ar: string;
+    name_en: string;
+  }>;
   line_total: string;
 };
 
@@ -280,12 +285,36 @@ function parseOptions(value: unknown): RestaurantOrderOption[] | null {
   return parsed;
 }
 
+function parseRemovedIngredients(value: unknown): RestaurantOrderItem["removed_ingredients"] | null {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const parsed: RestaurantOrderItem["removed_ingredients"] = [];
+  for (const ingredient of value) {
+    if (
+      !isRecord(ingredient) ||
+      typeof ingredient["ingredient_id"] !== "string" ||
+      !UUID.test(ingredient["ingredient_id"]) ||
+      !isText(ingredient["name_ar"], 160) ||
+      !isText(ingredient["name_en"], 160)
+    ) {
+      return null;
+    }
+    parsed.push({
+      ingredient_id: ingredient["ingredient_id"],
+      name_ar: ingredient["name_ar"],
+      name_en: ingredient["name_en"],
+    });
+  }
+  return parsed;
+}
+
 function parseItem(
   value: Record<string, unknown>,
   restaurantId: string,
   orderIds: Set<string>,
 ): RestaurantOrderItem {
   const options = parseOptions(value["selected_options"]);
+  const removedIngredients = parseRemovedIngredients(value["removed_ingredients"]);
   const menuItemId = value["menu_item_id"];
   if (
     typeof value["id"] !== "string" ||
@@ -303,6 +332,7 @@ function parseItem(
     !isText(value["line_total"], 128) ||
     !DECIMAL.test(value["line_total"]) ||
     options === null ||
+    removedIngredients === null ||
     value["restaurant_id"] !== restaurantId
   ) {
     throw new RestaurantOrderError("An order item failed validation or tenant checks.", "server");
@@ -316,6 +346,7 @@ function parseItem(
     unit_price: value["unit_price"],
     quantity: value["quantity"] as number,
     selected_options: options,
+    removed_ingredients: removedIngredients,
     line_total: value["line_total"],
   };
 }
@@ -355,7 +386,7 @@ export async function fetchRestaurantOrders(
   const itemsUrl = requestUrl(config, "/rest/v1/order_items");
   itemsUrl.searchParams.set(
     "select",
-    "id,restaurant_id,order_id,menu_item_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,line_total::text",
+    "id,restaurant_id,order_id,menu_item_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,removed_ingredients,line_total::text",
   );
   itemsUrl.searchParams.set("restaurant_id", `eq.${restaurantId}`);
   itemsUrl.searchParams.set("order_id", `in.(${[...orderIds].join(",")})`);
