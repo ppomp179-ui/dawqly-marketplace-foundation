@@ -520,6 +520,7 @@ export function LiveCartCheckout() {
         menu_item_id: line.menuItemId,
         quantity: line.quantity,
         selected_option_ids: line.selectedOptionIds,
+        removed_ingredient_ids: line.removedIngredientIds ?? [],
       })),
     };
     const fingerprint = JSON.stringify(requestBody);
