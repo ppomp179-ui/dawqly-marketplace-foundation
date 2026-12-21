@@ -126,6 +126,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/dine-in-order-support.sql
 
+      - name: Verify modifier group, option and assignment tenant isolation
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/restaurant-modifier-rls.sql
+
       - name: Verify effective table/function ACLs and future defaults
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
