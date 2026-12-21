@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-21 after PR #83.** Current main: `f3a40b5e3ea70903b83958d7dfac83a1bce93a40` (a documentation-only verification commit after the PR #83 deployment-path merge). PRs #79–#83 are merged: hosted checkout snapshot repair, verified phase roadmap, Auth session-race protection, DAWQLY PWA/brand alignment, and a guarded Cloudflare Workers Preview deployment path. Main CI and the Cloudflare Workers dry run passed. The deployment workflow is intentionally skipped until secure Cloudflare credentials and an explicit opt-in are configured. No DAWQLY Worker is publicly deployed yet. It is **not production-ready**: Production remains on its original two-migration baseline, real hosted Auth/browser acceptance and live catalogue data remain outstanding. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr83.md).
+> **Verified 2026-12-21 after PR #87.** Current main: `805b070e586b94c206162d5aa4c51dc93cb8a8d5` (a documentation-only verification commit after the PR #83 deployment-path merge). PRs #79–#87 are merged: hosted checkout snapshot repair, verified phase roadmap, Auth session-race protection, DAWQLY PWA/brand alignment, a guarded Cloudflare Workers Preview deployment path, and fixed live-directory stale pagination/query state with regression tests. Main CI run [50867869944](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50867869944) and Cloudflare Workers dry run [50867870037](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50867870037) passed. The deployment workflow is intentionally skipped until secure Cloudflare credentials and an explicit opt-in are configured. No DAWQLY Worker is publicly deployed yet. It is **not production-ready**: Production remains on its original two-migration baseline, real hosted Auth/browser acceptance and live catalogue data remain outstanding. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr87.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -50,7 +50,7 @@ A regression test checks that every manifest icon and service-worker pre-cache e
 
 ## Current verification — 2026-12-21 after PR #83
 
-The current main HEAD is `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`, a documentation-only verification update after PR #83. The latest application/hosting merge is PR #83 at `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. PRs #79–#83 are merged.
+The current main HEAD is `805b070e586b94c206162d5aa4c51dc93cb8a8d5`, a documentation-only verification update after PR #83. The latest application/hosting merge is PR #83 at `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. PRs #79–#83 are merged.
 
 - Main CI after the report update [50865037734](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865037734): success.
 - Main Cloudflare Workers dry run on the PR #83 merge [50864780052](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864780052): success.
