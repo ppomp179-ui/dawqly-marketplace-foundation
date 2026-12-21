@@ -1,8 +1,8 @@
-# DAWQLY execution roadmap — verified 2026-12-21
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #75
 
 ## Current release status
 
-**Not production-ready.** The marketplace is functional in demo mode. Live catalogue reading, gated customer Auth/profile/address, customer order history, restaurant onboarding/workspace, live cart/checkout UI, guest Auth, delivery and dine-in order paths, and restaurant order lifecycle code are present in main; live backend operations remain gated. The connected Production database is behind the repository's migration state, contains no Auth users or restaurant/customer records and has not been activated for live ordering.
+**Not production-ready.** The marketplace is functional in demo mode. The current main branch includes live-catalogue adapters, gated customer and guest Auth, profiles/addresses/order history, restaurant workspaces, delivery and dine-in checkout RPCs, ingredients/modifiers, restaurant order lifecycle, audit history, platform-admin restaurant moderation and publication-readiness database guards. Live backend operations remain gated. Production is still at its original two-migration baseline; hosted Staging has the order foundation but its migration ledger does not yet exactly match current main.
 
 The CI workflow runs against each pull request and push to `main`, covering dependency audit, TypeScript, lint, formatting, unit tests and production build. Check the run attached to the exact commit under review; earlier green runs do not verify later commits.
 
@@ -46,7 +46,8 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Dine-in defaults disabled for newly created branches; manager must opt in.
 - [x] Real local Auth + PostgREST HTTP integration has passed on a disposable local Supabase stack, including the restaurant delivery handoff lifecycle and role-limited audit-history reads.
 - [x] Typed and validated frontend RPC adapter exists in src/lib/checkout-rpc.ts.
-- [x] Apply all fifteen repository migrations to a dedicated hosted Staging project and run SQL/RLS/ACL/tenant/delivery/dine-in regression suites.
+- [x] Provision a separate hosted DAWQLY-Staging project and apply the core order, Auth, address, dine-in, ingredient and platform-admin schema migrations; run the documented hosted SQL/RLS/ACL regression scripts.
+- [ ] Reconcile the Staging migration ledger: it contains a legacy `20261221170000_order_item_ingredient_removals` entry with no matching current migration file, while current main's final `20261221200000_publication_guard_advisory_lock.sql` is not recorded as applied. Preserve migration history; do not edit ledger rows manually.
 - [ ] Verify all live HTTP customer Auth/PostgREST flows against hosted Staging with real project Auth settings and actual JWTs.
 - [ ] Reconcile the Production migration ledger and apply to Production only after staging, backup/rollback and owner approval.
 - [x] Integrate delivery and dine-in live cart/checkout behind explicit feature gates; demo checkout remains separate and real submission remains disabled in Production until the order migrations are staged and deployed.
@@ -61,7 +62,8 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [x] Owner/manager/editor dashboard for menu, modifier, branch, hours and delivery-zone management.
 - [x] Server-side role-checked order lifecycle transitions and restaurant delivery handoff.
 - [x] Record successful order-status changes in audit_events with actor ID and previous/next state; owners/managers can read the log, while editors and customers cannot.
-- [ ] Platform administration, restaurant approval, user/role management and reporting.
+- [x] Platform-admin restaurant moderation/listing and approval RPCs with catalog-completeness checks and audit history.
+- [ ] Platform-admin user/role management, broader reporting and operational analytics.
 - [ ] Notifications and operational monitoring after core order flows are stable.
 
 ## Phase 5 — communications and advanced capabilities
@@ -74,6 +76,16 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [ ] Offline data synchronization, resilient form submission and weak-network workflows after web pilot acceptance.
 - [ ] Native mobile app packaging, if the pilot demonstrates a need.
 
+## Hosted Staging verification snapshot — 2026-12-21 after PR #75
+
+Read-only inspection of `DAWQLY-Staging` (`mpgutfjcfuaudzddkuhw`) found 19 public application tables with RLS enabled, the order/order-item/customer-address tables, and 14 currency rows. There are no Auth users, restaurants, branches, menu items, orders or customer addresses. No Edge Functions are registered.
+
+Staging's 19 migration-ledger entries do not map exactly to the current 19-file repository sequence: the ledger includes the legacy `20261221170000_order_item_ingredient_removals` name without a matching file in current main, while `20261221200000_publication_guard_advisory_lock.sql` is not recorded as applied. Do not delete/rename history or push migration 20 until the mapping and repeatable sequence are reviewed.
+
+Effective Staging table ACL inspection found no `TRUNCATE`, `REFERENCES` or `TRIGGER` grants for `anon` or `authenticated`. `anon` has no table write grants. The current Staging Security Advisor reports seven authenticated SECURITY DEFINER RPC warnings; the intended RPCs need a function-by-function human review and retained negative tests. Fourteen unused-index findings are informational and should be assessed only after representative workload exists.
+
+The current main commit `5ca8e93fcc9ebe4160a8641dbd339195549823ad` passed main CI and the disposable local Supabase Auth/PostgREST HTTP integration workflow. These are not hosted browser/Auth acceptance results.
+
 ## Production verification snapshot — 2026-12-21
 
 Read-only inspection of the connected DAWQLY-Production Supabase project found:
@@ -85,18 +97,20 @@ Read-only inspection of the connected DAWQLY-Production Supabase project found:
 - No orders or order_items tables.
 - No submit_order or transition_order_status RPCs.
 - Only two migration ledger entries: 20261217130527_dawqly_phase2_initial_schema and 20261217130942_dawqly_currency_fk_index.
-- The repository contains thirteen later migrations, including secure order storage, checkout hardening, function ACLs, least-privilege ACLs, restaurant-creation quota, Auth profile creation, customer addresses, delivery lifecycle, order auditing, order policy/index hardening, anonymous Auth guards and dine-in order support. None is applied to Production.
+- Current main contains 19 migration files in total (two original baseline migrations plus 17 later migrations), adding secure order storage, checkout hardening, function/table ACLs, restaurant-creation quota, Auth profiles, customer addresses, delivery lifecycle, order auditing, policy/index hardening, anonymous Auth guards, dine-in orders, ingredient customization, platform-admin moderation and publication-readiness enforcement. None of those later migrations is applied to Production.
 - Direct has_table_privilege inspection found anon and authenticated retain broad table privileges on Production tables, including TRUNCATE. RLS does not control TRUNCATE. The tested F22 ACL migration corrects this in a disposable database but is not yet deployed.
 - Production create_restaurant has not received the repository's 3-per-24-hour rate-limit migration.
 - Two Production Security Advisor warnings remain for the authenticated SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their live definitions have empty search_path, deny anon execution and contain authentication/owner checks; the Advisor findings remain open, not marked resolved.
 
-See docs/production-release-gates-2026-12-19.md for the evidence and safe sequence.
+See docs/production-release-gates-2026-12-19.md for the historical Production evidence and [docs/verified-project-state-2026-12-21-after-pr75.md](docs/verified-project-state-2026-12-21-after-pr75.md) for the latest Staging/Production comparison and release gates.
 
 ## Mandatory release gates
 
-- [x] Separate hosted DAWQLY-Staging provisioned and fifteen-migration SQL/RLS/ACL tests passed.
-- [ ] Hosted Staging end-to-end tests using configured Auth providers, real JWT sessions and production-like PostgREST requests.
-- [ ] Exact migration sequence/ledger comparison, migration dry run and rollback verification.
+- [x] Separate hosted DAWQLY-Staging project provisioned; live inspection confirms 19 RLS-enabled public tables, order schema, scoped table ACLs and core hosted SQL regression checks.
+- [ ] Hosted Staging end-to-end tests using configured Auth providers, disposable real JWT sessions and production-like PostgREST requests; cover customer, guest, owner, manager, editor and platform-admin permissions.
+- [ ] Reconcile the Staging legacy migration-ledger entry against current repository files; preserve historical rows and verify exact schema state.
+- [ ] Apply the final publication-guard advisory-lock migration to Staging only after the history discrepancy is resolved; run concurrent checkout/catalog-edit and rollback tests.
+- [ ] Exact Production migration sequence/ledger comparison, migration dry run and rollback verification.
 - [ ] Least-privilege ACL matrix confirmed for anon, authenticated and service_role; no client structural privileges.
 - [ ] Restaurant-creation quota verified with sequential and concurrent requests.
 - [ ] Hosted RLS and cross-tenant tests passed.
@@ -106,7 +120,7 @@ See docs/production-release-gates-2026-12-19.md for the evidence and safe sequen
 - [x] Delivery and dine-in SQL/RLS/lifecycle rules verified on Staging and disposable PostgreSQL.
 - [ ] Hosted end-to-end order acceptance with real restaurant records and customers.
 - [ ] Payment and delivery provider policies and integrations verified.
-- [ ] Public hosting/domain, production environment configuration, backup, observability and rollback confirmed.
+- [ ] Public hosting/domain and preview deployment selected and verified; Production environment configuration, backup, observability and rollback confirmed.
 - [ ] Human owner approves production migration window and public launch.
 
 **PWA scope clarification:** offline mode currently provides only a static shell fallback. It does not make restaurant/menu records, customer sessions, carts or orders available offline.

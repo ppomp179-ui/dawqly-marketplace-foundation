@@ -1,5 +1,7 @@
 # DAWQLY Marketplace
 
+> **Verified 2026-12-21 after PR #75.** Current main: `5ca8e93fcc9ebe4160a8641dbd339195549823ad`. The codebase includes the marketplace, customer and restaurant workflows, delivery/dine-in checkout RPCs, platform-admin restaurant moderation and database publication-readiness enforcement. It is **not production-ready**: Staging has an unresolved migration-history mismatch and no test identities/catalogue data, Production remains at its two-migration baseline, and no public deployment is linked. See [the current verified state report](docs/verified-project-state-2026-12-21-after-pr75.md).
+
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
 ## Current application state
@@ -13,7 +15,7 @@ Demo mode remains the default. The application has several implemented features 
 - **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
 - **Customer order history:** a read-only account panel and /orders page are implemented behind VITE_DAWQLY_ORDER_HISTORY_MODE=live. They display server-stored order/item snapshots and status; they do not submit orders.
 - **Live cart and checkout UI:** /cart renders the live cart/checkout view when live catalogue mode is selected. Delivery orders submit menu/modifier IDs, branch, delivery zone and address details to the secure submit_order RPC. Dine-in orders use a separate submit_dine_in_order RPC and send no delivery zone/address; the server derives prices and keeps delivery fees at zero. The branch must explicitly enable dine-in (new branches default to disabled). The submission gate remains OFF until VITE_DAWQLY_LIVE_CHECKOUT=true, Auth is enabled, the session is valid, and the required backend migrations have passed hosted Staging and Production release gates.
-- **Restaurant workspace:** the code includes restaurant/branch, category/menu, business-hours and delivery-zone management, branch-level dine-in opt-in, plus a role-gated order queue. Delivery orders use the restaurant-managed out-for-delivery stage; dine-in orders move from ready directly to completed/served. Successful status changes are recorded in a protected audit log with the actor and before/after states; the log is readable by restaurant owners/managers only. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
+- **Restaurant workspace:** the code includes restaurant/branch, category/menu, ingredients, modifier groups/options, business-hours and delivery-zone management, branch-level dine-in opt-in, plus a role-gated order queue. Delivery orders use the restaurant-managed out-for-delivery stage; dine-in orders move from ready directly to completed/served. Successful status changes are recorded in a protected audit log with the actor and before/after states; the log is readable by restaurant owners/managers only. A platform-admin moderation page and approval RPCs are also implemented; approval requires a complete published catalogue. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
@@ -34,9 +36,9 @@ The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only i
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains thirteen later migrations after the original two-entry baseline. They add secure order storage, checkout hardening, function ACLs, least-privilege table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, the restaurant delivery lifecycle, order-status auditing, consolidated read policies, order foreign-key indexes, anonymous-session privilege boundaries and the dine-in order workflow. None of these later migrations is recorded as applied in Production.
+The repository currently contains 19 ordered migration files in total. They include secure order storage, checkout hardening, function/table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, delivery lifecycle, order-status auditing, policy/index hardening, anonymous-session boundaries, dine-in orders, ingredient customization, platform-admin moderation and restaurant publication-readiness enforcement. Production still records only its original two migrations; none of the later migrations is applied there.
 
-The latest read-only Production inspection before this update found warnings for authenticated execution of SECURITY DEFINER functions create_restaurant and set_restaurant_member. Their Production definitions use an empty search_path and ownership checks; later Staging-only code adds explicit anonymous-user restrictions and further role-boundary tests. The Production database has not received those later migrations.
+The latest read-only Production inspection found warnings for authenticated execution of the SECURITY DEFINER functions `create_restaurant` and `set_restaurant_member`. Their Production definitions use an empty `search_path` and ownership checks; later repository/Staging code adds anonymous-user restrictions and further role-boundary tests. The Production database has not received those later migrations.
 
 See docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for evidence and rollout constraints.
 
@@ -46,11 +48,21 @@ The installable PWA shell is implemented. The web app manifest and application i
 
 A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message.
 
-## Current verification
+## Current verification — 2026-12-21 after PR #75
 
-The GitHub Actions CI workflow runs on every pull request and push to main. It performs dependency auditing, TypeScript checks, ESLint, Prettier, unit tests and the production build. Verify the run attached to the exact commit before relying on its result; a green run on an earlier commit does not validate later changes.
+The exact current `main` commit is `5ca8e93fcc9ebe4160a8641dbd339195549823ad`. GitHub Actions reports success for the current CI run and the current disposable local Supabase Auth/PostgREST HTTP integration run. These cover the current code in CI and disposable environments; they do not prove that hosted Production is ready.
 
-Separate SQL and local Supabase Auth/PostgREST workflows verify disposable environments. A dedicated hosted Supabase project named DAWQLY-Staging is provisioned separately from Production. Its 15-entry migration chain, including dine-in order support and anonymous-session guards, passed hosted Staging SQL/RLS/ACL tests. The latest merged commit also passed main CI and Cloudflare Workers dry-run; local Supabase Auth/PostgREST verification is tracked separately. This does not mean that Production migrations have been applied or that the website is deployed.
+A separate hosted project, `DAWQLY-Staging` (`mpgutfjcfuaudzddkuhw`), is healthy. Read-only inspection found 19 public tables with RLS enabled, the order and customer-address schema, and no customer, restaurant, menu or order records. Client roles do not have `TRUNCATE`, `REFERENCES` or `TRIGGER` on the application tables, and `anon` has no table-write grants.
+
+**Staging migration history is not yet aligned with the current repository.** The Staging ledger has 19 entries but includes the historical name `20261221170000_order_item_ingredient_removals`, for which there is no matching migration file in current `main`; the current repository's final advisory-lock migration `20261221200000_publication_guard_advisory_lock.sql` is not recorded as applied. Do not rewrite the migration ledger manually or push the remaining migration until this is reconciled.
+
+The Staging Security Advisor currently reports seven warnings for authenticated execution of SECURITY DEFINER RPCs: platform-admin listing/publication, restaurant creation/member management, delivery/dine-in submission and order status transition. The functions inspected use a fixed empty `search_path`, deny anonymous execution and contain operation-specific identity/role/input checks. These warnings require documented function-by-function human review; they must not be suppressed merely to clear the dashboard. Fourteen unused-index informational findings are not a basis for index deletion because Staging has no representative workload.
+
+The connected Production project remains at the original two-migration baseline with 16 public tables, RLS enabled, 14 currency rows, no users/restaurants/orders and broad historical table privileges that must be corrected through the reviewed least-privilege rollout. No Production migration, seed, permission change or deployment was performed.
+
+Current linked-account checks found no Vercel project for this repository and no Cloudflare Pages project. A Cloudflare compatibility dry-run is not a live deployment. Public hosting, hosted real-user Auth/JWT/browser acceptance, Staging fixtures and Production release approval remain outstanding.
+
+See [docs/verified-project-state-2026-12-21-after-pr75.md](docs/verified-project-state-2026-12-21-after-pr75.md) for the detailed live snapshot and ordered release gates. Earlier historical audits remain useful as records of earlier inspections, but their migration counts and staging state should not be treated as current.
 
 ## Local development
 
@@ -83,4 +95,5 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - roadmap.md — project status and remaining release gates.
 - docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
-- docs/production-readiness-audit-2026-12-20.md — current read-only Production findings and release blockers.
+- docs/production-readiness-audit-2026-12-20.md — historical read-only Production findings and release blockers.
+- docs/verified-project-state-2026-12-21-after-pr75.md — current repository, Staging, Production and hosting verification after PR #75.
