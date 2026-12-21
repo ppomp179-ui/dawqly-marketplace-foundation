@@ -40,7 +40,7 @@ The current main branch contains 21 ordered migration files in total (two origin
 
 The latest read-only Production inspection found warnings for authenticated execution of the SECURITY DEFINER functions `create_restaurant` and `set_restaurant_member`. Their Production definitions use an empty `search_path` and ownership checks; later repository/Staging code adds anonymous-user restrictions and further role-boundary tests. The Production database has not received those later migrations.
 
-See [docs/verified-project-state-2026-12-21-after-pr77.md](docs/verified-project-state-2026-12-21-after-pr77.md) for the latest Staging regression result and release gates, plus docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for the historical Production evidence.
+See [docs/verified-project-state-2026-12-21-after-pr79.md](docs/verified-project-state-2026-12-21-after-pr79.md) for the latest Staging regression result and release gates, plus docs/production-readiness-audit-2026-12-20.md and docs/production-release-gates-2026-12-19.md for the historical Production evidence.
 
 ## PWA and offline behavior
 
@@ -50,7 +50,7 @@ A regression test checks that every manifest icon and service-worker pre-cache e
 
 ## Current verification — 2026-12-21 after PR #79
 
-The verified main commit is `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. PR #79 was merged after all three PR checks passed: app CI, disposable PostgreSQL SQL staging, and disposable local Supabase Auth/PostgREST HTTP integration. The main-commit CI push workflow also passed; the corresponding main push Supabase HTTP workflow was still running at the time of the report.
+The verified main commit is `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. PR #79 was merged after all three PR checks passed: app CI, disposable PostgreSQL SQL staging, and disposable local Supabase Auth/PostgREST HTTP integration. The main-commit CI push workflow [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333) and main push Supabase HTTP workflow [50858177986](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858177986) both passed.
 
 The separate hosted `DAWQLY-Staging` project (`mpgutfjcfuaudzddkuhw`) is healthy. It now has 22 migration-ledger entries, preserving its two historic ingredient entries and adding the advisory-lock publication guard, admin readiness metrics and ingredient snapshot contract repair. All 19 public application tables have RLS enabled. No client structural privileges (`TRUNCATE`, `REFERENCES`, `TRIGGER`) remain on public application tables, and `anon` has no table-write grants.
 
