@@ -63,6 +63,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         address: "عنوان التوصيل",
         items: "الوجبات",
         quantity: "الكمية",
+        removedIngredients: "بدون",
         subtotal: "قيمة الوجبات",
         delivery: "التوصيل",
         total: "الإجمالي",
@@ -107,6 +108,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         address: "Delivery address",
         items: "Items",
         quantity: "Qty",
+        removedIngredients: "Without",
         subtotal: "Items subtotal",
         delivery: "Delivery",
         total: "Total",
@@ -397,6 +399,16 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                             <p className="mt-1 text-xs leading-5 text-muted-foreground">
                               {item.selected_options
                                 .map((option) => (isArabic ? option.name_ar : option.name_en))
+                                .join("، ")}
+                            </p>
+                          ) : null}
+                          {item.removed_ingredients.length > 0 ? (
+                            <p className="mt-1 text-xs leading-5 text-amber-700">
+                              <b>{copy.removedIngredients}:</b>{" "}
+                              {item.removed_ingredients
+                                .map((ingredient) =>
+                                  isArabic ? ingredient.name_ar : ingredient.name_en,
+                                )
                                 .join("، ")}
                             </p>
                           ) : null}
