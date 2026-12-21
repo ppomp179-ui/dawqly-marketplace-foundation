@@ -260,8 +260,7 @@ function parseRemovedIngredients(value: unknown): CustomerOrderItem["removed_ing
       !UUID.test(ingredient["id"]) ||
       typeof ingredient["name_ar"] !== "string" ||
       typeof ingredient["name_en"] !== "string" ||
-      (ingredient["allergen_code"] !== null &&
-        typeof ingredient["allergen_code"] !== "string")
+      (ingredient["allergen_code"] !== null && typeof ingredient["allergen_code"] !== "string")
     ) {
       return null;
     }
