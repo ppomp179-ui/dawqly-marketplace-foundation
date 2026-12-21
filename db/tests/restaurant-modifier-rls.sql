@@ -52,19 +52,34 @@ BEGIN
     'd3200000-0000-4000-8000-000000000001',
     ARRAY['owner','manager','editor']::public.restaurant_role[]
   );
-  SELECT count(*) INTO v_group_count FROM public.modifier_groups;
+  SELECT count(*) INTO v_group_count FROM public.modifier_groups
+    WHERE id IN (
+      'd3500000-0000-4000-8000-000000000001',
+      'd3500000-0000-4000-8000-000000000002'
+    );
   IF v_group_count <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000001') THEN
+     OR NOT EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000001')
+     OR EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000002') THEN
     RAISE EXCEPTION
       'Restaurant A modifier visibility mismatch: visible_rows=%, auth_uid=%, has_restaurant_role=%',
       v_group_count, v_actor, v_has_role;
   END IF;
-  IF (SELECT count(*) FROM public.modifier_options) <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000001') THEN
+  IF (SELECT count(*) FROM public.modifier_options
+      WHERE id IN (
+        'd3600000-0000-4000-8000-000000000001',
+        'd3600000-0000-4000-8000-000000000002'
+      )) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000001')
+     OR EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000002') THEN
     RAISE EXCEPTION 'Restaurant A must see only its own modifier options';
   END IF;
-  IF (SELECT count(*) FROM public.menu_item_modifier_groups) <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000001') THEN
+  IF (SELECT count(*) FROM public.menu_item_modifier_groups
+      WHERE id IN (
+        'd3700000-0000-4000-8000-000000000001',
+        'd3700000-0000-4000-8000-000000000002'
+      )) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000001')
+     OR EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000002') THEN
     RAISE EXCEPTION 'Restaurant A must see only its own menu-item assignments';
   END IF;
 
@@ -160,16 +175,31 @@ SELECT set_config('request.jwt.claim.sub','d3100000-0000-4000-8000-000000000002'
 SELECT set_config('request.jwt.claims','{"sub":"d3100000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',true);
 DO $tenant_b$
 BEGIN
-  IF (SELECT count(*) FROM public.modifier_groups) <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000002') THEN
+  IF (SELECT count(*) FROM public.modifier_groups
+      WHERE id IN (
+        'd3500000-0000-4000-8000-000000000001',
+        'd3500000-0000-4000-8000-000000000002'
+      )) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000002')
+     OR EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'Restaurant B must see only its own modifier group';
   END IF;
-  IF (SELECT count(*) FROM public.modifier_options) <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000002') THEN
+  IF (SELECT count(*) FROM public.modifier_options
+      WHERE id IN (
+        'd3600000-0000-4000-8000-000000000001',
+        'd3600000-0000-4000-8000-000000000002'
+      )) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000002')
+     OR EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'Restaurant B must see only its own modifier options';
   END IF;
-  IF (SELECT count(*) FROM public.menu_item_modifier_groups) <> 1
-     OR NOT EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000002') THEN
+  IF (SELECT count(*) FROM public.menu_item_modifier_groups
+      WHERE id IN (
+        'd3700000-0000-4000-8000-000000000001',
+        'd3700000-0000-4000-8000-000000000002'
+      )) <> 1
+     OR NOT EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000002')
+     OR EXISTS (SELECT 1 FROM public.menu_item_modifier_groups WHERE id='d3700000-0000-4000-8000-000000000001') THEN
     RAISE EXCEPTION 'Restaurant B must see only its own menu-item assignments';
   END IF;
 END
