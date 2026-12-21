@@ -916,27 +916,25 @@ export function LiveCartCheckout() {
                       {copy.addressError}
                     </p>
                   ) : null}
-                  {fulfillmentType === "delivery" ? (
-                                      {addresses.length > 0 ? (
-                                        <div className="space-y-2">
-                                          <label htmlFor="live-checkout-address" className="text-sm font-semibold">
-                                            {copy.savedAddress}
-                                          </label>
-                                          <select
-                                            id="live-checkout-address"
-                                            value={selectedAddressId}
-                                            onChange={(event) => chooseAddress(event.target.value)}
-                                            className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
-                                          >
-                                            <option value="manual">{copy.manualAddress}</option>
-                                            {addresses.map((address) => (
-                                              <option key={address.id} value={address.id}>
-                                                {address.city} · {address.address_line}
-                                              </option>
-                                            ))}
-                                          </select>
-                                        </div>
-                                      ) : null}
+                  {fulfillmentType === "delivery" && addresses.length > 0 ? (
+                    <div className="space-y-2">
+                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">
+                        {copy.savedAddress}
+                      </label>
+                      <select
+                        id="live-checkout-address"
+                        value={selectedAddressId}
+                        onChange={(event) => chooseAddress(event.target.value)}
+                        className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        <option value="manual">{copy.manualAddress}</option>
+                        {addresses.map((address) => (
+                          <option key={address.id} value={address.id}>
+                            {address.city} · {address.address_line}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   ) : null}
                   <LocalizedField
                     id="live-checkout-name"
@@ -957,32 +955,32 @@ export function LiveCartCheckout() {
                   />
                   {fulfillmentType === "delivery" ? (
                     <LocalizedField
-                    id="live-checkout-city"
-                    label={copy.city}
-                    value={fields.city}
-                    onChange={(value) => updateField("city", value)}
-                    required
-                    maxLength={120}
-                  />
+                      id="live-checkout-city"
+                      label={copy.city}
+                      value={fields.city}
+                      onChange={(value) => updateField("city", value)}
+                      required
+                      maxLength={120}
+                    />
                   ) : null}
                   {fulfillmentType === "delivery" ? (
                     <LocalizedField
-                    id="live-checkout-address"
-                    label={copy.address}
-                    value={fields.addressLine}
-                    onChange={(value) => updateField("addressLine", value)}
-                    required
-                    maxLength={500}
-                  />
+                      id="live-checkout-address"
+                      label={copy.address}
+                      value={fields.addressLine}
+                      onChange={(value) => updateField("addressLine", value)}
+                      required
+                      maxLength={500}
+                    />
                   ) : null}
                   {fulfillmentType === "delivery" ? (
                     <LocalizedField
-                    id="live-checkout-details"
-                    label={copy.details}
-                    value={fields.details}
-                    onChange={(value) => updateField("details", value)}
-                    maxLength={500}
-                  />
+                      id="live-checkout-details"
+                      label={copy.details}
+                      value={fields.details}
+                      onChange={(value) => updateField("details", value)}
+                      maxLength={500}
+                    />
                   ) : null}
                   <label
                     htmlFor="live-checkout-note"
