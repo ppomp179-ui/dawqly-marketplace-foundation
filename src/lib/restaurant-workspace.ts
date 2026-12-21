@@ -1025,8 +1025,7 @@ export async function fetchRestaurantWorkspace(
           config,
           "menu_item_modifier_groups",
           {
-            select:
-              "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
+            select: "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
             ...baseFilters,
             order: "menu_item_id.asc,sort_order.asc,id.asc",
             limit: String(RECORD_LIMIT),
@@ -1059,9 +1058,7 @@ export async function fetchRestaurantWorkspace(
         parseDeliveryZone(row, restaurant.id, branchIds, currencyMinorUnits),
       );
       const modifierGroupRows = requireRows(modifierGroupsPayload, "modifier group");
-      const modifierGroups = modifierGroupRows.map((row) =>
-        parseModifierGroup(row, restaurant.id),
-      );
+      const modifierGroups = modifierGroupRows.map((row) => parseModifierGroup(row, restaurant.id));
       const modifierGroupIds = new Set(modifierGroups.map((group) => group.id));
       if (modifierGroupIds.size !== modifierGroups.length) {
         throw new RestaurantWorkspaceError("Duplicate modifier groups were returned.", "server");
@@ -1085,9 +1082,7 @@ export async function fetchRestaurantWorkspace(
       const modifierAssignments = requireRows(
         menuItemModifierGroupsPayload,
         "menu-item modifier assignment",
-      ).map((row) =>
-        parseMenuItemModifierGroup(row, restaurant.id, menuItemIds, groupsById),
-      );
+      ).map((row) => parseMenuItemModifierGroup(row, restaurant.id, menuItemIds, groupsById));
       const assignmentsByMenuItem = new Map<string, WorkspaceMenuItemModifierGroup[]>();
       for (const assignment of modifierAssignments) {
         const assignments = assignmentsByMenuItem.get(assignment.menu_item_id) ?? [];
