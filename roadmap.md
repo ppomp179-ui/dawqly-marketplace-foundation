@@ -85,6 +85,8 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 - [x] Publication-readiness guard with transaction advisory locking.
 - [x] Platform-admin moderation RPC and readiness metrics.
 - [x] Staging SQL acceptance and disposable rollback tests passed.
+- [x] Fine-grained Staging ACL review: 19/19 RLS, no client structural grants, application objects owned by `postgres`, safe `postgres` future defaults, and audited `service_role` bypass boundary.
+- [ ] Verify hosted PostgREST does not expose `dawqly_private` before public activation; the committed local config exposes only `public`.
 - [ ] Complete a formal function-by-function review of the seven Staging SECURITY DEFINER warnings.
 - [ ] Run hosted Staging Auth/PostgREST acceptance with disposable real Auth identities and actual JWTs.
 - [ ] Rehearse backup/restore and the full forward/rollback sequence for Production.
