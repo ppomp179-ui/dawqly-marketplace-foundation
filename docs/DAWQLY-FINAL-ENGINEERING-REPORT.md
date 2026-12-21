@@ -32,7 +32,7 @@
 ### حالة المشروع النهائية
 
 - `main` لم يتغير (`b054cc7`). كل العمل الجديد موجود في فرعين وPRين مفتوحين: **PR #89** و**PR #90**.
-- CI: PR #89 أخضر بالكامل. PR #90: `validate` و`disposable-postgres` أخضران، و`local-supabase-http` قيد التشغيل عند كتابة هذا التقرير (النتيجة النهائية تُسجَّل في نهاية التقرير وفي رسالة التسليم).
+- CI: PR #89 أخضر بالكامل. PR #90: جميع فحوص CI الثلاثة (`validate`، `disposable-postgres`، `local-supabase-http`) اكتملت بنجاح في GitHub Actions run #519 بتاريخ 2026-12-21.
 - التحقق من قاعدة البيانات تم محليًا على PostgreSQL 17.12 معزول فقط.
 
 ### هل أصبح جاهزًا للإطلاق؟
@@ -131,12 +131,12 @@
 - **CI PR #89:** `validate`: نجح، `disposable-postgres`: نجح، `local-supabase-http`: نجح
 - **PR #90:** https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/90
 - **فرع PR #90:** `security/order-submission-rate-limit` عند `67aceb9333c238c7c14286fe322ede448b963a99`
-- **CI PR #90:** `validate`: نجح، `disposable-postgres`: نجح، `local-supabase-http`: قيد التشغيل عند كتابة التقرير
+- **CI PR #90:** `validate`: نجح، `disposable-postgres`: نجح، `local-supabase-http`: نجح (GitHub Actions run #519)
 - **PRs مفتوحة قديمة لم تُلمس:** #3، #7، #20، #21، #23، #85
 - **هل تم الدمج؟:** لا. كل الـPRs مفتوحة.
 - **ما يحتاج موافقة المالك:** دمج PR #89 وPR #90، تطبيق الترحيل الـ22 على Staging المستضاف وإعادة اختبار SQL هناك، ثم بوابات Production (مصالحة السجل، النسخ الاحتياطي، نافذة التغيير، الموافقة).
 
-ملاحظة: PR #91 الخاص بهذا التقرير التوثيقي فقط يُنشأ بعد كتابة الملف.
+**PR #91:** التقرير التوثيقي موجود في الفرع `docs/final-engineering-report-2026-12-21`، والـPR مفتوح ولم يُدمج. CI لم يُشغّل على Commit التقرير التوثيقي (لا توجد Workflow Runs مرتبطة به حتى وقت التحقق).
 
 ---
 
