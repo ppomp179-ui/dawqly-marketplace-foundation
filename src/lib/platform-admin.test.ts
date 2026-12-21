@@ -136,16 +136,14 @@ describe("platform admin client", () => {
   it("rejects inconsistent or malformed publication readiness metrics", async () => {
     const fetcher = vi
       .fn<typeof fetch>()
-      .mockResolvedValueOnce(
-        jsonResponse([{ ...RESTAURANT, published_branch_count: -1 }]),
-      );
+      .mockResolvedValueOnce(jsonResponse([{ ...RESTAURANT, published_branch_count: -1 }]));
     await expect(fetchPlatformAdminRestaurants(CONFIG, {}, fetcher)).rejects.toMatchObject({
       code: "server",
     });
 
-    const inconsistent = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...RESTAURANT, can_publish: false }]),
-    );
+    const inconsistent = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...RESTAURANT, can_publish: false }]));
     await expect(fetchPlatformAdminRestaurants(CONFIG, {}, inconsistent)).rejects.toMatchObject({
       code: "server",
     });
