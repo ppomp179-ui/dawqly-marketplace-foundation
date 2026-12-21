@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useLocale } from "@/contexts/locale-context";
 import { normalizeSearchText } from "@/lib/marketplace";
@@ -21,8 +21,18 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<"configuration" | "request" | null>(null);
   const [retry, setRetry] = useState(0);
+  const pageRequestRef = useRef<AbortController | null>(null);
+  const loadingMoreRef = useRef(false);
 
   useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    pageRequestRef.current?.abort();
+    pageRequestRef.current = null;
+    loadingMoreRef.current = false;
+    setLoadingMore(false);
     const controller = new AbortController();
     let active = true;
     setRestaurants([]);
@@ -54,6 +64,9 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
     return () => {
       active = false;
       controller.abort();
+      pageRequestRef.current?.abort();
+      pageRequestRef.current = null;
+      loadingMoreRef.current = false;
     };
   }, [retry]);
 
@@ -73,12 +86,20 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
   }, [query, restaurants]);
 
   async function loadMore() {
-    if (loadingMore || !hasMore) return;
+    if (loadingMoreRef.current || loadingMore || !hasMore) return;
+    loadingMoreRef.current = true;
+    const controller = new AbortController();
+    pageRequestRef.current = controller;
     setLoadingMore(true);
     setError(null);
     try {
       const nextPage = page + 1;
-      const rows = await fetchPublishedRestaurants({ page: nextPage, pageSize: PAGE_SIZE });
+      const rows = await fetchPublishedRestaurants({
+        page: nextPage,
+        pageSize: PAGE_SIZE,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted || pageRequestRef.current !== controller) return;
       setRestaurants((current) => {
         const seen = new Set(current.map((item) => item.id));
         return [...current, ...rows.filter((item) => !seen.has(item.id))];
@@ -86,9 +107,15 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       setPage(nextPage);
       setHasMore(rows.length === PAGE_SIZE);
     } catch {
-      setError("request");
+      if (!controller.signal.aborted && pageRequestRef.current === controller) {
+        setError("request");
+      }
     } finally {
-      setLoadingMore(false);
+      if (pageRequestRef.current === controller) {
+        pageRequestRef.current = null;
+        loadingMoreRef.current = false;
+        setLoadingMore(false);
+      }
     }
   }
 
