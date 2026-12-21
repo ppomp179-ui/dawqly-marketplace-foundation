@@ -79,6 +79,8 @@ const restaurantId = "a1000000-0000-4000-8000-000000000001";
 const branchId = "a2000000-0000-4000-8000-000000000001";
 const zoneId = "a3000000-0000-4000-8000-000000000001";
 const itemId = "a4000000-0000-4000-8000-000000000001";
+const ingredientId = "a9000000-0000-4000-8000-000000000001";
+const ingredientAssignmentId = "a9100000-0000-4000-8000-000000000001";
 const orderId = "a5000000-0000-4000-8000-000000000001";
 const userId = "a6000000-0000-4000-8000-000000000001";
 const addressId = "a7000000-0000-4000-8000-000000000001";
@@ -137,6 +139,20 @@ const catalog = {
       sort_order: 0,
       is_published: true as const,
       modifier_groups: [],
+      ingredients: [
+        {
+          id: ingredientAssignmentId,
+          is_removable: true,
+          ingredient: {
+            id: ingredientId,
+            restaurant_id: restaurantId,
+            name_ar: "طماطم",
+            name_en: "Tomato",
+            allergen_code: null,
+            is_published: true as const,
+          },
+        },
+      ],
     },
   ],
 };
@@ -186,7 +202,14 @@ beforeEach(() => {
     JSON.stringify({
       restaurantId,
       restaurantSlug: "demo-restaurant",
-      lines: [{ menuItemId: itemId, quantity: 2, selectedOptionIds: [] }],
+      lines: [
+        {
+          menuItemId: itemId,
+          quantity: 2,
+          selectedOptionIds: [],
+          removedIngredientIds: [],
+        },
+      ],
     }),
   );
 });
@@ -229,7 +252,14 @@ describe("LiveCartCheckout", () => {
       p_customer_name: address.recipient_name,
       p_customer_phone: address.phone,
       p_delivery_address: "Nuseirat، Main Street، Near the square",
-      p_items: [{ menu_item_id: itemId, quantity: 2, selected_option_ids: [] }],
+      p_items: [
+        {
+          menu_item_id: itemId,
+          quantity: 2,
+          selected_option_ids: [],
+          removed_ingredient_ids: [],
+        },
+      ],
     });
     expect(payload).toHaveProperty("p_request_key");
     expect(payload).not.toHaveProperty("p_total");
@@ -238,6 +268,46 @@ describe("LiveCartCheckout", () => {
 
     expect(await screen.findByText(orderId)).toBeInTheDocument();
     expect(window.localStorage.getItem("dawqly-live-cart-v1")).toBeNull();
+  });
+
+  it("shows ingredient exclusions and sends their IDs to the secure checkout RPC", async () => {
+    window.localStorage.setItem(
+      "dawqly-live-cart-v1",
+      JSON.stringify({
+        restaurantId,
+        restaurantSlug: "demo-restaurant",
+        lines: [
+          {
+            menuItemId: itemId,
+            quantity: 1,
+            selectedOptionIds: [],
+            removedIngredientIds: [ingredientId],
+          },
+        ],
+      }),
+    );
+
+    render(<LiveCartCheckout />);
+
+    expect(await screen.findByText("Without: Tomato")).toBeInTheDocument();
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
+    const [, payload] = (
+      mocks.submitCheckout.mock.calls as unknown as Array<
+        [Record<string, unknown>, Record<string, unknown>]
+      >
+    )[0]!;
+    expect(payload["p_items"]).toEqual([
+      {
+        menu_item_id: itemId,
+        quantity: 1,
+        selected_option_ids: [],
+        removed_ingredient_ids: [ingredientId],
+      },
+    ]);
   });
 
   it("keeps the cart and reuses the idempotency key after a network failure", async () => {
