@@ -45,6 +45,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         deliveryType: "توصيل",
         dineInType: "داخل المطعم",
         serve: "تأكيد تقديم الطلب",
+        served: "تم تقديم الطلب",
         subtitle: "تابع الطلبات وغيّر حالتها وفق دورة التشغيل المعتمدة.",
         disabledTitle: "تشغيل الطلبات غير مفعّل",
         disabledText:
@@ -88,6 +89,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         deliveryType: "Delivery",
         dineInType: "Dine-in",
         serve: "Mark served",
+        served: "Served",
         subtitle: "Review incoming orders and advance them through the approved workflow.",
         disabledTitle: "Order operations are disabled",
         disabledText:
@@ -126,7 +128,11 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         readOnly: "Only owners and managers can change order status. Editors can review orders.",
       };
 
-  const statusLabel = (orderStatus: RestaurantOrderStatus) => {
+  const statusLabel = (
+    orderStatus: RestaurantOrderStatus,
+    fulfillmentType: "delivery" | "dine_in",
+  ) => {
+    if (orderStatus === "completed" && fulfillmentType === "dine_in") return copy.served;
     const labels: Record<RestaurantOrderStatus, string> = {
       pending: copy.pending,
       accepted: copy.accepted,
@@ -335,7 +341,7 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                           : "rounded-full bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent-foreground"
                     }
                   >
-                    {statusLabel(order.status)}
+                    {statusLabel(order.status, order.fulfillment_type)}
                   </span>
                 </div>
 
