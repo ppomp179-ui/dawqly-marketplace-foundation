@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -26,6 +26,20 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      - name: Temporary Prettier repair for PR Markdown
+        if: github.event_name == 'pull_request'
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          bunx prettier --write roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md
+          if ! git diff --quiet -- roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md
+            git commit -m "chore: format verified project documentation"
+            git push origin "HEAD:${HEAD_REF}"
+          fi
 
       - name: Dependency audit
         run: bun audit
