@@ -46,6 +46,10 @@ DECLARE
   v_found boolean;
   v_result boolean;
   v_rejected boolean := false;
+  v_branch_count integer;
+  v_category_count integer;
+  v_item_count integer;
+  v_can_publish boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.admin_list_restaurants('all', null, 50, 0)
@@ -56,6 +60,42 @@ BEGIN
   );
   IF v_count <> 3 THEN
     RAISE EXCEPTION 'Platform admin must list published, draft and incomplete restaurants';
+  END IF;
+
+  SELECT
+    published_branch_count,
+    published_category_count,
+    publishable_menu_item_count,
+    can_publish
+  INTO
+    v_branch_count,
+    v_category_count,
+    v_item_count,
+    v_can_publish
+  FROM public.admin_list_restaurants('all', null, 50, 0)
+  WHERE id = 'f1200000-0000-4000-8000-000000000002';
+
+  IF v_branch_count <> 1 OR v_category_count <> 1
+     OR v_item_count <> 1 OR NOT v_can_publish THEN
+    RAISE EXCEPTION 'A complete draft restaurant must return one published branch, category and menu item, and be publishable';
+  END IF;
+
+  SELECT
+    published_branch_count,
+    published_category_count,
+    publishable_menu_item_count,
+    can_publish
+  INTO
+    v_branch_count,
+    v_category_count,
+    v_item_count,
+    v_can_publish
+  FROM public.admin_list_restaurants('all', null, 50, 0)
+  WHERE id = 'f1200000-0000-4000-8000-000000000003';
+
+  IF v_branch_count <> 0 OR v_category_count <> 0
+     OR v_item_count <> 0 OR v_can_publish THEN
+    RAISE EXCEPTION 'An incomplete restaurant must expose missing readiness metrics and block publication';
   END IF;
 
   v_rejected := false;
@@ -174,6 +214,33 @@ BEGIN
   IF has_function_privilege('authenticated', 'public.admin_list_restaurants(text,text,integer,integer)', 'EXECUTE') IS NOT TRUE
      OR has_function_privilege('authenticated', 'public.admin_set_restaurant_publication(uuid,boolean)', 'EXECUTE') IS NOT TRUE THEN
     RAISE EXCEPTION 'Authenticated role must have RPC entrypoint grants, with admin-only checks inside';
+  END IF;
+
+  IF position(
+       'published_branch_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'published_category_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'publishable_menu_item_count integer' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0
+     OR position(
+       'can_publish boolean' IN
+       pg_get_function_result(
+         'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure
+       )
+     ) = 0 THEN
+    RAISE EXCEPTION 'Admin list RPC must expose all four publication readiness result fields';
   END IF;
 END
 $acl$;

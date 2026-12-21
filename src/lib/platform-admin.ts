@@ -19,6 +19,10 @@ export type PlatformAdminRestaurant = {
   is_published: boolean;
   created_at: string;
   updated_at: string;
+  published_branch_count: number;
+  published_category_count: number;
+  publishable_menu_item_count: number;
+  can_publish: boolean;
 };
 
 export type PlatformAdminStatusFilter = "all" | "published" | "unpublished";
@@ -120,6 +124,7 @@ async function requestJson(
   return payload;
 }
 
+// These counts improve review UX; the publication RPC and database triggers revalidate on write.
 function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
   if (
     !isRecord(value) ||
@@ -139,7 +144,18 @@ function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
     typeof value["created_at"] !== "string" ||
     !Number.isFinite(Date.parse(value["created_at"])) ||
     typeof value["updated_at"] !== "string" ||
-    !Number.isFinite(Date.parse(value["updated_at"]))
+    !Number.isFinite(Date.parse(value["updated_at"])) ||
+    !Number.isInteger(value["published_branch_count"]) ||
+    (value["published_branch_count"] as number) < 0 ||
+    !Number.isInteger(value["published_category_count"]) ||
+    (value["published_category_count"] as number) < 0 ||
+    !Number.isInteger(value["publishable_menu_item_count"]) ||
+    (value["publishable_menu_item_count"] as number) < 0 ||
+    typeof value["can_publish"] !== "boolean" ||
+    value["can_publish"] !==
+      ((value["published_branch_count"] as number) > 0 &&
+        (value["published_category_count"] as number) > 0 &&
+        (value["publishable_menu_item_count"] as number) > 0)
   ) {
     return null;
   }
@@ -152,6 +168,10 @@ function parseRestaurant(value: unknown): PlatformAdminRestaurant | null {
     is_published: value["is_published"],
     created_at: value["created_at"],
     updated_at: value["updated_at"],
+    published_branch_count: value["published_branch_count"] as number,
+    published_category_count: value["published_category_count"] as number,
+    publishable_menu_item_count: value["publishable_menu_item_count"] as number,
+    can_publish: value["can_publish"],
   };
 }
 
