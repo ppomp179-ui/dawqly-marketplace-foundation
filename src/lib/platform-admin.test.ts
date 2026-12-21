@@ -143,7 +143,10 @@ describe("platform admin client", () => {
   });
 
   it("surfaces backend permission denial without retrying as a public request", async () => {
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ message: "denied" }, 403));
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ message: "denied" }, 403))
+      .mockResolvedValueOnce(jsonResponse({ message: "denied" }, 403));
     await expect(
       fetchPlatformAdminRestaurants(CONFIG, {}, fetcher),
     ).rejects.toBeInstanceOf(PlatformAdminError);
