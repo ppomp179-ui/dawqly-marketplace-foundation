@@ -212,10 +212,6 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221210000_platform_admin_publication_readiness_metrics.sql
 
-      - name: Roll back platform-admin publication readiness metrics
-        run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221210000_platform_admin_publication_readiness_metrics.sql
-
       - name: Roll back publication guard advisory lock
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221200000_publication_guard_advisory_lock.sql
