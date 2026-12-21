@@ -202,7 +202,12 @@ function parseOrder(
     (zoneId !== null && (typeof zoneId !== "string" || !UUID.test(zoneId))) ||
     (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") ||
     (fulfillmentType === "delivery" && zoneId === null) ||
-    (fulfillmentType === "dine_in" && (zoneId !== null || value["delivery_address"] !== "" || !isText(value["delivery_fee"], 128) || !DECIMAL.test(value["delivery_fee"]) || Number(value["delivery_fee"]) !== 0)) ||
+    (fulfillmentType === "dine_in" &&
+      (zoneId !== null ||
+        value["delivery_address"] !== "" ||
+        !isText(value["delivery_fee"], 128) ||
+        !DECIMAL.test(value["delivery_fee"]) ||
+        Number(value["delivery_fee"]) !== 0)) ||
     typeof status !== "string" ||
     !STATUSES.has(status as RestaurantOrderStatus) ||
     typeof value["currency_code"] !== "string" ||
