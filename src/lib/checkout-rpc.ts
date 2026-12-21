@@ -180,7 +180,9 @@ export async function submitCheckout(
         p_customer_name: payload.p_customer_name,
         p_customer_phone: payload.p_customer_phone,
         p_delivery_address: payload.p_delivery_address,
-        ...(payload.p_customer_note === undefined ? {} : { p_customer_note: payload.p_customer_note }),
+        ...(payload.p_customer_note === undefined
+          ? {}
+          : { p_customer_note: payload.p_customer_note }),
         p_items: payload.p_items,
         p_request_key: payload.p_request_key,
       };
