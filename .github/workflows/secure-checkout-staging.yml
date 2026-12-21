@@ -138,10 +138,6 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/restaurant-modifier-rls.sql
 
-      - name: Verify removable ingredient checkout validation and snapshots
-        run: |
-          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/menu-item-ingredient-checkout.sql
-
       - name: Apply restaurant publication readiness guard
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221190000_restaurant_publication_readiness_guard.sql
@@ -153,6 +149,14 @@ jobs:
       - name: Apply platform-admin publication readiness metrics migration
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221210000_platform_admin_publication_readiness_metrics.sql
+
+      - name: Align ingredient checkout snapshot contract
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221220000_align_ingredient_snapshot_contract.sql
+
+      - name: Verify reconciled delivery and dine-in ingredient snapshots
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/menu-item-ingredient-checkout.sql
 
       - name: Verify platform-admin moderation, audit and non-admin denial
         run: |
