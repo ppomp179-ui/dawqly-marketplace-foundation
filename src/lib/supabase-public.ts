@@ -249,6 +249,30 @@ type PublicModifierOptionRow = {
 
 export type PublicModifierOption = PublicModifierOptionRow;
 
+export type PublicIngredient = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  allergen_code: string | null;
+  is_published: true;
+};
+
+type PublicMenuItemIngredientRow = {
+  id: string;
+  restaurant_id: string;
+  menu_item_id: string;
+  ingredient_id: string;
+  is_removable: boolean;
+  is_published: true;
+};
+
+export type PublicMenuItemIngredient = {
+  id: string;
+  is_removable: boolean;
+  ingredient: PublicIngredient;
+};
+
 export type PublicModifierGroup = PublicModifierGroupRow & {
   options: PublicModifierOption[];
 };
@@ -262,6 +286,7 @@ export type PublicMenuItemModifierGroup = {
 export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
   price: string;
   modifier_groups: PublicMenuItemModifierGroup[];
+  ingredients: PublicMenuItemIngredient[];
 };
 
 export type PublicRestaurantCatalog = {
@@ -529,6 +554,40 @@ function isPublicModifierOptionRow(value: unknown): value is PublicModifierOptio
   );
 }
 
+function isPublicIngredient(value: unknown): value is PublicIngredient {
+  if (!isRecord(value)) return false;
+  const allergenCode = value["allergen_code"];
+  return (
+    isNonEmptyString(value["id"]) &&
+    UUID_PATTERN.test(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    UUID_PATTERN.test(value["restaurant_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    value["name_ar"].length <= 160 &&
+    isNonEmptyString(value["name_en"]) &&
+    value["name_en"].length <= 160 &&
+    (allergenCode === null ||
+      (typeof allergenCode === "string" && allergenCode.length <= 80)) &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicMenuItemIngredientRow(value: unknown): value is PublicMenuItemIngredientRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    UUID_PATTERN.test(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    UUID_PATTERN.test(value["restaurant_id"]) &&
+    isNonEmptyString(value["menu_item_id"]) &&
+    UUID_PATTERN.test(value["menu_item_id"]) &&
+    isNonEmptyString(value["ingredient_id"]) &&
+    UUID_PATTERN.test(value["ingredient_id"]) &&
+    isBoolean(value["is_removable"]) &&
+    value["is_published"] === true
+  );
+}
+
 /**
  * Fetches one restaurant's publicly visible operational catalog.
  *
@@ -574,6 +633,8 @@ export async function fetchPublishedRestaurantCatalog(
     optionsRows,
     businessHourRows,
     deliveryZoneRows,
+    ingredientRows,
+    menuItemIngredientRows,
   ] = await Promise.all([
     fetchPublicRows(
       "currencies",
@@ -648,6 +709,22 @@ export async function fetchPublishedRestaurantCatalog(
       relatedDataOptions,
       isPublicDeliveryZoneRecord,
     ),
+    fetchPublicRows(
+      "ingredients",
+      "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicIngredient,
+    ),
+    fetchPublicRows(
+      "menu_item_ingredients",
+      "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "menu_item_id.asc,id.asc",
+      relatedDataOptions,
+      isPublicMenuItemIngredientRow,
+    ),
   ]);
 
   const currency = currencyRows[0];
@@ -671,6 +748,25 @@ export async function fetchPublishedRestaurantCatalog(
       hasCurrencyPrecision(zone.minimum_order, currency.minor_units),
   );
   const categoryIds = new Set(categories.map((category) => category.id));
+  const ingredientRowsById = new Map(
+    ingredientRows
+      .filter((ingredient) => ingredient.restaurant_id === restaurantId)
+      .map((ingredient) => [ingredient.id, ingredient]),
+  );
+  const ingredientsByMenuItemId = new Map<string, PublicMenuItemIngredient[]>();
+  for (const assignment of menuItemIngredientRows) {
+    if (assignment.restaurant_id !== restaurantId) continue;
+    const ingredient = ingredientRowsById.get(assignment.ingredient_id);
+    if (!ingredient) continue;
+    const bucket = ingredientsByMenuItemId.get(assignment.menu_item_id) ?? [];
+    bucket.push({
+      id: assignment.id,
+      is_removable: assignment.is_removable,
+      ingredient,
+    });
+    ingredientsByMenuItemId.set(assignment.menu_item_id, bucket);
+  }
+
   const groupRowsById = new Map(groups.map((group) => [group.id, group]));
   const optionsByGroupId = new Map<string, PublicModifierOption[]>();
   for (const option of optionsRows) {
@@ -702,6 +798,11 @@ export async function fetchPublishedRestaurantCatalog(
         ...item,
         modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
           (left, right) => left.sort_order - right.sort_order || left.id.localeCompare(right.id),
+        ),
+        ingredients: (ingredientsByMenuItemId.get(item.id) ?? []).sort(
+          (left, right) =>
+            left.ingredient.name_ar.localeCompare(right.ingredient.name_ar) ||
+            left.id.localeCompare(right.id),
         ),
       },
     ];
