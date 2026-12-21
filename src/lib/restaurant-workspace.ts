@@ -938,7 +938,7 @@ export async function createWorkspaceBranch(
         public_address_en: addressEn,
         timezone,
         is_published: input.is_published ?? false,
-        accepts_dine_in: input.accepts_dine_in ?? true,
+        accepts_dine_in: input.accepts_dine_in ?? false,
       },
     },
     fetcher,
