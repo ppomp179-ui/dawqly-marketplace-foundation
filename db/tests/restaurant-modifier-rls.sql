@@ -43,10 +43,21 @@ DO $tenant_a$
 DECLARE
   v_rejected boolean;
   v_rows integer;
+  v_group_count integer;
+  v_has_role boolean;
+  v_actor uuid;
 BEGIN
-  IF (SELECT count(*) FROM public.modifier_groups) <> 1
+  v_actor := auth.uid();
+  v_has_role := dawqly_private.has_restaurant_role(
+    'd3200000-0000-4000-8000-000000000001',
+    ARRAY['owner','manager','editor']::public.restaurant_role[]
+  );
+  SELECT count(*) INTO v_group_count FROM public.modifier_groups;
+  IF v_group_count <> 1
      OR NOT EXISTS (SELECT 1 FROM public.modifier_groups WHERE id='d3500000-0000-4000-8000-000000000001') THEN
-    RAISE EXCEPTION 'Restaurant A must see only its own modifier group';
+    RAISE EXCEPTION
+      'Restaurant A modifier visibility mismatch: visible_rows=%, auth_uid=%, has_restaurant_role=%',
+      v_group_count, v_actor, v_has_role;
   END IF;
   IF (SELECT count(*) FROM public.modifier_options) <> 1
      OR NOT EXISTS (SELECT 1 FROM public.modifier_options WHERE id='d3600000-0000-4000-8000-000000000001') THEN
