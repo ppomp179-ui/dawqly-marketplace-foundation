@@ -301,6 +301,7 @@ describe("public catalog client", () => {
           public_address_en: "City centre",
           timezone: "Asia/Gaza",
           is_published: true,
+          accepts_dine_in: true,
         },
       ],
       "/rest/v1/business_hours": [
@@ -445,6 +446,7 @@ describe("public catalog client", () => {
         minimum_order: "20.00",
       });
       expect(catalog.branches).toHaveLength(1);
+      expect(catalog.branches[0]?.accepts_dine_in).toBe(true);
       expect(catalog.categories[0]?.name_ar).toBe("بيتزا");
       expect(catalog.menuItems).toHaveLength(1);
       expect(catalog.menuItems[0]).toMatchObject({

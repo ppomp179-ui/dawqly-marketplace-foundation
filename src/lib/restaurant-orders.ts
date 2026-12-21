@@ -32,6 +32,7 @@ export type RestaurantOrder = {
   restaurant_id: string;
   branch_id: string;
   delivery_zone_id: string | null;
+  fulfillment_type: "delivery" | "dine_in";
   status: RestaurantOrderStatus;
   currency_code: string;
   customer_name: string;
@@ -191,6 +192,7 @@ function parseOrder(
 ): Omit<RestaurantOrder, "currency_minor_units" | "items"> {
   const status = value["status"];
   const zoneId = value["delivery_zone_id"];
+  const fulfillmentType = value["fulfillment_type"];
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -198,6 +200,14 @@ function parseOrder(
     typeof value["branch_id"] !== "string" ||
     !UUID.test(value["branch_id"]) ||
     (zoneId !== null && (typeof zoneId !== "string" || !UUID.test(zoneId))) ||
+    (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") ||
+    (fulfillmentType === "delivery" && zoneId === null) ||
+    (fulfillmentType === "dine_in" &&
+      (zoneId !== null ||
+        value["delivery_address"] !== "" ||
+        !isText(value["delivery_fee"], 128) ||
+        !DECIMAL.test(value["delivery_fee"]) ||
+        Number(value["delivery_fee"]) !== 0)) ||
     typeof status !== "string" ||
     !STATUSES.has(status as RestaurantOrderStatus) ||
     typeof value["currency_code"] !== "string" ||
@@ -222,6 +232,7 @@ function parseOrder(
     restaurant_id: restaurantId,
     branch_id: value["branch_id"],
     delivery_zone_id: zoneId as string | null,
+    fulfillment_type: fulfillmentType,
     status: status as RestaurantOrderStatus,
     currency_code: value["currency_code"],
     customer_name: value["customer_name"],
@@ -324,7 +335,7 @@ export async function fetchRestaurantOrders(
   const ordersUrl = requestUrl(config, "/rest/v1/orders");
   ordersUrl.searchParams.set(
     "select",
-    "id,restaurant_id,branch_id,delivery_zone_id,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
+    "id,restaurant_id,branch_id,delivery_zone_id,fulfillment_type,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
   );
   ordersUrl.searchParams.set("restaurant_id", `eq.${restaurantId}`);
   ordersUrl.searchParams.set("order", "created_at.desc,id.desc");
@@ -405,7 +416,11 @@ export async function fetchRestaurantOrders(
 export function canTransitionRestaurantOrder(
   current: RestaurantOrderStatus,
   next: RestaurantOrderStatus,
+  fulfillmentType: "delivery" | "dine_in" = "delivery",
 ): boolean {
+  if (current === "ready") {
+    return fulfillmentType === "dine_in" ? next === "completed" : next === "out_for_delivery";
+  }
   return TRANSITIONS[current].includes(next);
 }
 
@@ -415,11 +430,12 @@ export async function transitionRestaurantOrder(
   currentStatus: RestaurantOrderStatus,
   nextStatus: RestaurantOrderStatus,
   fetcher: typeof fetch = fetch,
+  fulfillmentType: "delivery" | "dine_in" = "delivery",
 ): Promise<void> {
   if (!UUID.test(orderId)) {
     throw new RestaurantOrderError("Invalid order identifier.", "invalid");
   }
-  if (!canTransitionRestaurantOrder(currentStatus, nextStatus)) {
+  if (!canTransitionRestaurantOrder(currentStatus, nextStatus, fulfillmentType)) {
     throw new RestaurantOrderError("This order status transition is not allowed.", "invalid");
   }
   const payload = await requestJson(

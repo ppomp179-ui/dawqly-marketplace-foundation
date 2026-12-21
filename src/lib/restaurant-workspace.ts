@@ -39,6 +39,7 @@ export type WorkspaceBranch = {
   public_address_en: string;
   timezone: string;
   is_published: boolean;
+  accepts_dine_in: boolean;
 };
 
 export type WorkspaceBusinessHour = {
@@ -109,6 +110,7 @@ export type BranchInput = {
   public_address_en?: string;
   timezone?: string;
   is_published?: boolean;
+  accepts_dine_in?: boolean;
 };
 
 export type BusinessHourInput = {
@@ -355,7 +357,8 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     !isText(value["public_address_ar"], 500) ||
     !isText(value["public_address_en"], 500) ||
     !isText(value["timezone"], 64) ||
-    typeof value["is_published"] !== "boolean"
+    typeof value["is_published"] !== "boolean" ||
+    typeof value["accepts_dine_in"] !== "boolean"
   ) {
     throw new RestaurantWorkspaceError("A branch record failed tenant validation.", "server");
   }
@@ -368,6 +371,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     public_address_en: value["public_address_en"],
     timezone: value["timezone"],
     is_published: value["is_published"],
+    accepts_dine_in: value["accepts_dine_in"],
   };
 }
 
@@ -777,7 +781,7 @@ export async function fetchRestaurantWorkspace(
           "branches",
           {
             select:
-              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published,accepts_dine_in",
             ...baseFilters,
             order: "name_ar.asc,id.asc",
             limit: String(RECORD_LIMIT),
@@ -934,6 +938,7 @@ export async function createWorkspaceBranch(
         public_address_en: addressEn,
         timezone,
         is_published: input.is_published ?? false,
+        accepts_dine_in: input.accepts_dine_in ?? false,
       },
     },
     fetcher,
@@ -973,6 +978,7 @@ export async function updateWorkspaceBranch(
   }
   if (patch.timezone !== undefined) body["timezone"] = validateTimezone(patch.timezone);
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
+  if (patch.accepts_dine_in !== undefined) body["accepts_dine_in"] = patch.accepts_dine_in;
   if (Object.keys(body).length === 0) {
     throw new RestaurantWorkspaceError("No branch changes were supplied.", "invalid");
   }

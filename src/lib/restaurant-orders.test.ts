@@ -27,7 +27,8 @@ const ORDER = {
   id: ORDER_ID,
   restaurant_id: RESTAURANT_ID,
   branch_id: BRANCH_ID,
-  delivery_zone_id: null,
+  delivery_zone_id: "a1100000-0000-4000-8000-000000000099",
+  fulfillment_type: "delivery",
   status: "pending",
   currency_code: "ILS",
   customer_name: "عميل تجريبي",
@@ -62,6 +63,16 @@ function jsonResponse(value: unknown, status = 200): Response {
 }
 
 describe("restaurant order queue adapter", () => {
+  it("allows ready dine-in orders to complete without delivery handoff", () => {
+    expect(canTransitionRestaurantOrder("ready", "completed", "dine_in")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "out_for_delivery", "dine_in")).toBe(false);
+  });
+
+  it("keeps ready delivery orders on the delivery handoff path", () => {
+    expect(canTransitionRestaurantOrder("ready", "out_for_delivery", "delivery")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "completed", "delivery")).toBe(false);
+  });
+
   it("keeps the live order queue disabled unless explicitly enabled", () => {
     expect(isRestaurantOrdersEnabled({})).toBe(false);
     expect(isRestaurantOrdersEnabled({ VITE_DAWQLY_RESTAURANT_ORDERS_MODE: "demo" })).toBe(false);
@@ -150,6 +161,14 @@ describe("restaurant order queue adapter", () => {
   });
 
   it("calls only the protected status RPC, never a direct table update", async () => {
+    const dineInFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      transitionRestaurantOrder(CONFIG, ORDER_ID, "ready", "completed", dineInFetcher, "dine_in"),
+    ).resolves.toBeUndefined();
+    expect(dineInFetcher).toHaveBeenCalledTimes(1);
+
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 204 }));

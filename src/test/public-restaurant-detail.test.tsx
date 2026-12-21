@@ -74,6 +74,7 @@ function makeCatalog(start: number, count: number): PublicRestaurantCatalog {
         public_address_en: "Address",
         timezone: "Asia/Gaza",
         is_published: true,
+        accepts_dine_in: true,
       },
     ],
     businessHours: [

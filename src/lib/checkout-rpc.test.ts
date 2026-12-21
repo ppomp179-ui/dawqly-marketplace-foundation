@@ -230,4 +230,55 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
     });
     expect(payload.p_request_key).toBe("a5000000-0000-4000-8000-000000000001");
   });
+  it("submits dine-in orders through the dedicated RPC without delivery fields", async () => {
+    const dineInPayload: CheckoutPayload = {
+      ...payload,
+      p_fulfillment_type: "dine_in",
+      p_delivery_zone_id: null,
+      p_delivery_address: "",
+    };
+    const orderId = "a7000000-0000-4000-8000-000000000002";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(orderId), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(submitCheckout(config, dineInPayload, fetcher)).resolves.toEqual({
+      orderId,
+      confirmed: true,
+    });
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe("http://127.0.0.1:55431/rest/v1/rpc/submit_dine_in_order");
+    const body = JSON.parse(String(init?.body));
+    expect(body).toMatchObject({
+      p_restaurant_id: payload.p_restaurant_id,
+      p_branch_id: payload.p_branch_id,
+      p_customer_name: payload.p_customer_name,
+      p_customer_phone: payload.p_customer_phone,
+      p_items: payload.p_items,
+      p_request_key: payload.p_request_key,
+    });
+    expect(body).not.toHaveProperty("p_delivery_zone_id");
+    expect(body).not.toHaveProperty("p_delivery_address");
+  });
+
+  it("rejects inconsistent fulfillment and delivery fields", () => {
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_fulfillment_type: "dine_in",
+        p_delivery_zone_id: null,
+        p_delivery_address: "a delivery address",
+      }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_fulfillment_type: "delivery",
+        p_delivery_zone_id: null,
+      }),
+    ).toThrow(CheckoutError);
+  });
 });

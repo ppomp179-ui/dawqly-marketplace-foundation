@@ -118,6 +118,14 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/anonymous-auth-privilege-boundary.sql
 
+      - name: Apply dine-in order support migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221160000_dine_in_order_support.sql
+
+      - name: Verify dine-in checkout, eligibility and order lifecycle
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/dine-in-order-support.sql
+
       - name: Verify effective table/function ACLs and future defaults
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
@@ -163,6 +171,10 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back dine-in order support
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221160000_dine_in_order_support.sql
 
       - name: Roll back anonymous Auth restaurant administration restrictions
         run: |

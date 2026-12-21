@@ -72,6 +72,7 @@ export function RestaurantWorkspaceDashboard() {
     public_address_ar: "",
     public_address_en: "",
     timezone: "Asia/Gaza",
+    accepts_dine_in: false,
   });
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [categoryAr, setCategoryAr] = useState("");
@@ -109,6 +110,9 @@ export function RestaurantWorkspaceDashboard() {
         branchAddressAr: "العنوان بالعربية",
         branchAddressEn: "العنوان بالإنجليزية",
         branchTimezone: "المنطقة الزمنية",
+        acceptsDineIn: "استقبال طلبات داخل المطعم",
+        dineInEnabled: "داخل المطعم متاح",
+        dineInDisabled: "داخل المطعم متوقف",
         saveBranch: "حفظ الفرع",
         categories: "الأقسام",
         menuItems: "عناصر القائمة",
@@ -184,6 +188,9 @@ export function RestaurantWorkspaceDashboard() {
         branchAddressAr: "Address in Arabic",
         branchAddressEn: "Address in English",
         branchTimezone: "Timezone",
+        acceptsDineIn: "Accept dine-in orders",
+        dineInEnabled: "Dine-in enabled",
+        dineInDisabled: "Dine-in disabled",
         saveBranch: "Save branch",
         categories: "Categories",
         menuItems: "Menu items",
@@ -319,6 +326,7 @@ export function RestaurantWorkspaceDashboard() {
       public_address_ar: "",
       public_address_en: "",
       timezone: "Asia/Gaza",
+      accepts_dine_in: true,
     });
     setShowBranchForm(false);
   }
@@ -331,6 +339,7 @@ export function RestaurantWorkspaceDashboard() {
       public_address_ar: branch.public_address_ar,
       public_address_en: branch.public_address_en,
       timezone: branch.timezone,
+      accepts_dine_in: branch.accepts_dine_in,
     });
     setShowBranchForm(true);
     setFeedback(null);
@@ -671,6 +680,7 @@ export function RestaurantWorkspaceDashboard() {
                       public_address_ar: "",
                       public_address_en: "",
                       timezone: "Asia/Gaza",
+                      accepts_dine_in: true,
                     });
                     setShowBranchForm((current) => !current);
                   }}
@@ -759,6 +769,23 @@ export function RestaurantWorkspaceDashboard() {
                     className="mt-1 bg-background"
                   />
                 </div>
+                <div className="md:col-span-2 flex items-start gap-3 rounded-lg bg-background p-3">
+                  <input
+                    id="workspace-branch-dine-in"
+                    type="checkbox"
+                    checked={branchForm.accepts_dine_in}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({
+                        ...current,
+                        accepts_dine_in: event.target.checked,
+                      }))
+                    }
+                    className="mt-1 size-4 accent-primary"
+                  />
+                  <Label htmlFor="workspace-branch-dine-in" className="font-medium">
+                    {copy.acceptsDineIn}
+                  </Label>
+                </div>
                 <div className="flex flex-wrap gap-2 md:col-span-2">
                   <Button type="submit" disabled={saving}>
                     {saving ? copy.loadingSave : copy.saveBranch}
@@ -789,6 +816,9 @@ export function RestaurantWorkspaceDashboard() {
                       {copy.branchAddress}:{" "}
                       {(isArabic ? branch.public_address_ar : branch.public_address_en) ||
                         copy.noAddress}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {branch.accepts_dine_in ? copy.dineInEnabled : copy.dineInDisabled}
                     </p>
                     {canManageBranches ? (
                       <div className="mt-3 flex flex-wrap gap-2 border-t border-border pt-3">

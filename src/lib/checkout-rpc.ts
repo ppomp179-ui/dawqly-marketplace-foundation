@@ -21,10 +21,11 @@ export type CheckoutItemInput = {
 export type CheckoutPayload = {
   p_restaurant_id: string;
   p_branch_id: string;
-  p_delivery_zone_id: string;
+  p_delivery_zone_id: string | null;
   p_customer_name: string;
   p_customer_phone: string;
   p_delivery_address: string;
+  p_fulfillment_type?: "delivery" | "dine_in";
   p_customer_note?: string;
   p_items: CheckoutItemInput[];
   p_request_key: string;
@@ -71,24 +72,34 @@ export function isLiveCheckoutEnabled(env: {
 }
 
 export function validateCheckoutPayload(payload: CheckoutPayload): void {
+  const fulfillmentType = payload.p_fulfillment_type ?? "delivery";
+  if (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") {
+    throw new CheckoutError("Invalid order fulfillment type", "invalid");
+  }
   for (const [label, value] of [
     ["restaurant", payload.p_restaurant_id],
     ["branch", payload.p_branch_id],
-    ["delivery zone", payload.p_delivery_zone_id],
     ["request key", payload.p_request_key],
   ] as const) {
     if (!UUID.test(value)) {
       throw new CheckoutError(`Invalid ${label} UUID`, "invalid");
     }
   }
+  if (fulfillmentType === "delivery") {
+    if (!payload.p_delivery_zone_id || !UUID.test(payload.p_delivery_zone_id)) {
+      throw new CheckoutError("A valid delivery zone is required", "invalid");
+    }
+    if (payload.p_delivery_address.trim().length < 3 || payload.p_delivery_address.length > 500) {
+      throw new CheckoutError("Delivery address is required (3–500 characters)", "invalid");
+    }
+  } else if (payload.p_delivery_zone_id !== null || payload.p_delivery_address !== "") {
+    throw new CheckoutError("Dine-in orders must not include delivery details", "invalid");
+  }
   if (!payload.p_customer_name.trim() || payload.p_customer_name.length > 160) {
     throw new CheckoutError("Customer name is required (maximum 160 characters)", "invalid");
   }
   if (!/^[+0-9()\s-]{5,40}$/.test(payload.p_customer_phone)) {
     throw new CheckoutError("Enter a valid customer phone number", "invalid");
-  }
-  if (payload.p_delivery_address.trim().length < 3 || payload.p_delivery_address.length > 500) {
-    throw new CheckoutError("Delivery address is required (3–500 characters)", "invalid");
   }
   if ((payload.p_customer_note ?? "").length > 1000) {
     throw new CheckoutError("Order note is too long", "invalid");
@@ -145,7 +156,36 @@ export async function submitCheckout(
   }
   validateCheckoutPayload(payload);
 
-  const endpoint = new URL("/rest/v1/rpc/submit_order", origin).toString();
+  const isDineIn = payload.p_fulfillment_type === "dine_in";
+  const endpoint = new URL(
+    isDineIn ? "/rest/v1/rpc/submit_dine_in_order" : "/rest/v1/rpc/submit_order",
+    origin,
+  ).toString();
+  const rpcPayload = isDineIn
+    ? {
+        p_restaurant_id: payload.p_restaurant_id,
+        p_branch_id: payload.p_branch_id,
+        p_customer_name: payload.p_customer_name,
+        p_customer_phone: payload.p_customer_phone,
+        ...(payload.p_customer_note === undefined
+          ? {}
+          : { p_customer_note: payload.p_customer_note }),
+        p_items: payload.p_items,
+        p_request_key: payload.p_request_key,
+      }
+    : {
+        p_restaurant_id: payload.p_restaurant_id,
+        p_branch_id: payload.p_branch_id,
+        p_delivery_zone_id: payload.p_delivery_zone_id,
+        p_customer_name: payload.p_customer_name,
+        p_customer_phone: payload.p_customer_phone,
+        p_delivery_address: payload.p_delivery_address,
+        ...(payload.p_customer_note === undefined
+          ? {}
+          : { p_customer_note: payload.p_customer_note }),
+        p_items: payload.p_items,
+        p_request_key: payload.p_request_key,
+      };
   let response: Response;
   try {
     response = await fetcher(endpoint, {
@@ -156,7 +196,7 @@ export async function submitCheckout(
         "Content-Type": "application/json",
         Accept: "application/json",
       },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(rpcPayload),
     });
   } catch {
     throw new CheckoutError(
