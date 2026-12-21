@@ -161,6 +161,21 @@ describe("restaurant order queue adapter", () => {
   });
 
   it("calls only the protected status RPC, never a direct table update", async () => {
+    const dineInFetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await expect(
+      transitionRestaurantOrder(
+        CONFIG,
+        ORDER_ID,
+        "ready",
+        "completed",
+        dineInFetcher,
+        "dine_in",
+      ),
+    ).resolves.toBeUndefined();
+    expect(dineInFetcher).toHaveBeenCalledTimes(1);
+
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
