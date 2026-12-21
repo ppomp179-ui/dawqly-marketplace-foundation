@@ -404,6 +404,129 @@ seed({
   admin_id: users.admin.userId,
 });
 
+// --- Platform administrator moderation through real Auth + PostgREST -------------
+{
+  const adminRolePath =
+    `/rest/v1/user_roles?select=user_id,role&user_id=eq.${users.admin.userId}&role=eq.admin&limit=1`;
+  const adminRole = await http(adminRolePath, { token: users.admin.token });
+  assert(
+    adminRole.status === 200 &&
+      Array.isArray(adminRole.json) &&
+      adminRole.json.length === 1 &&
+      adminRole.json[0]?.user_id === users.admin.userId &&
+      adminRole.json[0]?.role === "admin",
+    "the trusted platform admin can read only their own admin role",
+    `HTTP ${adminRole.status}`,
+  );
+
+  const ordinaryRole = await http(
+    `/rest/v1/user_roles?select=user_id,role&user_id=eq.${users.ownerA.userId}`,
+    { token: users.ownerA.token },
+  );
+  assert(
+    ordinaryRole.status === 200 &&
+      Array.isArray(ordinaryRole.json) &&
+      ordinaryRole.json.length === 0,
+    "ordinary authenticated users cannot enumerate or read another user's platform role",
+  );
+
+  const list = await rpc("admin_list_restaurants", users.admin.token, {
+    p_status: "all",
+    p_search: "http-tenant",
+    p_limit: 20,
+    p_offset: 0,
+  });
+  const listedSlugs = Array.isArray(list.json) ? list.json.map((row) => row.slug) : [];
+  assert(
+    list.status === 200 &&
+      listedSlugs.includes("http-tenant-a") &&
+      listedSlugs.includes("http-tenant-b") &&
+      listedSlugs.includes("http-tenant-c-draft"),
+    "platform admin lists published, draft and incomplete restaurants through the protected RPC",
+    `HTTP ${list.status}`,
+  );
+
+  const normalList = await rpc("admin_list_restaurants", users.ownerA.token, {
+    p_status: "all",
+    p_search: null,
+    p_limit: 20,
+    p_offset: 0,
+  });
+  assert(
+    normalList.status >= 400,
+    "normal restaurant staff cannot invoke the platform-wide restaurant listing RPC",
+    `HTTP ${normalList.status}`,
+  );
+
+  const anonymousList = await rpc("admin_list_restaurants", undefined, {
+    p_status: "all",
+    p_search: null,
+    p_limit: 20,
+    p_offset: 0,
+  });
+  assert(
+    anonymousList.status >= 400,
+    "anonymous users cannot invoke platform administration RPCs",
+    `HTTP ${anonymousList.status}`,
+  );
+
+  const selfGrant = await http("/rest/v1/user_roles", {
+    method: "POST",
+    token: users.ownerA.token,
+    body: { user_id: users.ownerA.userId, role: "admin" },
+    headers: { Prefer: "return=representation" },
+  });
+  assert(
+    selfGrant.status >= 400,
+    "ordinary users cannot grant themselves the platform-admin role",
+    `HTTP ${selfGrant.status}`,
+  );
+
+  const incompletePublish = await rpc("admin_set_restaurant_publication", users.admin.token, {
+    p_restaurant_id: "c1000000-0000-4000-8000-000000000001",
+    p_is_published: true,
+  });
+  assert(
+    incompletePublish.status >= 400,
+    "platform admin cannot publish an incomplete restaurant",
+    `HTTP ${incompletePublish.status}`,
+  );
+
+  const unpublish = await rpc("admin_set_restaurant_publication", users.admin.token, {
+    p_restaurant_id: IDS.restaurantA,
+    p_is_published: false,
+  });
+  assert(
+    unpublish.status === 200 && unpublish.json === true,
+    "platform admin can unpublish a complete restaurant",
+    `HTTP ${unpublish.status}`,
+  );
+
+  const republish = await rpc("admin_set_restaurant_publication", users.admin.token, {
+    p_restaurant_id: IDS.restaurantA,
+    p_is_published: true,
+  });
+  assert(
+    republish.status === 200 && republish.json === true,
+    "platform admin can republish a complete restaurant after review",
+    `HTTP ${republish.status}`,
+  );
+
+  const publicationAudit = psql(
+    `SELECT count(*) FROM public.audit_events
+     WHERE restaurant_id = '${IDS.restaurantA}'
+       AND actor_user_id = '${users.admin.userId}'
+       AND entity_type = 'restaurants'
+       AND entity_id = '${IDS.restaurantA}'
+       AND action = 'UPDATE'`,
+  );
+  assert(
+    Number(publicationAudit) >= 2,
+    "platform publication changes are recorded with the authenticated administrator as actor",
+    `audit updates=${publicationAudit}`,
+  );
+}
+
 // --- Public catalog RLS -----------------------------------------------------------
 {
   const r = await http("/rest/v1/restaurants?select=id,slug,is_published&order=slug.asc");
