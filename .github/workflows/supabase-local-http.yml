@@ -60,6 +60,7 @@ jobs:
           test -s db/migrations/20261221200000_publication_guard_advisory_lock.sql
           test -s db/migrations/20261221210000_platform_admin_publication_readiness_metrics.sql
           test -s db/migrations/20261221220000_align_ingredient_snapshot_contract.sql
+          test -s db/migrations/20261221230000_order_submission_rate_limit.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
@@ -134,6 +135,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/menu-item-ingredient-checkout.sql
+
+      - name: Verify order submission rate limit, retry exemption and rolling windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/order-submission-rate-limit.sql
 
       - name: Verify platform-admin moderation permissions, completeness and audit
         shell: bash
