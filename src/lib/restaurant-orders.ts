@@ -15,6 +15,13 @@ export type RestaurantOrderOption = {
   price_delta?: string;
 };
 
+export type RestaurantOrderRemovedIngredient = {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  allergen_code: string | null;
+};
+
 export type RestaurantOrderItem = {
   id: string;
   order_id: string;
@@ -24,6 +31,7 @@ export type RestaurantOrderItem = {
   unit_price: string;
   quantity: number;
   selected_options: RestaurantOrderOption[];
+  removed_ingredients: RestaurantOrderRemovedIngredient[];
   line_total: string;
 };
 
@@ -280,12 +288,38 @@ function parseOptions(value: unknown): RestaurantOrderOption[] | null {
   return parsed;
 }
 
+function parseRemovedIngredients(value: unknown): RestaurantOrderRemovedIngredient[] | null {
+  if (!Array.isArray(value)) return null;
+  const parsed: RestaurantOrderRemovedIngredient[] = [];
+  for (const ingredient of value) {
+    if (
+      !isRecord(ingredient) ||
+      typeof ingredient["id"] !== "string" ||
+      !UUID.test(ingredient["id"]) ||
+      !isText(ingredient["name_ar"], 160) ||
+      !isText(ingredient["name_en"], 160) ||
+      (ingredient["allergen_code"] !== null &&
+        !isText(ingredient["allergen_code"], 80))
+    ) {
+      return null;
+    }
+    parsed.push({
+      id: ingredient["id"],
+      name_ar: ingredient["name_ar"],
+      name_en: ingredient["name_en"],
+      allergen_code: ingredient["allergen_code"] as string | null,
+    });
+  }
+  return parsed;
+}
+
 function parseItem(
   value: Record<string, unknown>,
   restaurantId: string,
   orderIds: Set<string>,
 ): RestaurantOrderItem {
   const options = parseOptions(value["selected_options"]);
+  const removedIngredients = parseRemovedIngredients(value["removed_ingredients"]);
   const menuItemId = value["menu_item_id"];
   if (
     typeof value["id"] !== "string" ||
@@ -303,6 +337,7 @@ function parseItem(
     !isText(value["line_total"], 128) ||
     !DECIMAL.test(value["line_total"]) ||
     options === null ||
+    removedIngredients === null ||
     value["restaurant_id"] !== restaurantId
   ) {
     throw new RestaurantOrderError("An order item failed validation or tenant checks.", "server");
@@ -316,6 +351,7 @@ function parseItem(
     unit_price: value["unit_price"],
     quantity: value["quantity"] as number,
     selected_options: options,
+    removed_ingredients: removedIngredients,
     line_total: value["line_total"],
   };
 }
@@ -355,7 +391,7 @@ export async function fetchRestaurantOrders(
   const itemsUrl = requestUrl(config, "/rest/v1/order_items");
   itemsUrl.searchParams.set(
     "select",
-    "id,restaurant_id,order_id,menu_item_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,line_total::text",
+    "id,restaurant_id,order_id,menu_item_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,removed_ingredients,line_total::text",
   );
   itemsUrl.searchParams.set("restaurant_id", `eq.${restaurantId}`);
   itemsUrl.searchParams.set("order_id", `in.(${[...orderIds].join(",")})`);
