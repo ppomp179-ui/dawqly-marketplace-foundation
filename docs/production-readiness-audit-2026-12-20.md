@@ -1,7 +1,7 @@
 # DAWQLY production-readiness audit — 2026-12-21
 
 **Repository:** ppomp179-ui/dawqly-marketplace-foundation  
-**Main commit reviewed:** 44747567119fab776b41aa0537260252a0ad9ea7 (includes PRs #53–#62)  
+**Main commit reviewed:** 6adccdab7cdcf9500b41c2b232027bd1eb4e8ac1 (includes PRs #53–#64)  
 **Supabase project:** DAWQLY-Production / ryilcsjaeykbtkcdmncr  
 **Database changes made during this audit:** none  
 **Data changes made during this audit:** none  
@@ -63,7 +63,7 @@ RLS being enabled does not make these grants least-privilege. PostgreSQL does no
 
 db/migrations/20261217131300_least_privilege_public_acl.sql revokes inherited/broad table, sequence and function grants from PUBLIC, anon and authenticated, then restores a deliberately limited permission matrix. It also sets safer future default privileges for the application migration owner.
 
-db/tests/secure-checkout-ci-acl-hardening.sql checks the effective ACL matrix, denies TRUNCATE, REFERENCES, TRIGGER and MAINTAIN to client roles, verifies restricted RPC grants and probes defaults for future tables, sequences and functions.
+db/tests/secure-checkout-ci-acl-hardening.sql checks the effective ACL matrix, denies TRUNCATE, REFERENCES, TRIGGER and MAINTAIN to client roles on existing tables and future table defaults, verifies service_role retains its expected table/sequence privileges, verifies restricted RPC grants, and probes defaults for future tables, sequences and functions.
 
 The reverse migration for this ACL hardening is intentionally a no-op: restoring broad client-role ACLs would weaken security. This is a deliberate security posture, not a missing rollback implementation.
 
