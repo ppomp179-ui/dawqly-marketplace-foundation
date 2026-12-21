@@ -58,6 +58,10 @@ export function RestaurantMenuItemModifiers({
   const [optionForm, setOptionForm] = useState(EMPTY_OPTION);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>(null);
+  const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
+  const [editingGroupForm, setEditingGroupForm] = useState(EMPTY_GROUP);
+  const [editingOptionId, setEditingOptionId] = useState<string | null>(null);
+  const [editingOptionForm, setEditingOptionForm] = useState(EMPTY_OPTION);
 
   const copy = isArabic
     ? {
@@ -92,6 +96,12 @@ export function RestaurantMenuItemModifiers({
         saved: "تم حفظ خيارات الوجبة.",
         error: "تعذر حفظ الخيارات. تحقق من صلاحيات المطعم والبيانات ثم حاول مجددًا.",
         saving: "جارٍ الحفظ...",
+        edit: "تعديل",
+        saveChanges: "حفظ التعديلات",
+        invalidLimits: "تأكد أن الحد الأدنى لا يتجاوز الحد الأقصى، وأن القيم بين 0 و50.",
+        optionMinimumViolation:
+          "لا يمكن تعطيل هذا الخيار أو إلغاء نشره؛ لأنه سيجعل عدد الخيارات المتاحة أقل من الحد الأدنى للمجموعة.",
+        savedRefreshError: "تم حفظ التغيير، لكن تعذر تحديث البيانات. أعد تحميل لوحة المطعم.",
       }
     : {
         manage: "Manage meal options",
@@ -126,6 +136,12 @@ export function RestaurantMenuItemModifiers({
         error:
           "Could not save options. Check restaurant permissions and the supplied values, then retry.",
         saving: "Saving...",
+        edit: "Edit",
+        saveChanges: "Save changes",
+        invalidLimits: "The minimum must not exceed the maximum; both values must be between 0 and 50.",
+        optionMinimumViolation:
+          "This option cannot be disabled or unpublished because the group would have fewer available options than its minimum.",
+        savedRefreshError: "The change was saved, but the workspace could not refresh. Reload the restaurant dashboard.",
       };
 
   async function runMutation(work: () => Promise<void>) {
@@ -134,10 +150,17 @@ export function RestaurantMenuItemModifiers({
     setFeedback(null);
     try {
       await work();
+    } catch {
+      setFeedback({ kind: "error", message: copy.error });
+      setBusy(false);
+      return;
+    }
+
+    try {
       await onRefresh();
       setFeedback({ kind: "success", message: copy.saved });
     } catch {
-      setFeedback({ kind: "error", message: copy.error });
+      setFeedback({ kind: "error", message: copy.savedRefreshError });
     } finally {
       setBusy(false);
     }
@@ -147,6 +170,17 @@ export function RestaurantMenuItemModifiers({
     event.preventDefault();
     const min = Number(groupForm.min_selections);
     const max = Number(groupForm.max_selections);
+    if (
+      !Number.isInteger(min) ||
+      !Number.isInteger(max) ||
+      min < 0 ||
+      max < 1 ||
+      max > 50 ||
+      min > max
+    ) {
+      setFeedback({ kind: "error", message: copy.invalidLimits });
+      return;
+    }
     await runMutation(async () => {
       const group = await createWorkspaceModifierGroup(config, restaurantId, {
         name_ar: groupForm.name_ar,
@@ -211,6 +245,26 @@ export function RestaurantMenuItemModifiers({
     optionId: string,
     patch: { is_available?: boolean; is_published?: boolean },
   ) {
+    const assignment = item.modifier_groups.find((entry) => entry.group.id === groupId);
+    const currentOption = assignment?.group.options.find((entry) => entry.id === optionId);
+    if (
+      assignment?.is_published &&
+      assignment.group.is_published &&
+      currentOption &&
+      (patch.is_available === false || patch.is_published === false)
+    ) {
+      const nextAvailableCount = assignment.group.options.filter((option) => {
+        const isTarget = option.id === optionId;
+        const isAvailable = isTarget ? (patch.is_available ?? option.is_available) : option.is_available;
+        const isPublished = isTarget ? (patch.is_published ?? option.is_published) : option.is_published;
+        return isAvailable && isPublished;
+      }).length;
+      if (nextAvailableCount < assignment.group.min_selections) {
+        setFeedback({ kind: "error", message: copy.optionMinimumViolation });
+        return;
+      }
+    }
+
     await runMutation(async () => {
       await updateWorkspaceModifierOption(
         config,
@@ -220,6 +274,74 @@ export function RestaurantMenuItemModifiers({
         minorUnits,
         patch,
       );
+    });
+  }
+
+  function beginEditGroup(assignment: WorkspaceMenuItemModifierGroup) {
+    setEditingGroupId(assignment.group.id);
+    setEditingGroupForm({
+      name_ar: assignment.group.name_ar,
+      name_en: assignment.group.name_en,
+      min_selections: String(assignment.group.min_selections),
+      max_selections: String(assignment.group.max_selections),
+    });
+  }
+
+  async function saveGroupEdit(event: FormEvent<HTMLFormElement>, assignment: WorkspaceMenuItemModifierGroup) {
+    event.preventDefault();
+    const min = Number(editingGroupForm.min_selections);
+    const max = Number(editingGroupForm.max_selections);
+    if (
+      !Number.isInteger(min) ||
+      !Number.isInteger(max) ||
+      min < 0 ||
+      max < 1 ||
+      max > 50 ||
+      min > max
+    ) {
+      setFeedback({ kind: "error", message: copy.invalidLimits });
+      return;
+    }
+    const eligibleOptions = assignment.group.options.filter(
+      (option) => option.is_available && option.is_published,
+    ).length;
+    if (assignment.is_published && assignment.group.is_published && min > eligibleOptions) {
+      setFeedback({ kind: "error", message: copy.requiredOptionsMissing });
+      return;
+    }
+    await runMutation(async () => {
+      await updateWorkspaceModifierGroup(config, restaurantId, assignment.group.id, {
+        name_ar: editingGroupForm.name_ar,
+        name_en: editingGroupForm.name_en,
+        min_selections: min,
+        max_selections: max,
+      });
+      setEditingGroupId(null);
+    });
+  }
+
+  function beginEditOption(option: WorkspaceMenuItemModifierGroup["group"]["options"][number]) {
+    setEditingOptionId(option.id);
+    setEditingOptionForm({
+      name_ar: option.name_ar,
+      name_en: option.name_en,
+      price_delta: option.price_delta,
+    });
+  }
+
+  async function saveOptionEdit(
+    event: FormEvent<HTMLFormElement>,
+    groupId: string,
+    optionId: string,
+  ) {
+    event.preventDefault();
+    await runMutation(async () => {
+      await updateWorkspaceModifierOption(config, restaurantId, groupId, optionId, minorUnits, {
+        name_ar: editingOptionForm.name_ar,
+        name_en: editingOptionForm.name_en,
+        price_delta: editingOptionForm.price_delta,
+      });
+      setEditingOptionId(null);
     });
   }
 
@@ -262,16 +384,103 @@ export function RestaurantMenuItemModifiers({
                         : copy.draft}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant={assignment.is_published ? "outline" : "default"}
-                    onClick={() => void toggleGroup(assignment)}
-                    disabled={busy}
-                  >
-                    {assignment.is_published ? copy.unpublish : copy.publish}
-                  </Button>
+                  <div className="flex flex-wrap gap-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => beginEditGroup(assignment)}
+                      disabled={busy || editingGroupId === assignment.group.id}
+                    >
+                      {copy.edit}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={assignment.is_published ? "outline" : "default"}
+                      onClick={() => void toggleGroup(assignment)}
+                      disabled={busy}
+                    >
+                      {assignment.is_published ? copy.unpublish : copy.publish}
+                    </Button>
+                  </div>
                 </div>
+
+                {editingGroupId === assignment.group.id ? (
+                  <form
+                    onSubmit={(event) => void saveGroupEdit(event, assignment)}
+                    className="mt-3 grid gap-2 rounded-lg bg-secondary/30 p-3 sm:grid-cols-2"
+                  >
+                    <div>
+                      <Label htmlFor={`modifier-group-edit-ar-${assignment.id}`}>{copy.groupAr}</Label>
+                      <Input
+                        id={`modifier-group-edit-ar-${assignment.id}`}
+                        value={editingGroupForm.name_ar}
+                        onChange={(event) =>
+                          setEditingGroupForm((current) => ({ ...current, name_ar: event.target.value }))
+                        }
+                        maxLength={160}
+                        required
+                        dir="rtl"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`modifier-group-edit-en-${assignment.id}`}>{copy.groupEn}</Label>
+                      <Input
+                        id={`modifier-group-edit-en-${assignment.id}`}
+                        value={editingGroupForm.name_en}
+                        onChange={(event) =>
+                          setEditingGroupForm((current) => ({ ...current, name_en: event.target.value }))
+                        }
+                        maxLength={160}
+                        required
+                        dir="ltr"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`modifier-group-edit-min-${assignment.id}`}>{copy.minimum}</Label>
+                      <Input
+                        id={`modifier-group-edit-min-${assignment.id}`}
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={editingGroupForm.min_selections}
+                        onChange={(event) =>
+                          setEditingGroupForm((current) => ({ ...current, min_selections: event.target.value }))
+                        }
+                        required
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor={`modifier-group-edit-max-${assignment.id}`}>{copy.maximum}</Label>
+                      <Input
+                        id={`modifier-group-edit-max-${assignment.id}`}
+                        type="number"
+                        min={1}
+                        max={50}
+                        value={editingGroupForm.max_selections}
+                        onChange={(event) =>
+                          setEditingGroupForm((current) => ({ ...current, max_selections: event.target.value }))
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-2 sm:col-span-2">
+                      <Button type="submit" size="sm" disabled={busy}>
+                        {busy ? copy.saving : copy.saveChanges}
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setEditingGroupId(null)}
+                        disabled={busy}
+                      >
+                        {copy.cancel}
+                      </Button>
+                    </div>
+                  </form>
+                ) : null}
 
                 <div className="mt-3 space-y-2">
                   {assignment.group.options.map((option) => (
@@ -301,6 +510,15 @@ export function RestaurantMenuItemModifiers({
                           type="button"
                           size="sm"
                           variant="ghost"
+                          onClick={() => beginEditOption(option)}
+                          disabled={busy || editingOptionId === option.id}
+                        >
+                          {copy.edit}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
                           onClick={() =>
                             void toggleOption(assignment.group.id, option.id, {
                               is_published: !option.is_published,
@@ -325,6 +543,69 @@ export function RestaurantMenuItemModifiers({
                         </Button>
                       </div>
                     </div>
+                    {editingOptionId === option.id ? (
+                      <form
+                        onSubmit={(event) => void saveOptionEdit(event, assignment.group.id, option.id)}
+                        className="mt-2 grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-2"
+                      >
+                        <div>
+                          <Label htmlFor={`modifier-option-edit-ar-${option.id}`}>{copy.optionAr}</Label>
+                          <Input
+                            id={`modifier-option-edit-ar-${option.id}`}
+                            value={editingOptionForm.name_ar}
+                            onChange={(event) =>
+                              setEditingOptionForm((current) => ({ ...current, name_ar: event.target.value }))
+                            }
+                            maxLength={160}
+                            required
+                            dir="rtl"
+                          />
+                        </div>
+                        <div>
+                          <Label htmlFor={`modifier-option-edit-en-${option.id}`}>{copy.optionEn}</Label>
+                          <Input
+                            id={`modifier-option-edit-en-${option.id}`}
+                            value={editingOptionForm.name_en}
+                            onChange={(event) =>
+                              setEditingOptionForm((current) => ({ ...current, name_en: event.target.value }))
+                            }
+                            maxLength={160}
+                            required
+                            dir="ltr"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <Label htmlFor={`modifier-option-edit-price-${option.id}`}>
+                            {copy.priceDelta} ({currencyCode})
+                          </Label>
+                          <Input
+                            id={`modifier-option-edit-price-${option.id}`}
+                            inputMode="decimal"
+                            value={editingOptionForm.price_delta}
+                            onChange={(event) =>
+                              setEditingOptionForm((current) => ({ ...current, price_delta: event.target.value }))
+                            }
+                            maxLength={20}
+                            required
+                            dir="ltr"
+                          />
+                        </div>
+                        <div className="flex flex-wrap gap-2 sm:col-span-2">
+                          <Button type="submit" size="sm" disabled={busy}>
+                            {busy ? copy.saving : copy.saveChanges}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingOptionId(null)}
+                            disabled={busy}
+                          >
+                            {copy.cancel}
+                          </Button>
+                        </div>
+                      </form>
+                    ) : null}
                   ))}
                 </div>
 
