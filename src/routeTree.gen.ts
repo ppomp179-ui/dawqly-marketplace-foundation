@@ -12,6 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as HowItWorksRouteImport } from './routes/how-it-works'
+import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as PlatformAdminRouteImport } from './routes/platform-admin'
+import { Route as RestaurantDashboardRouteImport } from './routes/restaurant-dashboard'
 import { Route as RestaurantsIndexRouteImport } from './routes/restaurants.index'
 import { Route as RestaurantsSlugRouteImport } from './routes/restaurants.$slug'
 
@@ -30,6 +33,21 @@ const HowItWorksRoute = HowItWorksRouteImport.update({
   path: '/how-it-works',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OrdersRoute = OrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PlatformAdminRoute = PlatformAdminRouteImport.update({
+  id: '/platform-admin',
+  path: '/platform-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RestaurantDashboardRoute = RestaurantDashboardRouteImport.update({
+  id: '/restaurant-dashboard',
+  path: '/restaurant-dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RestaurantsIndexRoute = RestaurantsIndexRouteImport.update({
   id: '/restaurants/',
   path: '/restaurants/',
@@ -45,6 +63,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/orders': typeof OrdersRoute
+  '/platform-admin': typeof PlatformAdminRoute
+  '/restaurant-dashboard': typeof RestaurantDashboardRoute
   '/restaurants/$slug': typeof RestaurantsSlugRoute
   '/restaurants/': typeof RestaurantsIndexRoute
 }
@@ -52,6 +73,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/orders': typeof OrdersRoute
+  '/platform-admin': typeof PlatformAdminRoute
+  '/restaurant-dashboard': typeof RestaurantDashboardRoute
   '/restaurants/$slug': typeof RestaurantsSlugRoute
   '/restaurants': typeof RestaurantsIndexRoute
 }
@@ -60,20 +84,41 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/cart': typeof CartRoute
   '/how-it-works': typeof HowItWorksRoute
+  '/orders': typeof OrdersRoute
+  '/platform-admin': typeof PlatformAdminRoute
+  '/restaurant-dashboard': typeof RestaurantDashboardRoute
   '/restaurants/$slug': typeof RestaurantsSlugRoute
   '/restaurants/': typeof RestaurantsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/cart' | '/how-it-works' | '/restaurants/$slug' | '/restaurants/'
+    | '/'
+    | '/cart'
+    | '/how-it-works'
+    | '/orders'
+    | '/platform-admin'
+    | '/restaurant-dashboard'
+    | '/restaurants/$slug'
+    | '/restaurants/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/cart' | '/how-it-works' | '/restaurants/$slug' | '/restaurants'
+  to:
+    | '/'
+    | '/cart'
+    | '/how-it-works'
+    | '/orders'
+    | '/platform-admin'
+    | '/restaurant-dashboard'
+    | '/restaurants/$slug'
+    | '/restaurants'
   id:
     | '__root__'
     | '/'
     | '/cart'
     | '/how-it-works'
+    | '/orders'
+    | '/platform-admin'
+    | '/restaurant-dashboard'
     | '/restaurants/$slug'
     | '/restaurants/'
   fileRoutesById: FileRoutesById
@@ -82,6 +127,9 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CartRoute: typeof CartRoute
   HowItWorksRoute: typeof HowItWorksRoute
+  OrdersRoute: typeof OrdersRoute
+  PlatformAdminRoute: typeof PlatformAdminRoute
+  RestaurantDashboardRoute: typeof RestaurantDashboardRoute
   RestaurantsSlugRoute: typeof RestaurantsSlugRoute
   RestaurantsIndexRoute: typeof RestaurantsIndexRoute
 }
@@ -109,6 +157,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HowItWorksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/orders': {
+      id: '/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/platform-admin': {
+      id: '/platform-admin'
+      path: '/platform-admin'
+      fullPath: '/platform-admin'
+      preLoaderRoute: typeof PlatformAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/restaurant-dashboard': {
+      id: '/restaurant-dashboard'
+      path: '/restaurant-dashboard'
+      fullPath: '/restaurant-dashboard'
+      preLoaderRoute: typeof RestaurantDashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/restaurants/': {
       id: '/restaurants/'
       path: '/restaurants'
@@ -130,6 +199,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CartRoute: CartRoute,
   HowItWorksRoute: HowItWorksRoute,
+  OrdersRoute: OrdersRoute,
+  PlatformAdminRoute: PlatformAdminRoute,
+  RestaurantDashboardRoute: RestaurantDashboardRoute,
   RestaurantsSlugRoute: RestaurantsSlugRoute,
   RestaurantsIndexRoute: RestaurantsIndexRoute,
 }
