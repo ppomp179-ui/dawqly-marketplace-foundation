@@ -50,6 +50,9 @@ jobs:
           test -s db/migrations/202612200002_customer_addresses.sql
           test -s db/migrations/202612200003_restaurant_delivery_lifecycle.sql
           test -s db/migrations/202612200004_order_status_audit.sql
+          test -s db/migrations/20261221142500_consolidate_order_read_policies.sql
+          test -s db/migrations/20261221143000_order_foreign_key_indexes.sql
+          test -s db/migrations/20261221144500_restrict_anonymous_restaurant_admin.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
@@ -100,6 +103,12 @@ jobs:
         run: |
           set -euo pipefail
           node db/tests/supabase-local-http-integration.mjs
+
+      - name: Verify anonymous Auth users can checkout but cannot administer restaurants
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/anonymous-auth-privilege-boundary.sql
 
       - name: Stop disposable local Supabase stack
         if: always()

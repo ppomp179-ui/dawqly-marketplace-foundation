@@ -82,7 +82,10 @@ for migration in \
   202612200001_create_auth_user_profile_trigger.sql \
   202612200002_customer_addresses.sql \
   202612200003_restaurant_delivery_lifecycle.sql \
-  202612200004_order_status_audit.sql; do
+  202612200004_order_status_audit.sql \
+  20261221142500_consolidate_order_read_policies.sql \
+  20261221143000_order_foreign_key_indexes.sql \
+  20261221144500_restrict_anonymous_restaurant_admin.sql; do
   echo "  -> $migration"
   "${PSQL[@]}" -f "$ROOT_DIR/db/migrations/$migration" >/dev/null
 done
@@ -98,6 +101,7 @@ echo "Running ACL, schema, tenant, checkout, lifecycle and function-boundary tes
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-integration.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-negative.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-definer-rpc.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/anonymous-auth-privilege-boundary.sql"
 
 echo "Running two parallel retry submissions with one request key"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-concurrency-seed.sql" >/dev/null
@@ -119,6 +123,9 @@ ORDER_COUNT=$("${PSQL[@]}" -qAt -c "SELECT count(*) FROM public.orders WHERE cus
 echo "PASS: parallel retries returned order $ORDER_A and created exactly one order row."
 
 echo "Verifying reverse migration chain on the disposable cluster"
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261221144500_restrict_anonymous_restaurant_admin.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261221143000_order_foreign_key_indexes.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261221142500_consolidate_order_read_policies.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200004_order_status_audit.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200003_restaurant_delivery_lifecycle.sql" >/dev/null
 "${PSQL[@]}" -f "$ROOT_DIR/db/rollback/202612200002_customer_addresses.sql" >/dev/null

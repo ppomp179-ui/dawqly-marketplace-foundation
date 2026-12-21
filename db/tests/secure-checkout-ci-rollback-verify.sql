@@ -3,7 +3,7 @@
 -- Fails if application objects remain. Tolerated on purpose:
 --   - PostgreSQL system schemas and the public schema;
 --   - the exact synthetic auth shim: auth.users, its two expected indexes/constraints,
---     the users composite/array types, and auth.uid();
+--     the users composite/array types, and auth.uid(), auth.jwt();
 --   - the auth roles anon/authenticated/service_role/supabase_admin;
 --   - service_role-only default ACLs retained by the F22 hardening migration.
 DO $verify$
@@ -13,8 +13,8 @@ BEGIN
   IF to_regclass('auth.users') IS NULL THEN
     RAISE EXCEPTION 'Expected auth shim table auth.users is missing; cannot run residue check';
   END IF;
-  IF to_regprocedure('auth.uid()') IS NULL THEN
-    RAISE EXCEPTION 'Expected auth shim function auth.uid() is missing; cannot run residue check';
+  IF to_regprocedure('auth.uid()') IS NULL OR to_regprocedure('auth.jwt()') IS NULL THEN
+    RAISE EXCEPTION 'Expected auth shim functions auth.uid() and auth.jwt() are missing; cannot run residue check';
   END IF;
 
   SELECT string_agg(item, '; ') INTO v_left FROM (
@@ -128,7 +128,7 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'auth'
-      AND NOT (p.proname = 'uid' AND p.pronargs = 0)
+      AND NOT (p.proname IN ('uid', 'jwt') AND p.pronargs = 0)
   ) residue;
 
   IF v_left IS NOT NULL THEN
