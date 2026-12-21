@@ -52,6 +52,14 @@ const ITEM = {
   unit_price: "25.00",
   quantity: 1,
   selected_options: [{ id: OPTION_ID, name_ar: "جبنة", name_en: "Cheese", price_delta: 2.5 }],
+  removed_ingredients: [
+    {
+      id: "a1000000-0000-4000-8000-000000000007",
+      name_ar: "طماطم",
+      name_en: "Tomato",
+      allergen_code: null,
+    },
+  ],
   line_total: "25.00",
 };
 
@@ -116,6 +124,15 @@ describe("restaurant order queue adapter", () => {
     const [itemsUrl] = fetcher.mock.calls[1] ?? [];
     expect(new URL(String(itemsUrl)).searchParams.get("restaurant_id")).toBe(`eq.${RESTAURANT_ID}`);
     expect(new URL(String(itemsUrl)).searchParams.get("order_id")).toBe(`in.(${ORDER_ID})`);
+    expect(new URL(String(itemsUrl)).searchParams.get("select")).toContain("removed_ingredients");
+    expect(result[0]?.items[0]?.removed_ingredients).toEqual([
+      {
+        id: "a1000000-0000-4000-8000-000000000007",
+        name_ar: "طماطم",
+        name_en: "Tomato",
+        allergen_code: null,
+      },
+    ]);
   });
 
   it("returns early for an empty order queue", async () => {
