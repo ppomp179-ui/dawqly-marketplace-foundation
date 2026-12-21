@@ -137,5 +137,64 @@ END
 $owner_b$;
 
 RESET ROLE;
+DO $security$
+DECLARE
+  v_trigger_count integer;
+BEGIN
+  SELECT count(*) INTO v_trigger_count
+  FROM pg_trigger t
+  JOIN pg_class c ON c.oid = t.tgrelid
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND t.tgname LIKE 'restaurant_publication_readiness_%'
+    AND NOT t.tgisinternal
+    AND t.tgdeferrable
+    AND t.tginitdeferred;
+  IF v_trigger_count <> 4 THEN
+    RAISE EXCEPTION 'Expected four deferred publication readiness triggers; found %', v_trigger_count;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'dawqly_private'
+      AND p.proname IN (
+        'assert_restaurant_publication_ready',
+        'enforce_restaurant_publication_readiness'
+      )
+      AND (
+        NOT p.prosecdef
+        OR NOT coalesce(p.proconfig @> ARRAY['search_path=""']::text[], false)
+      )
+  ) THEN
+    RAISE EXCEPTION 'Publication readiness functions must be SECURITY DEFINER with fixed empty search_path';
+  END IF;
+
+  IF has_function_privilege(
+       'anon',
+       'dawqly_private.assert_restaurant_publication_ready(uuid)',
+       'EXECUTE'
+     )
+     OR has_function_privilege(
+       'authenticated',
+       'dawqly_private.assert_restaurant_publication_ready(uuid)',
+       'EXECUTE'
+     )
+     OR has_function_privilege(
+       'anon',
+       'dawqly_private.enforce_restaurant_publication_readiness()',
+       'EXECUTE'
+     )
+     OR has_function_privilege(
+       'authenticated',
+       'dawqly_private.enforce_restaurant_publication_readiness()',
+       'EXECUTE'
+     ) THEN
+    RAISE EXCEPTION 'Private publication readiness functions must not be directly executable by API roles';
+  END IF;
+END
+$security$;
+
 ROLLBACK;
-SELECT 'restaurant publication readiness is enforced on parent and child write paths' AS result;
+SELECT 'restaurant publication readiness, concurrency lock, function security and deferred trigger tests passed' AS result;
