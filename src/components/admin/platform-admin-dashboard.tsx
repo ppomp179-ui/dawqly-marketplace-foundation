@@ -145,7 +145,7 @@ export function PlatformAdminDashboard() {
     void fetchPlatformAdminRestaurants(config, {
       status: filter,
       search,
-      limit: 50,
+      limit: 51,
       offset,
     })
       .then((result) => {
@@ -188,7 +188,8 @@ export function PlatformAdminDashboard() {
   }
 
   const pageNumber = Math.floor(offset / 50) + 1;
-  const hasNextPage = restaurants.length === 50;
+  const pageRestaurants = restaurants.slice(0, 50);
+  const hasNextPage = restaurants.length > 50;
 
   return (
     <main className="container-shell min-h-[60vh] py-10 md:py-16">
@@ -285,13 +286,13 @@ export function PlatformAdminDashboard() {
             <Card>
               <CardContent className="p-6 text-sm text-muted-foreground">{copy.loading}</CardContent>
             </Card>
-          ) : restaurants.length === 0 ? (
+          ) : pageRestaurants.length === 0 ? (
             <Card>
               <CardContent className="p-6 text-sm text-muted-foreground">{copy.empty}</CardContent>
             </Card>
           ) : (
             <div className="space-y-3">
-              {restaurants.map((restaurant) => (
+              {pageRestaurants.map((restaurant) => (
                 <Card key={restaurant.id}>
                   <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between">
                     <div className="min-w-0">
@@ -344,7 +345,7 @@ export function PlatformAdminDashboard() {
               {copy.previous}
             </Button>
             <span className="text-xs text-muted-foreground">
-              {copy.page} {pageNumber} · {copy.count}: {restaurants.length}
+              {copy.page} {pageNumber} · {copy.count}: {pageRestaurants.length}
             </span>
             <Button
               variant="outline"
