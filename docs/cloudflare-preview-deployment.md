@@ -25,11 +25,11 @@ It runs only on `main`. A deployment requires either a manual workflow dispatch 
 
 Configure these values in the GitHub repository's **Settings → Secrets and variables → Actions**:
 
-| Setting | Type | Value |
-|---|---|---|
-| `CLOUDFLARE_ACCOUNT_ID` | Variable | `0b49fba7878c77a0c2be8e13983aa13c` |
-| `CLOUDFLARE_API_TOKEN` | Secret | A user-owned Cloudflare API token with the minimum Workers Script deployment permissions, scoped to this account only |
-| `DAWQLY_CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Optional variable | `true` only after the first manual Preview is accepted |
+| Setting                                    | Type              | Value                                                                                                                 |
+| ------------------------------------------ | ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID`                    | Variable          | `0b49fba7878c77a0c2be8e13983aa13c`                                                                                    |
+| `CLOUDFLARE_API_TOKEN`                     | Secret            | A user-owned Cloudflare API token with the minimum Workers Script deployment permissions, scoped to this account only |
+| `DAWQLY_CLOUDFLARE_PREVIEW_DEPLOY_ENABLED` | Optional variable | `true` only after the first manual Preview is accepted                                                                |
 
 Do not paste the API token into ChatGPT, put it in a repository file, or expose it through a `VITE_*` variable. Store it only in GitHub Actions Secrets. The currently connected Cloudflare OAuth integration cannot read or create user API tokens; Cloudflare returned 403 because the OAuth connection does not have API Tokens Read/Write scope. No token was created by this work.
 
