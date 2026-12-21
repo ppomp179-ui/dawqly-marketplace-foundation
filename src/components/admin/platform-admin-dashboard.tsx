@@ -80,13 +80,15 @@ export function PlatformAdminDashboard() {
     : {
         eyebrow: "DAWQLY · Platform administration",
         title: "DAWQLY control center",
-        description: "Review restaurant workspaces and control their visibility in the public directory.",
+        description:
+          "Review restaurant workspaces and control their visibility in the public directory.",
         checking: "Verifying platform administrator permissions...",
         deniedTitle: "Platform administrators only",
         denied:
           "Your account must be trusted with the platform admin role. This permission cannot be created from the user interface.",
         signIn: "Sign in with an approved platform administrator account to access this page.",
-        accessError: "Your platform permissions could not be verified. Check the connection and retry.",
+        accessError:
+          "Your platform permissions could not be verified. Check the connection and retry.",
         status: "Publication status",
         all: "All restaurants",
         published: "Published",
@@ -211,7 +213,9 @@ export function PlatformAdminDashboard() {
             <CardTitle>{copy.deniedTitle}</CardTitle>
             <CardDescription>{copy.signIn}</CardDescription>
           </CardHeader>
-          <CardContent className="text-sm leading-7 text-muted-foreground">{copy.denied}</CardContent>
+          <CardContent className="text-sm leading-7 text-muted-foreground">
+            {copy.denied}
+          </CardContent>
         </Card>
       ) : null}
 
@@ -272,7 +276,10 @@ export function PlatformAdminDashboard() {
           </Card>
 
           {error ? (
-            <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+            <p
+              role="alert"
+              className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
               {error}
             </p>
           ) : null}
@@ -284,7 +291,9 @@ export function PlatformAdminDashboard() {
 
           {loading ? (
             <Card>
-              <CardContent className="p-6 text-sm text-muted-foreground">{copy.loading}</CardContent>
+              <CardContent className="p-6 text-sm text-muted-foreground">
+                {copy.loading}
+              </CardContent>
             </Card>
           ) : pageRestaurants.length === 0 ? (
             <Card>
@@ -325,7 +334,9 @@ export function PlatformAdminDashboard() {
                       disabled={busyRestaurantId !== null}
                     >
                       {busyRestaurantId === restaurant.id
-                        ? (isArabic ? "جارٍ الحفظ..." : "Saving...")
+                        ? isArabic
+                          ? "جارٍ الحفظ..."
+                          : "Saving..."
                         : restaurant.is_published
                           ? copy.unpublish
                           : copy.publish}
