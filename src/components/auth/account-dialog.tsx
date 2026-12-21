@@ -51,7 +51,8 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         loading: "جارٍ استعادة الجلسة...",
         signedIn: "تم تسجيل الدخول",
         guestSession: "جلسة ضيف مؤقتة",
-        guestWarning: "لا تسجّل الخروج ولا تمسح بيانات هذا المتصفح قبل متابعة طلبك؛ جلسة الضيف مرتبطة بهذا المتصفح فقط.",
+        guestWarning:
+          "لا تسجّل الخروج ولا تمسح بيانات هذا المتصفح قبل متابعة طلبك؛ جلسة الضيف مرتبطة بهذا المتصفح فقط.",
         emailConfirmation: "تم إنشاء الحساب. افحص بريدك الإلكتروني لتأكيده، ثم ارجع لتسجيل الدخول.",
         signOutDone: "تم تسجيل الخروج من هذا الجهاز.",
         genericError: "تعذر إتمام العملية. حاول مرة أخرى.",
@@ -77,7 +78,8 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         loading: "Restoring your session...",
         signedIn: "You are signed in.",
         guestSession: "Temporary guest session",
-        guestWarning: "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
+        guestWarning:
+          "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
         emailConfirmation:
           "Account created. Check your email to confirm it, then return to sign in.",
         signOutDone: "You have signed out on this device.",
@@ -167,9 +169,13 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
           {status === "signed-in" && user ? (
             <div className="space-y-5">
               <div className="rounded-xl border border-border bg-secondary/50 p-4">
-                <p className="text-sm font-semibold">{user.is_anonymous ? copy.guestSession : copy.signedIn}</p>
+                <p className="text-sm font-semibold">
+                  {user.is_anonymous ? copy.guestSession : copy.signedIn}
+                </p>
                 {user.is_anonymous ? (
-                  <p className="mt-2 text-xs leading-6 text-muted-foreground">{copy.guestWarning}</p>
+                  <p className="mt-2 text-xs leading-6 text-muted-foreground">
+                    {copy.guestWarning}
+                  </p>
                 ) : (
                   <p className="mt-2 break-all text-sm text-muted-foreground" dir="ltr">
                     {user.email ?? user.id}
