@@ -602,7 +602,9 @@ export function LiveCartCheckout() {
           <p className="mt-2 break-all font-mono text-lg" dir="ltr">
             {confirmedOrderId}
           </p>
-          <p className="mt-3 text-sm font-semibold">{fulfillmentType === "dine_in" ? copy.dineInSuccess : copy.success}</p>
+          <p className="mt-3 text-sm font-semibold">
+            {fulfillmentType === "dine_in" ? copy.dineInSuccess : copy.success}
+          </p>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
           <Button asChild className="mt-6">
             <Link to={ORDER_HISTORY_ENABLED ? "/orders" : "/restaurants"}>
