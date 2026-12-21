@@ -298,8 +298,7 @@ function parseRemovedIngredients(value: unknown): RestaurantOrderRemovedIngredie
       !UUID.test(ingredient["id"]) ||
       !isText(ingredient["name_ar"], 160) ||
       !isText(ingredient["name_en"], 160) ||
-      (ingredient["allergen_code"] !== null &&
-        !isText(ingredient["allergen_code"], 80))
+      (ingredient["allergen_code"] !== null && !isText(ingredient["allergen_code"], 80))
     ) {
       return null;
     }
