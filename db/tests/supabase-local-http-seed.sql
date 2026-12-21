@@ -83,8 +83,8 @@ SET session_replication_role = origin;
 
 INSERT INTO public.restaurants (id, slug, name_ar, name_en, description_ar, description_en, currency_code, is_published)
 VALUES
-  ('a1000000-0000-4000-8000-000000000001', 'http-tenant-a', 'مطعم أ', 'Tenant A', 'وصف أ', 'Tenant A description', 'ILS', true),
-  ('b1000000-0000-4000-8000-000000000001', 'http-tenant-b', 'مطعم ب', 'Tenant B', 'وصف ب', 'Tenant B description', 'ILS', true),
+  ('a1000000-0000-4000-8000-000000000001', 'http-tenant-a', 'مطعم أ', 'Tenant A', 'وصف أ', 'Tenant A description', 'ILS', false),
+  ('b1000000-0000-4000-8000-000000000001', 'http-tenant-b', 'مطعم ب', 'Tenant B', 'وصف ب', 'Tenant B description', 'ILS', false),
   ('c1000000-0000-4000-8000-000000000001', 'http-tenant-c-draft', 'مطعم ج', 'Tenant C Draft', '', 'Draft tenant', 'ILS', false);
 
 INSERT INTO public.restaurant_memberships (restaurant_id, user_id, role)
@@ -115,6 +115,14 @@ INSERT INTO public.menu_items (id, restaurant_id, category_id, name_ar, name_en,
 VALUES
   ('a5000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'a3000000-0000-4000-8000-000000000001', 'وجبة أ', 'Meal A', 25.00, true, true),
   ('b5000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'b3000000-0000-4000-8000-000000000001', 'وجبة ب', 'Meal B', 30.00, true, true);
+
+-- Publish each complete tenant only after its public branch, category and menu item exist.
+UPDATE public.restaurants
+SET is_published = true
+WHERE id IN (
+  'a1000000-0000-4000-8000-000000000001',
+  'b1000000-0000-4000-8000-000000000001'
+);
 
 INSERT INTO public.modifier_groups (id, restaurant_id, name_ar, name_en, min_selections, max_selections, is_published)
 VALUES
