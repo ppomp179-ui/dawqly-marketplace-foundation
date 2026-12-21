@@ -19,7 +19,7 @@ The build uses Bun 1.4.5, Vite and TanStack Start/Nitro's `cloudflare-module` pr
 
 ## Gated deployment workflow
 
-Workflow: `.github/workflows/cloudflare-preview-deploy.yml`.
+The workflow was merged into `main` by PR #83 (commit `d3ae54b740a53b2663114f9471e7d9ec6d597c54`). Workflow file: `.github/workflows/cloudflare-preview-deploy.yml`. The post-merge workflow run was skipped by its default safety gate, so no Worker has been deployed.
 
 It runs only on `main`. A deployment requires either a manual workflow dispatch with `deploy_preview=true`, or the repository variable `DAWQLY_CLOUDFLARE_PREVIEW_DEPLOY_ENABLED=true`. The latter enables subsequent main pushes to refresh the same Preview Worker.
 
