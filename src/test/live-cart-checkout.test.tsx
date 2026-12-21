@@ -38,7 +38,9 @@ vi.mock("@/lib/supabase-public", () => ({
   fetchPublishedRestaurantCatalog: mocks.fetchPublishedRestaurantCatalog,
 }));
 vi.mock("@/components/auth/turnstile-captcha", () => ({
-  TurnstileCaptcha: ({ onTokenChange }: {
+  TurnstileCaptcha: ({
+    onTokenChange,
+  }: {
     siteKey: string;
     onTokenChange: (token: string | null) => void;
   }) => (
