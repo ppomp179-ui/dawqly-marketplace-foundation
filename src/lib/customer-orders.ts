@@ -28,6 +28,12 @@ export type CustomerOrderItem = {
     name_ar: string;
     name_en: string;
   }>;
+  removed_ingredients: Array<{
+    id: string;
+    name_ar: string;
+    name_en: string;
+    allergen_code: string | null;
+  }>;
 };
 
 export type CustomerOrder = {
@@ -244,9 +250,34 @@ function parseOrder(
   };
 }
 
+function parseRemovedIngredients(value: unknown): CustomerOrderItem["removed_ingredients"] | null {
+  if (!Array.isArray(value)) return null;
+  const parsed: CustomerOrderItem["removed_ingredients"] = [];
+  for (const ingredient of value) {
+    if (
+      !isRecord(ingredient) ||
+      typeof ingredient["id"] !== "string" ||
+      !UUID.test(ingredient["id"]) ||
+      typeof ingredient["name_ar"] !== "string" ||
+      typeof ingredient["name_en"] !== "string" ||
+      (ingredient["allergen_code"] !== null && typeof ingredient["allergen_code"] !== "string")
+    ) {
+      return null;
+    }
+    parsed.push({
+      id: ingredient["id"],
+      name_ar: ingredient["name_ar"],
+      name_en: ingredient["name_en"],
+      allergen_code: ingredient["allergen_code"] as string | null,
+    });
+  }
+  return parsed;
+}
+
 function parseOrderItem(value: unknown, orderIds: Set<string>): CustomerOrderItem | null {
   if (!isRecord(value)) return null;
   const options = parseSelectedOptions(value["selected_options"]);
+  const removedIngredients = parseRemovedIngredients(value["removed_ingredients"]);
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -259,7 +290,8 @@ function parseOrderItem(value: unknown, orderIds: Set<string>): CustomerOrderIte
     (value["quantity"] as number) < 1 ||
     (value["quantity"] as number) > 50 ||
     !isDecimal(value["line_total"]) ||
-    options === null
+    options === null ||
+    removedIngredients === null
   ) {
     return null;
   }
@@ -272,6 +304,7 @@ function parseOrderItem(value: unknown, orderIds: Set<string>): CustomerOrderIte
     quantity: value["quantity"] as number,
     line_total: value["line_total"],
     selected_options: options,
+    removed_ingredients: removedIngredients,
   };
 }
 
@@ -312,7 +345,7 @@ export async function fetchCustomerOrderHistory(
   const itemUrl = requestUrl(config, "/rest/v1/order_items");
   itemUrl.searchParams.set(
     "select",
-    "id,order_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,line_total::text",
+    "id,order_id,item_name_ar,item_name_en,unit_price::text,quantity,selected_options,removed_ingredients,line_total::text",
   );
   itemUrl.searchParams.set("order_id", `in.(${[...orderIds].join(",")})`);
   itemUrl.searchParams.set("order", "order_id.asc,id.asc");

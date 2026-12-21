@@ -41,6 +41,7 @@ const RESTAURANT = {
   businessHours: [],
   deliveryZones: [],
   categories: [],
+  ingredients: [],
   menuItems: [],
 };
 

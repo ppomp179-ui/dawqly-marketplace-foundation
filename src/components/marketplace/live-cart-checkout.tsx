@@ -94,7 +94,11 @@ function addressText(fields: CheckoutFields): string {
     .join("، ");
 }
 
-function isCheckoutItemValid(item: PublicMenuItem, selectedIds: string[]): boolean {
+function isCheckoutItemValid(
+  item: PublicMenuItem,
+  selectedIds: string[],
+  removedIngredientIds: string[] = [],
+): boolean {
   if (!item.is_available) return false;
   const availableOptionIds = new Set(
     item.modifier_groups.flatMap((assignment) =>
@@ -102,6 +106,11 @@ function isCheckoutItemValid(item: PublicMenuItem, selectedIds: string[]): boole
     ),
   );
   if (selectedIds.some((id) => !availableOptionIds.has(id))) return false;
+  const removableIngredientIds = new Set(
+    item.ingredients.filter((entry) => entry.is_removable).map((entry) => entry.ingredient.id),
+  );
+  if (removedIngredientIds.some((id) => !removableIngredientIds.has(id))) return false;
+  if (new Set(removedIngredientIds).size !== removedIngredientIds.length) return false;
   return item.modifier_groups.every((assignment) => {
     const count = assignment.group.options.filter(
       (option) => option.is_available && selectedIds.includes(option.id),
@@ -500,7 +509,7 @@ export function LiveCartCheckout() {
     const itemById = new Map(catalog.catalog.menuItems.map((item) => [item.id, item]));
     const invalidLine = draft.lines.some((line) => {
       const item = itemById.get(line.menuItemId);
-      return !item || !isCheckoutItemValid(item, line.selectedOptionIds);
+      return !item || !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds);
     });
     if (invalidLine) {
       setFeedback(copy.invalidCart);
@@ -520,6 +529,7 @@ export function LiveCartCheckout() {
         menu_item_id: line.menuItemId,
         quantity: line.quantity,
         selected_option_ids: line.selectedOptionIds,
+        removed_ingredient_ids: line.removedIngredientIds,
       })),
     };
     const fingerprint = JSON.stringify(requestBody);
@@ -630,7 +640,8 @@ export function LiveCartCheckout() {
   const hasInvalidItems =
     catalogState === "ready" &&
     resolvedItems.some(
-      ({ line, item }) => !item || !isCheckoutItemValid(item, line.selectedOptionIds),
+      ({ line, item }) =>
+        !item || !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds),
     );
   const canSubmit =
     CHECKOUT_ENABLED &&
@@ -703,6 +714,9 @@ export function LiveCartCheckout() {
                   .filter((option) => line.selectedOptionIds.includes(option.id))
                   .map((option) => (isArabic ? option.name_ar : option.name_en)),
               );
+              const removedIngredientNames = item.ingredients
+                .filter((entry) => line.removedIngredientIds.includes(entry.ingredient.id))
+                .map((entry) => (isArabic ? entry.ingredient.name_ar : entry.ingredient.name_en));
               return (
                 <article key={key} className="rounded-2xl border border-border bg-card p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -711,6 +725,12 @@ export function LiveCartCheckout() {
                       {selectedNames.length > 0 ? (
                         <p className="mt-2 text-sm text-muted-foreground">
                           {selectedNames.join(" · ")}
+                        </p>
+                      ) : null}
+                      {removedIngredientNames.length > 0 ? (
+                        <p className="mt-2 text-sm text-muted-foreground">
+                          {isArabic ? "بدون: " : "Without: "}
+                          {removedIngredientNames.join(" · ")}
                         </p>
                       ) : null}
                       <p className="mt-2 text-xs text-muted-foreground">{currency(item.price)}</p>

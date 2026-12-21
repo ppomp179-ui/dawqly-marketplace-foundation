@@ -257,6 +257,16 @@ export function CustomerOrderHistory() {
                                   .join("، ")}
                               </p>
                             ) : null}
+                            {item.removed_ingredients.length > 0 ? (
+                              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                {isArabic ? "بدون: " : "Without: "}
+                                {item.removed_ingredients
+                                  .map((ingredient) =>
+                                    isArabic ? ingredient.name_ar : ingredient.name_en,
+                                  )
+                                  .join("، ")}
+                              </p>
+                            ) : null}
                           </div>
                           <b className="shrink-0 text-sm" dir="ltr">
                             {formatCurrencyAmount(

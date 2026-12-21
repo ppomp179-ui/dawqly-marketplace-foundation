@@ -33,6 +33,7 @@ const restaurant: WorkspaceRestaurant = {
   businessHours: [],
   deliveryZones: [],
   categories: [],
+  ingredients: [],
   menuItems: [],
 };
 

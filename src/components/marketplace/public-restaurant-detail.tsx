@@ -40,6 +40,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const [loadingMoreMenuItems, setLoadingMoreMenuItems] = useState(false);
   const [menuLoadError, setMenuLoadError] = useState(false);
   const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
+  const [selectedRemovedIngredientIds, setSelectedRemovedIngredientIds] = useState<
+    Record<string, string[]>
+  >({});
   const [cartFeedback, setCartFeedback] = useState<string | null>(null);
   const menuRequestRef = useRef<AbortController | null>(null);
 
@@ -49,6 +52,8 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     menuRequestRef.current?.abort();
     menuRequestRef.current = null;
     setData(null);
+    setSelectedOptionIds({});
+    setSelectedRemovedIngredientIds({});
     setMenuPage(0);
     setHasMoreMenuItems(false);
     setLoadingMoreMenuItems(false);
@@ -117,11 +122,34 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     setCartFeedback(null);
   }
 
+  function toggleRemovedIngredient(menuItemId: string, ingredientId: string, checked: boolean) {
+    setSelectedRemovedIngredientIds((current) => {
+      const selected = current[menuItemId] ?? [];
+      const next = checked
+        ? [...new Set([...selected, ingredientId])]
+        : selected.filter((id) => id !== ingredientId);
+      return { ...current, [menuItemId]: next };
+    });
+    setCartFeedback(null);
+  }
+
   function onAddLiveCartItem(menuItemId: string) {
     if (!data || !LIVE_CHECKOUT_ENABLED || typeof window === "undefined") return;
     const item = data.catalog.menuItems.find((entry) => entry.id === menuItemId);
     if (!item || !item.is_available) return;
     const selected = selectedOptionIds[menuItemId] ?? [];
+    const removed = selectedRemovedIngredientIds[menuItemId] ?? [];
+    const removableIngredientIds = new Set(
+      item.ingredients.filter((entry) => entry.is_removable).map((entry) => entry.ingredient.id),
+    );
+    if (removed.some((id) => !removableIngredientIds.has(id))) {
+      setCartFeedback(
+        isArabic
+          ? "يوجد اختيار إزالة غير صالح. حدّث قائمة المكونات ثم حاول مجددًا."
+          : "An ingredient removal is no longer valid. Refresh the menu and retry.",
+      );
+      return;
+    }
     const invalidGroup = item.modifier_groups.find((assignment) => {
       const count = assignment.group.options.filter(
         (option) => option.is_available && selected.includes(option.id),
@@ -144,6 +172,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
         data.restaurant.slug,
         item.id,
         selected,
+        removed,
       );
       if (!next) {
         setCartFeedback(
@@ -504,6 +533,68 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                             </ul>
                           </div>
                         ))}
+                      </div>
+                    ) : null}
+                    {item.ingredients.length > 0 ? (
+                      <div className="mt-4 border-t border-border pt-4">
+                        <h4 className="text-sm font-bold">
+                          {isArabic ? "المكونات الأساسية" : "Base ingredients"}
+                        </h4>
+                        <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+                          {item.ingredients.map((assignment) => {
+                            const ingredientId = assignment.ingredient.id;
+                            const isSelected = (
+                              selectedRemovedIngredientIds[item.id] ?? []
+                            ).includes(ingredientId);
+                            return (
+                              <li
+                                key={assignment.id}
+                                className="flex flex-wrap items-center justify-between gap-3"
+                              >
+                                <label className="flex min-w-0 items-center gap-2">
+                                  {LIVE_CHECKOUT_ENABLED && assignment.is_removable ? (
+                                    <input
+                                      type="checkbox"
+                                      className="size-4 shrink-0 accent-primary"
+                                      checked={isSelected}
+                                      disabled={!item.is_available}
+                                      onChange={(event) =>
+                                        toggleRemovedIngredient(
+                                          item.id,
+                                          ingredientId,
+                                          event.target.checked,
+                                        )
+                                      }
+                                    />
+                                  ) : null}
+                                  <span className={isSelected ? "line-through opacity-70" : ""}>
+                                    {isArabic
+                                      ? assignment.ingredient.name_ar
+                                      : assignment.ingredient.name_en}
+                                  </span>
+                                </label>
+                                <span className="text-xs">
+                                  {assignment.is_removable
+                                    ? isArabic
+                                      ? "يمكن إزالته"
+                                      : "Removable"
+                                    : isArabic
+                                      ? "مكوّن أساسي"
+                                      : "Base ingredient"}
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                        {item.ingredients.some((entry) => entry.ingredient.allergen_code) ? (
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {isArabic ? "رموز مسببات الحساسية: " : "Allergen codes: "}
+                            {item.ingredients
+                              .filter((entry) => entry.ingredient.allergen_code)
+                              .map((entry) => entry.ingredient.allergen_code)
+                              .join(", ")}
+                          </p>
+                        ) : null}
                       </div>
                     ) : null}
                     {LIVE_CHECKOUT_ENABLED ? (
