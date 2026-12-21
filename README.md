@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-21 after PR #83.** Current main: `f3a40b5e3ea70903b83958d7dfac83a1bce93a40` (a documentation-only verification commit after the PR #83 deployment-path merge). PRs #79–#83 are merged: hosted checkout snapshot repair, verified phase roadmap, Auth session-race protection, DAWQLY PWA/brand alignment, and a guarded Cloudflare Workers Preview deployment path. Main CI and the Cloudflare Workers dry run passed. The deployment workflow is intentionally skipped until secure Cloudflare credentials and an explicit opt-in are configured. No DAWQLY Worker is publicly deployed yet. It is **not production-ready**: Production remains on its original two-migration baseline, real hosted Auth/browser acceptance and live catalogue data remain outstanding. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr83.md).
+> **Verified 2026-12-21 after PR #84.** The post-PR83 verification snapshot was created at `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`; PR #84 later synchronized documentation only. PRs #79–#84 are merged: hosted checkout snapshot repair, verified phase roadmap, Auth session-race protection, DAWQLY PWA/brand alignment, and a guarded Cloudflare Workers Preview deployment path. Main CI and the Cloudflare Workers dry run passed. The deployment workflow is intentionally skipped until secure Cloudflare credentials and an explicit opt-in are configured. No DAWQLY Worker is publicly deployed yet. It is **not production-ready**: Production remains on its original two-migration baseline, real hosted Auth/browser acceptance and live catalogue data remain outstanding. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr83.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -50,9 +50,11 @@ A regression test checks that every manifest icon and service-worker pre-cache e
 
 ## Current verification — 2026-12-21 after PR #83
 
-The current main HEAD is `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`, a documentation-only verification update after PR #83. The latest application/hosting merge is PR #83 at `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. PRs #79–#83 are merged.
+The post-PR83 verification snapshot was created at `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`. PR #84 subsequently merged a documentation-only sync; it did not change application code, hosting resources or database state. PRs #79–#84 are merged.
 
 - Main CI after the report update [50865037734](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865037734): success.
+- PR #84 documentation CI [50865539928](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865539928): success.
+- Main CI after PR #84 [50865726542](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865726542): success.
 - Main Cloudflare Workers dry run on the PR #83 merge [50864780052](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864780052): success.
 - Main Cloudflare Preview deployment workflow [50864780040](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864780040): skipped by the default safety guard. This is expected until secure credentials and an explicit opt-in are configured.
 - PR #83 CI [50864591361](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864591361) and Cloudflare dry run [50864591422](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864591422): both passed before merge.
