@@ -217,6 +217,33 @@ type PublicMenuItemRow = {
   is_published: true;
 };
 
+type PublicIngredientRow = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  allergen_code: string | null;
+  is_published: true;
+};
+
+type PublicMenuItemIngredientRow = {
+  id: string;
+  restaurant_id: string;
+  menu_item_id: string;
+  ingredient_id: string;
+  is_removable: boolean;
+  is_published: true;
+};
+
+export type PublicMenuItemIngredient = {
+  id: string;
+  ingredient_id: string;
+  name_ar: string;
+  name_en: string;
+  allergen_code: string | null;
+  is_removable: boolean;
+};
+
 type PublicMenuItemModifierGroupRow = {
   id: string;
   restaurant_id: string;
@@ -262,6 +289,7 @@ export type PublicMenuItemModifierGroup = {
 export type PublicMenuItem = Omit<PublicMenuItemRow, "price"> & {
   price: string;
   modifier_groups: PublicMenuItemModifierGroup[];
+  ingredients: PublicMenuItemIngredient[];
 };
 
 export type PublicRestaurantCatalog = {
@@ -488,6 +516,30 @@ function isPublicMenuItemRow(value: unknown): value is PublicMenuItemRow {
   );
 }
 
+function isPublicIngredientRow(value: unknown): value is PublicIngredientRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["name_ar"]) &&
+    isNonEmptyString(value["name_en"]) &&
+    (value["allergen_code"] === null || typeof value["allergen_code"] === "string") &&
+    value["is_published"] === true
+  );
+}
+
+function isPublicMenuItemIngredientRow(value: unknown): value is PublicMenuItemIngredientRow {
+  if (!isRecord(value)) return false;
+  return (
+    isNonEmptyString(value["id"]) &&
+    isNonEmptyString(value["restaurant_id"]) &&
+    isNonEmptyString(value["menu_item_id"]) &&
+    isNonEmptyString(value["ingredient_id"]) &&
+    isBoolean(value["is_removable"]) &&
+    value["is_published"] === true
+  );
+}
+
 function isPublicMenuItemModifierGroupRow(value: unknown): value is PublicMenuItemModifierGroupRow {
   if (!isRecord(value)) return false;
   return (
@@ -572,6 +624,8 @@ export async function fetchPublishedRestaurantCatalog(
     assignments,
     groups,
     optionsRows,
+    ingredientRows,
+    menuItemIngredientRows,
     businessHourRows,
     deliveryZoneRows,
   ] = await Promise.all([
@@ -631,6 +685,22 @@ export async function fetchPublishedRestaurantCatalog(
       "name_ar.asc,id.asc",
       relatedDataOptions,
       isPublicModifierOptionRow,
+    ),
+    fetchPublicRows(
+      "ingredients",
+      "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "name_ar.asc,id.asc",
+      relatedDataOptions,
+      isPublicIngredientRow,
+    ),
+    fetchPublicRows(
+      "menu_item_ingredients",
+      "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
+      { ...restaurantFilter, is_published: "eq.true" },
+      "menu_item_id.asc,id.asc",
+      relatedDataOptions,
+      isPublicMenuItemIngredientRow,
     ),
     fetchPublicRows(
       "business_hours",
@@ -695,6 +765,30 @@ export async function fetchPublishedRestaurantCatalog(
     assignmentsByMenuItemId.set(assignment.menu_item_id, bucket);
   }
 
+  const ingredientsById = new Map(ingredientRows.map((ingredient) => [ingredient.id, ingredient]));
+  const ingredientsByMenuItemId = new Map<string, PublicMenuItemIngredient[]>();
+  const menuItemIds = new Set(menuRows.map((item) => item.id));
+  for (const assignment of menuItemIngredientRows) {
+    if (
+      assignment.restaurant_id !== restaurantId ||
+      !menuItemIds.has(assignment.menu_item_id)
+    ) {
+      continue;
+    }
+    const ingredient = ingredientsById.get(assignment.ingredient_id);
+    if (!ingredient || ingredient.restaurant_id !== restaurantId) continue;
+    const bucket = ingredientsByMenuItemId.get(assignment.menu_item_id) ?? [];
+    bucket.push({
+      id: assignment.id,
+      ingredient_id: ingredient.id,
+      name_ar: ingredient.name_ar,
+      name_en: ingredient.name_en,
+      allergen_code: ingredient.allergen_code,
+      is_removable: assignment.is_removable,
+    });
+    ingredientsByMenuItemId.set(assignment.menu_item_id, bucket);
+  }
+
   const menuItems: PublicMenuItem[] = menuRows.flatMap((item) => {
     if (!categoryIds.has(item.category_id)) return [];
     return [
@@ -702,6 +796,9 @@ export async function fetchPublishedRestaurantCatalog(
         ...item,
         modifier_groups: (assignmentsByMenuItemId.get(item.id) ?? []).sort(
           (left, right) => left.sort_order - right.sort_order || left.id.localeCompare(right.id),
+        ),
+        ingredients: (ingredientsByMenuItemId.get(item.id) ?? []).sort((a, b) =>
+          a.name_ar.localeCompare(b.name_ar),
         ),
       },
     ];
