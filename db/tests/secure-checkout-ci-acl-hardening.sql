@@ -160,11 +160,17 @@ BEGIN
        OR has_table_privilege('anon', v_table, 'INSERT')
        OR has_table_privilege('anon', v_table, 'UPDATE')
        OR has_table_privilege('anon', v_table, 'DELETE')
+       OR has_table_privilege('anon', v_table, 'TRUNCATE')
+       OR has_table_privilege('anon', v_table, 'REFERENCES')
+       OR has_table_privilege('anon', v_table, 'TRIGGER')
        OR has_table_privilege('anon', v_table, 'MAINTAIN')
        OR has_table_privilege('authenticated', v_table, 'SELECT')
        OR has_table_privilege('authenticated', v_table, 'INSERT')
        OR has_table_privilege('authenticated', v_table, 'UPDATE')
        OR has_table_privilege('authenticated', v_table, 'DELETE')
+       OR has_table_privilege('authenticated', v_table, 'TRUNCATE')
+       OR has_table_privilege('authenticated', v_table, 'REFERENCES')
+       OR has_table_privilege('authenticated', v_table, 'TRIGGER')
        OR has_table_privilege('authenticated', v_table, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 future table % inherited anon/authenticated access', v_table;
     END IF;
@@ -172,6 +178,9 @@ BEGIN
        OR NOT has_table_privilege('service_role', v_table, 'INSERT')
        OR NOT has_table_privilege('service_role', v_table, 'UPDATE')
        OR NOT has_table_privilege('service_role', v_table, 'DELETE')
+       OR NOT has_table_privilege('service_role', v_table, 'TRUNCATE')
+       OR NOT has_table_privilege('service_role', v_table, 'REFERENCES')
+       OR NOT has_table_privilege('service_role', v_table, 'TRIGGER')
        OR NOT has_table_privilege('service_role', v_table, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 future table % lost service_role defaults', v_table;
     END IF;
@@ -181,11 +190,14 @@ BEGIN
     IF has_sequence_privilege('anon', v_sequence, 'USAGE')
        OR has_sequence_privilege('anon', v_sequence, 'SELECT')
        OR has_sequence_privilege('authenticated', v_sequence, 'USAGE')
-       OR has_sequence_privilege('authenticated', v_sequence, 'SELECT') THEN
+       OR has_sequence_privilege('authenticated', v_sequence, 'SELECT')
+       OR has_sequence_privilege('anon', v_sequence, 'UPDATE')
+       OR has_sequence_privilege('authenticated', v_sequence, 'UPDATE') THEN
       RAISE EXCEPTION 'F22 future sequence % inherited anon/authenticated access', v_sequence;
     END IF;
     IF NOT has_sequence_privilege('service_role', v_sequence, 'USAGE')
-       OR NOT has_sequence_privilege('service_role', v_sequence, 'SELECT') THEN
+       OR NOT has_sequence_privilege('service_role', v_sequence, 'SELECT')
+       OR NOT has_sequence_privilege('service_role', v_sequence, 'UPDATE') THEN
       RAISE EXCEPTION 'F22 future sequence % lost service_role defaults', v_sequence;
     END IF;
   END LOOP;
