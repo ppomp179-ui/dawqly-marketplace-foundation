@@ -39,6 +39,7 @@ export function PlatformAdminDashboard() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [accessRetry, setAccessRetry] = useState(0);
 
   const copy = isArabic
     ? {
@@ -134,7 +135,7 @@ export function PlatformAdminDashboard() {
     return () => {
       active = false;
     };
-  }, [config, isAnonymous, status, userId]);
+  }, [accessRetry, config, isAnonymous, status, userId]);
 
   useEffect(() => {
     if (access !== "allowed" || !config) return;
@@ -219,7 +220,7 @@ export function PlatformAdminDashboard() {
             <p role="alert" className="text-sm leading-7 text-destructive">
               {copy.accessError}
             </p>
-            <Button className="mt-4" variant="outline" onClick={() => setRefreshKey((v) => v + 1)}>
+            <Button className="mt-4" variant="outline" onClick={() => setAccessRetry((v) => v + 1)}>
               {copy.refresh}
             </Button>
           </CardContent>
