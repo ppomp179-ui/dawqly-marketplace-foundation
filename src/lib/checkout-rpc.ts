@@ -16,6 +16,7 @@ export type CheckoutItemInput = {
   menu_item_id: string;
   quantity: number;
   selected_option_ids?: string[];
+  removed_ingredient_ids?: string[];
 };
 
 export type CheckoutPayload = {
@@ -126,6 +127,17 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
     }
     if (new Set(options).size !== options.length) {
       throw new CheckoutError("Duplicate modifier selection", "invalid");
+    }
+    const removedIngredients = item.removed_ingredient_ids ?? [];
+    if (
+      !Array.isArray(removedIngredients) ||
+      removedIngredients.length > 40 ||
+      removedIngredients.some((id) => typeof id !== "string" || !UUID.test(id))
+    ) {
+      throw new CheckoutError("Invalid removed ingredient IDs", "invalid");
+    }
+    if (new Set(removedIngredients).size !== removedIngredients.length) {
+      throw new CheckoutError("Duplicate removed ingredient", "invalid");
     }
   }
 }
