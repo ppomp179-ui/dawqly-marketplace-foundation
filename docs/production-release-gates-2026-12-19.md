@@ -1,6 +1,6 @@
 # DAWQLY Production release gates — read-only audit
 
-**Audit date:** 2026-12-19  
+**Audit date:** 2026-12-21 (status refreshed after PR #69)  
 **Scope:** GitHub main and connected Supabase DAWQLY-Production project  
 **Database changes made during this audit:** none  
 **Data changes made during this audit:** none
@@ -32,7 +32,7 @@ The Production migration ledger contains only:
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The repository contains seven later migrations after that baseline:
+The repository now contains thirteen later migrations after that baseline:
 
 1. 20261217131000_secure_order_storage
 2. 20261217131100_harden_checkout_and_currency
@@ -94,18 +94,18 @@ These controls were verified from the live function definitions, but the Advisor
 
 - Demo mode is the default.
 - Live public catalogue mode requires VITE_DAWQLY_CATALOG_MODE=live plus the public Supabase URL and publishable key. Production currently has no published restaurant rows.
-- The checkout adapter in src/lib/checkout-rpc.ts is typed and tested but not wired into the cart UI.
-- Live checkout must remain disabled. Production lacks its order tables and RPCs.
-- Customer Auth, profile editing and private address CRUD are implemented behind an opt-in flag and have disposable/local Supabase verification. The Auth profile-trigger and customer-address migrations are not deployed to Production or verified on hosted Staging. Restaurant onboarding/dashboard, platform admin dashboard, customer order history, payment provider, delivery tracking and AI phone/WhatsApp workflows are not operational.
-- A public deployment/publish was not verified. The connected Vercel account did not return a project associated with this repository; the Lovable project was previously reported as unpublished.
+- Delivery and dine-in checkout adapters are typed and wired into /cart behind default-off live flags. Dine-in has its own secure RPC and omits delivery fields; it is not active in Production.
+- Live checkout must remain disabled. Production lacks its order tables/RPCs and required least-privilege ACL migrations.
+- Customer Auth, guest Auth (Turnstile-gated), profile editing, private address CRUD and order history are implemented behind opt-in flags. Guest Auth is protected by database-side anonymous privilege guards. The order workspace supports delivery and dine-in workflows, including manager opt-in per branch (default off). All fifteen migrations and SQL/RLS/ACL/tenant/dine-in checks are verified on DAWQLY-Staging; none of the later migrations are applied to Production. Hosted Staging Auth/PostgREST settings still need final real-session end-to-end verification. Platform admin dashboard, table/seat management, payment provider, courier tracking, notifications, AI phone/WhatsApp and 3D menu are not operational.
+- A public deployment/publish was not verified. The connected Vercel account did not return a project associated with this repository; no public deployment has been verified.
 
 ## 6. Safe rollout order
 
-1. Create or obtain a dedicated hosted Supabase staging environment. A local disposable PostgreSQL stack is valuable for CI, but does not fully substitute for hosted Auth/PostgREST.
+1. Keep the dedicated DAWQLY-Staging Supabase project separate from Production. A local disposable PostgreSQL stack is valuable for CI, but does not fully substitute for hosted Auth/PostgREST.
 2. Re-read the exact live migration ledger and schema snapshot immediately before staging.
-3. Apply the seven post-baseline migrations in exact order, beginning with secure order storage and ending with the customer-address migration.
+3. The thirteen post-baseline migrations are now applied and SQL-tested in DAWQLY-Staging in order. Production remains at its original two-entry baseline.
 4. Run the complete SQL suite, local/hosted Auth JWT + PostgREST calls, cross-tenant tests, concurrent idempotency/quota tests and rollback checks.
-5. Verify the least-privilege effective grant matrix directly with has_table_privilege and inspect default privileges for new objects.
+5. Verify the least-privilege effective grant matrix directly with has_table_privilege and inspect default privileges for new objects. This passed on Staging; it has not been applied to Production.
 6. Re-run Supabase Security Advisor; review all remaining warnings rather than suppressing them.
 7. Only after staging passes, obtain approval for a Production maintenance window, confirm a current backup/export and a tested rollback plan, then apply the exact reviewed migration chain.
 8. Verify the Production migration ledger, tables, functions, grants, RLS policies and read-only catalogue behavior after migration.
