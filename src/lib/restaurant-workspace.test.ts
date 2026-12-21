@@ -366,7 +366,10 @@ describe("restaurant workspace feature gate and data adapter", () => {
     const [url, updateInit] = updateFetcher.mock.calls[0] ?? [];
     expect(String(url)).toContain(`id=eq.${branch.id}`);
     expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
-    expect(JSON.parse(String(updateInit?.body))).toEqual({ is_published: true, accepts_dine_in: false });
+    expect(JSON.parse(String(updateInit?.body))).toEqual({
+      is_published: true,
+      accepts_dine_in: false,
+    });
     expect(updateInit?.method).toBe("PATCH");
   });
 
