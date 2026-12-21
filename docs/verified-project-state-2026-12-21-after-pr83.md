@@ -5,7 +5,7 @@
 **Merged main commit:** `d3ae54b740a53b2663114f9471e7d9ec6d597c54`  
 **Latest merged work:** PRs #79–#83 — hosted checkout contract, phase roadmap, Auth race protection, PWA/brand alignment and the Cloudflare Workers Preview deployment path.
 
-This report supersedes the after-PR-82 snapshot. The original 20-page blueprint remains the product scope reference; this report separates implemented code, tested backend behavior, hosted database state, Cloudflare hosting readiness and the features that remain unbuilt.
+This report supersedes the after-PR-82 snapshot. PR #84 later merged a documentation-only README/roadmap sync and did not change application code, Cloudflare resources or Supabase state. The original 20-page blueprint remains the product scope reference; this report separates implemented code, tested backend behavior, hosted database state, Cloudflare hosting readiness and the features that remain unbuilt.
 
 ## 1. Current application surface
 
@@ -240,3 +240,7 @@ The workflow requires a user-owned Cloudflare API token stored as the GitHub Act
 ## 13. Post-merge main verification
 
 After PR #83 was merged, main CI [50865037734](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865037734) passed on the documentation-only verification commit `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`. The Cloudflare Workers dry run [50864780052](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864780052) passed on the PR #83 merge commit. The Cloudflare Preview deployment run [50864780040](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50864780040) was skipped by the default guard, so no Worker was created or published.
+
+## 14. PR #84 documentation synchronization
+
+PR #84 merged a documentation-only update after the PR #83 verification snapshot. Its CI [50865539928](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865539928) passed before merge, and the post-merge main CI [50865726542](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865726542) also passed. This merge changed no application code, Cloudflare resources, Supabase schema, data or feature flags.

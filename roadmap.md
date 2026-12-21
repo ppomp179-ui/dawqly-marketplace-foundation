@@ -1,19 +1,20 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #83
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #84
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.**
 
-Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #83](docs/verified-project-state-2026-12-21-after-pr83.md).
+Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #84](docs/verified-project-state-2026-12-21-after-pr83.md).
 
-The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#83 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races, aligned the browser/PWA branding and merged the guarded Cloudflare Workers Preview deployment path. The current main HEAD `f3a40b5e3ea70903b83958d7dfac83a1bce93a40` is a documentation-only verification update after the PR #83 code/infra merge `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. The hosted Staging schema and SQL regression suite remain verified.
+The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#84 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races, aligned the browser/PWA branding and merged the guarded Cloudflare Workers Preview deployment path. The post-PR83 verification snapshot was created at `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`, after the PR #83 code/infra merge `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. PR #84 then merged a documentation-only sync without application, hosting or database changes. The hosted Staging schema and SQL regression suite remain verified.
 
 That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and a gated demo Preview deployment workflow is prepared, but no DAWQLY Worker has been published yet. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
 
 ## Verified repository, CI and Staging state
 
-- Main commit: `f3a40b5e3ea70903b83958d7dfac83a1bce93a40`.
+- Post-PR83 verification snapshot: `f3a40b5e3ea70903b83958d7dfac83a1bce93a40` (the subsequent PR #84 merge was documentation-only).
 - Main CI push run [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333): success.
+- Main CI after PR #84 [50865726542](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50865726542): success.
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
 - PR #79 local Supabase Auth/PostgREST [50857343633](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343633): success, including clean reset, ledger assertion, Auth/JWT, PostgREST, RLS and RPC tests.
