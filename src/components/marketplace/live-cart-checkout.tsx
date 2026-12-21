@@ -643,7 +643,9 @@ export function LiveCartCheckout() {
   const hasInvalidItems =
     catalogState === "ready" &&
     resolvedItems.some(
-      ({ line, item }) => !item || !isCheckoutItemValid(item, line.selectedOptionIds),
+      ({ line, item }) =>
+        !item ||
+        !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds),
     );
   const canSubmit =
     CHECKOUT_ENABLED &&
