@@ -46,6 +46,10 @@ DECLARE
   v_found boolean;
   v_result boolean;
   v_rejected boolean := false;
+  v_branch_count integer;
+  v_category_count integer;
+  v_item_count integer;
+  v_can_publish boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.admin_list_restaurants('all', null, 50, 0)
@@ -56,6 +60,42 @@ BEGIN
   );
   IF v_count <> 3 THEN
     RAISE EXCEPTION 'Platform admin must list published, draft and incomplete restaurants';
+  END IF;
+
+  SELECT
+    published_branch_count,
+    published_category_count,
+    publishable_menu_item_count,
+    can_publish
+  INTO
+    v_branch_count,
+    v_category_count,
+    v_item_count,
+    v_can_publish
+  FROM public.admin_list_restaurants('all', null, 50, 0)
+  WHERE id = 'f1200000-0000-4000-8000-000000000002';
+
+  IF v_branch_count <> 1 OR v_category_count <> 1
+     OR v_item_count <> 1 OR NOT v_can_publish THEN
+    RAISE EXCEPTION 'A complete draft restaurant must return one published branch, category and menu item, and be publishable';
+  END IF;
+
+  SELECT
+    published_branch_count,
+    published_category_count,
+    publishable_menu_item_count,
+    can_publish
+  INTO
+    v_branch_count,
+    v_category_count,
+    v_item_count,
+    v_can_publish
+  FROM public.admin_list_restaurants('all', null, 50, 0)
+  WHERE id = 'f1200000-0000-4000-8000-000000000003';
+
+  IF v_branch_count <> 0 OR v_category_count <> 0
+     OR v_item_count <> 0 OR v_can_publish THEN
+    RAISE EXCEPTION 'An incomplete restaurant must expose missing readiness metrics and block publication';
   END IF;
 
   v_rejected := false;
