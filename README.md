@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-21 after PR #77.** Current main: `8360ee679925f76984e45b8e01c5ee6c166ec9b7`. The codebase includes the marketplace, customer and restaurant workflows, delivery/dine-in checkout RPCs, platform-admin restaurant moderation and database-enforced publication readiness with admin-side readiness metrics. It is **not production-ready**: hosted Staging has historical migration differences and a checkout snapshot mismatch now covered by a proposed forward-only repair, Production remains at its original baseline, and no public deployment is linked. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr77.md).
+> **Verified 2026-12-21 after PR #79.** Current main: `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. The repository contains the bilingual marketplace, customer and restaurant workspaces, secure delivery/dine-in checkout, ingredient/modifier snapshots, restaurant order lifecycle/audit, platform-admin moderation and publication-readiness guards. The Staging checkout snapshot repair is merged, applied and tested. It is **not production-ready**: Production remains on its original two-migration baseline, hosted real-user Auth/browser acceptance and live catalogue data remain outstanding, and no public deployment is linked. See [the latest verified state report](docs/verified-project-state-2026-12-21-after-pr79.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -36,7 +36,7 @@ The connected Supabase project is healthy and uses PostgreSQL 17.12. Read-only i
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
-The current main branch contains 20 ordered migration files in total (two original baseline migrations plus 18 later migrations). They include secure order storage, checkout hardening, function/table ACLs, restaurant-creation rate limiting, Auth profile creation, customer addresses, delivery lifecycle, order-status auditing, policy/index hardening, anonymous-session boundaries, dine-in orders, ingredient customization, platform-admin moderation, restaurant publication-readiness enforcement, deadlock-safe advisory locking and platform-admin publication-readiness metrics. The current PR adds migration 21, which reconciles the hosted ingredient-order snapshot shape with the client contract. Production still records only its original two migrations; none of the later migrations is applied there.
+The current main branch contains 21 ordered migration files in total (two original baseline migrations plus 19 later migrations). They cover secure order storage, checkout hardening, function/table ACLs, restaurant-creation rate limiting, Auth profiles and addresses, delivery lifecycle and order audit, policy/index hardening, anonymous-session boundaries, dine-in orders, ingredient customization, platform-admin moderation and readiness metrics, publication-readiness enforcement, advisory locking and the ingredient snapshot compatibility repair. Hosted Staging has 22 migration-ledger entries because its historic ingredient feature was applied as two older steps; those entries were preserved and three forward migrations were applied through Supabase. Production still records only its original two migrations.
 
 The latest read-only Production inspection found warnings for authenticated execution of the SECURITY DEFINER functions `create_restaurant` and `set_restaurant_member`. Their Production definitions use an empty `search_path` and ownership checks; later repository/Staging code adds anonymous-user restrictions and further role-boundary tests. The Production database has not received those later migrations.
 
@@ -48,21 +48,21 @@ The installable PWA shell is implemented. The web app manifest and application i
 
 A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message.
 
-## Current verification — 2026-12-21 after PR #75
+## Current verification — 2026-12-21 after PR #79
 
-The exact current `main` commit is `5ca8e93fcc9ebe4160a8641dbd339195549823ad`. GitHub Actions reports success for the current CI run and the current disposable local Supabase Auth/PostgREST HTTP integration run. These cover the current code in CI and disposable environments; they do not prove that hosted Production is ready.
+The verified main commit is `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. PR #79 was merged after all three PR checks passed: app CI, disposable PostgreSQL SQL staging, and disposable local Supabase Auth/PostgREST HTTP integration. The main-commit CI push workflow also passed; the corresponding main push Supabase HTTP workflow was still running at the time of the report.
 
-A separate hosted project, `DAWQLY-Staging` (`mpgutfjcfuaudzddkuhw`), is healthy. Read-only inspection found 19 public tables with RLS enabled, the order and customer-address schema, and no customer, restaurant, menu or order records. Client roles do not have `TRUNCATE`, `REFERENCES` or `TRIGGER` on the application tables, and `anon` has no table-write grants.
+The separate hosted `DAWQLY-Staging` project (`mpgutfjcfuaudzddkuhw`) is healthy. It now has 22 migration-ledger entries, preserving its two historic ingredient entries and adding the advisory-lock publication guard, admin readiness metrics and ingredient snapshot contract repair. All 19 public application tables have RLS enabled. No client structural privileges (`TRUNCATE`, `REFERENCES`, `TRIGGER`) remain on public application tables, and `anon` has no table-write grants.
 
-**Staging migration history is not yet aligned with the current repository.** The Staging ledger has 19 entries but includes the historical name `20261221170000_order_item_ingredient_removals`, for which there is no matching migration file in current `main`; the current repository's final advisory-lock migration `20261221200000_publication_guard_advisory_lock.sql` is not recorded as applied. Do not rewrite the migration ledger manually or push the remaining migration until this is reconciled.
+Hosted Staging SQL checks passed for ingredient-removal snapshots and idempotency, delivery/dine-in checkout, modifiers and tenant isolation, platform-admin moderation, publication readiness/advisory locking, anonymous Auth boundaries, customer address ownership, profile creation, SECURITY DEFINER ACL/search_path, negative validation, checkout integration, order indexes and read-policy consolidation. All synthetic fixtures rolled back; read-only counts confirmed zero Auth users, restaurants, memberships, catalogue rows, orders and customer addresses.
 
-The Staging Security Advisor currently reports seven warnings for authenticated execution of SECURITY DEFINER RPCs: platform-admin listing/publication, restaurant creation/member management, delivery/dine-in submission and order status transition. The functions inspected use a fixed empty `search_path`, deny anonymous execution and contain operation-specific identity/role/input checks. These warnings require documented function-by-function human review; they must not be suppressed merely to clear the dashboard. Fourteen unused-index informational findings are not a basis for index deletion because Staging has no representative workload.
+Staging still reports seven authenticated-callable SECURITY DEFINER RPC warnings. The RPCs are intentional application entrypoints; the tests cover identity, role and tenant boundaries, but the warnings require explicit function-by-function security review rather than suppression. Fourteen unused-index notices are informational while Staging has no representative workload.
 
-The connected Production project remains at the original two-migration baseline with 16 public tables, RLS enabled, 14 currency rows, no users/restaurants/orders and broad historical table privileges that must be corrected through the reviewed least-privilege rollout. No Production migration, seed, permission change or deployment was performed.
+Production remains unchanged on its original two migrations, with 16 public tables/RLS and no customer/restaurant/order data. The previous read-only inspection found broad structural table grants and two SECURITY DEFINER warnings. No Production migration, seed, grant change, Auth setting or feature flag has been changed.
 
-Current linked-account checks found no Vercel project for this repository and no Cloudflare Pages project. A Cloudflare compatibility dry-run is not a live deployment. Public hosting, hosted real-user Auth/JWT/browser acceptance, Staging fixtures and Production release approval remain outstanding.
+The connected hosting checks found no Vercel project for this repository and no Cloudflare Pages project. A Cloudflare compatibility dry-run is not a public deployment. Hosted real-user Auth/JWT/browser acceptance, an approved catalogue, preview hosting and Production release approval remain outstanding.
 
-See [docs/verified-project-state-2026-12-21-after-pr75.md](docs/verified-project-state-2026-12-21-after-pr75.md) for the detailed live snapshot and ordered release gates. Earlier historical audits remain useful as records of earlier inspections, but their migration counts and staging state should not be treated as current.
+The 3D/AR menu, AI phone/WhatsApp call center, payment gateway, subscriptions, courier dispatch/tracking, table QR/session management and operational notifications are **not implemented**. See [the complete verified state report](docs/verified-project-state-2026-12-21-after-pr79.md) and [roadmap.md](roadmap.md) for the full Phase 0–8 breakdown and release gates.
 
 ## Local development
 
@@ -96,4 +96,5 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
 - docs/production-readiness-audit-2026-12-20.md — historical read-only Production findings and release blockers.
-- docs/verified-project-state-2026-12-21-after-pr75.md — current repository, Staging, Production and hosting verification after PR #75.
+- docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
+- docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
