@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
+import { RestaurantMenuItemModifiers } from "@/components/restaurant/restaurant-menu-item-modifiers";
 import { RestaurantOnboardingForm } from "@/components/restaurant/restaurant-onboarding-form";
 import { RestaurantServiceSettings } from "@/components/restaurant/restaurant-service-settings";
 import { formatCurrencyAmount } from "@/lib/money";
@@ -304,6 +305,8 @@ export function RestaurantWorkspaceDashboard() {
     if (!authConfig || !accessToken || !userId) return null;
     return { ...authConfig, accessToken, userId };
   }
+
+  const modifierConfig = getConfig();
 
   async function reloadAfterMutation(message = copy.saved) {
     const config = getConfig();
@@ -1182,6 +1185,17 @@ export function RestaurantWorkspaceDashboard() {
                           </>
                         ) : null}
                       </div>
+                      {canManageMenu && modifierConfig ? (
+                        <RestaurantMenuItemModifiers
+                          config={modifierConfig}
+                          restaurantId={restaurant.id}
+                          item={item}
+                          currencyCode={restaurant.currency_code}
+                          minorUnits={restaurant.currency_minor_units}
+                          isArabic={isArabic}
+                          onRefresh={() => reloadAfterMutation()}
+                        />
+                      ) : null}
                     </article>
                   );
                 })}
