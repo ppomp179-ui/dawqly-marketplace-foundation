@@ -41,6 +41,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
   const copy = isArabic
     ? {
         title: "طلبات المطعم",
+        fulfillment: "طريقة الطلب",
+        deliveryType: "توصيل",
+        dineInType: "داخل المطعم",
+        serve: "تأكيد تقديم الطلب",
         subtitle: "تابع الطلبات وغيّر حالتها وفق دورة التشغيل المعتمدة.",
         disabledTitle: "تشغيل الطلبات غير مفعّل",
         disabledText:
@@ -80,6 +84,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
       }
     : {
         title: "Restaurant orders",
+        fulfillment: "Fulfillment",
+        deliveryType: "Delivery",
+        dineInType: "Dine-in",
+        serve: "Mark served",
         subtitle: "Review incoming orders and advance them through the approved workflow.",
         disabledTitle: "Order operations are disabled",
         disabledText:
@@ -218,7 +226,10 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
           ["ready", copy.markReady],
           ["cancelled", copy.cancel],
         ],
-        ready: [["out_for_delivery", copy.startDelivery]],
+        ready:
+          order.fulfillment_type === "dine_in"
+            ? [["completed", copy.serve]]
+            : [["out_for_delivery", copy.startDelivery]],
         out_for_delivery: [["completed", copy.complete]],
       };
     return actions[order.status] ?? [];
@@ -340,10 +351,20 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                         {order.customer_phone}
                       </p>
                     </div>
-                    <div>
-                      <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
-                      <p className="mt-1 text-sm leading-6">{order.delivery_address}</p>
+                    <div className="rounded-lg bg-secondary/50 p-3">
+                      <p className="text-xs font-semibold text-muted-foreground">
+                        {copy.fulfillment}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold">
+                        {order.fulfillment_type === "dine_in" ? copy.dineInType : copy.deliveryType}
+                      </p>
                     </div>
+                    {order.fulfillment_type === "delivery" ? (
+                                          <div>
+                                            <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
+                                            <p className="mt-1 text-sm leading-6">{order.delivery_address}</p>
+                                          </div>
+                    ) : null}
                     {order.customer_note ? (
                       <p className="rounded-lg bg-secondary/50 p-3 text-xs leading-6">
                         <b>{copy.note}:</b> {order.customer_note}
@@ -392,17 +413,19 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                           )}
                         </span>
                       </div>
-                      <div className="flex justify-between gap-3 text-muted-foreground">
-                        <span>{copy.delivery}</span>
-                        <span dir="ltr">
-                          {formatCurrencyAmount(
-                            order.delivery_fee,
-                            order.currency_code,
-                            order.currency_minor_units,
-                            locale,
-                          )}
-                        </span>
-                      </div>
+                      {order.fulfillment_type === "delivery" ? (
+                                              <div className="flex justify-between gap-3 text-muted-foreground">
+                                                <span>{copy.delivery}</span>
+                                                <span dir="ltr">
+                                                  {formatCurrencyAmount(
+                                                    order.delivery_fee,
+                                                    order.currency_code,
+                                                    order.currency_minor_units,
+                                                    locale,
+                                                  )}
+                                                </span>
+                                              </div>
+                      ) : null}
                       <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold text-primary">
                         <span>{copy.total}</span>
                         <span dir="ltr">
