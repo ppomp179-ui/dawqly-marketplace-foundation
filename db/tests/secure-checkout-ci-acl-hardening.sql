@@ -44,7 +44,8 @@ BEGIN
        OR has_table_privilege('anon', v_relation, 'DELETE')
        OR has_table_privilege('anon', v_relation, 'TRUNCATE')
        OR has_table_privilege('anon', v_relation, 'REFERENCES')
-       OR has_table_privilege('anon', v_relation, 'TRIGGER') THEN
+       OR has_table_privilege('anon', v_relation, 'TRIGGER')
+       OR has_table_privilege('anon', v_relation, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 anon has an unexpected write/structural privilege on public.%', v_expected.table_name;
     END IF;
 
@@ -58,7 +59,8 @@ BEGIN
     END IF;
     IF has_table_privilege('authenticated', v_relation, 'TRUNCATE')
        OR has_table_privilege('authenticated', v_relation, 'REFERENCES')
-       OR has_table_privilege('authenticated', v_relation, 'TRIGGER') THEN
+       OR has_table_privilege('authenticated', v_relation, 'TRIGGER')
+       OR has_table_privilege('authenticated', v_relation, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 authenticated has an unexpected structural privilege on public.%', v_expected.table_name;
     END IF;
 
@@ -68,7 +70,8 @@ BEGIN
        OR NOT has_table_privilege('service_role', v_relation, 'DELETE')
        OR NOT has_table_privilege('service_role', v_relation, 'TRUNCATE')
        OR NOT has_table_privilege('service_role', v_relation, 'REFERENCES')
-       OR NOT has_table_privilege('service_role', v_relation, 'TRIGGER') THEN
+       OR NOT has_table_privilege('service_role', v_relation, 'TRIGGER')
+       OR NOT has_table_privilege('service_role', v_relation, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 service_role lost its required full access on public.%', v_expected.table_name;
     END IF;
   END LOOP;
@@ -157,16 +160,19 @@ BEGIN
        OR has_table_privilege('anon', v_table, 'INSERT')
        OR has_table_privilege('anon', v_table, 'UPDATE')
        OR has_table_privilege('anon', v_table, 'DELETE')
+       OR has_table_privilege('anon', v_table, 'MAINTAIN')
        OR has_table_privilege('authenticated', v_table, 'SELECT')
        OR has_table_privilege('authenticated', v_table, 'INSERT')
        OR has_table_privilege('authenticated', v_table, 'UPDATE')
-       OR has_table_privilege('authenticated', v_table, 'DELETE') THEN
+       OR has_table_privilege('authenticated', v_table, 'DELETE')
+       OR has_table_privilege('authenticated', v_table, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 future table % inherited anon/authenticated access', v_table;
     END IF;
     IF NOT has_table_privilege('service_role', v_table, 'SELECT')
        OR NOT has_table_privilege('service_role', v_table, 'INSERT')
        OR NOT has_table_privilege('service_role', v_table, 'UPDATE')
-       OR NOT has_table_privilege('service_role', v_table, 'DELETE') THEN
+       OR NOT has_table_privilege('service_role', v_table, 'DELETE')
+       OR NOT has_table_privilege('service_role', v_table, 'MAINTAIN') THEN
       RAISE EXCEPTION 'F22 future table % lost service_role defaults', v_table;
     END IF;
   END LOOP;
