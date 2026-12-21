@@ -32,7 +32,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF p_status NOT IN ('all', 'published', 'unpublished') THEN
+  IF p_status IS NULL OR p_status NOT IN ('all', 'published', 'unpublished') THEN
     RAISE EXCEPTION 'Invalid restaurant publication filter'
       USING ERRCODE = '22023';
   END IF;
@@ -97,6 +97,41 @@ BEGIN
 
   IF p_restaurant_id IS NULL OR p_is_published IS NULL THEN
     RAISE EXCEPTION 'Restaurant and publication state are required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_is_published AND NOT EXISTS (
+    SELECT 1
+    FROM public.branches AS b
+    WHERE b.restaurant_id = p_restaurant_id
+      AND b.is_published
+  ) THEN
+    RAISE EXCEPTION 'A restaurant needs at least one published branch before publication'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_is_published AND NOT EXISTS (
+    SELECT 1
+    FROM public.categories AS c
+    WHERE c.restaurant_id = p_restaurant_id
+      AND c.is_published
+  ) THEN
+    RAISE EXCEPTION 'A restaurant needs at least one published menu category before publication'
+      USING ERRCODE = '22023';
+  END IF;
+
+  IF p_is_published AND NOT EXISTS (
+    SELECT 1
+    FROM public.menu_items AS mi
+    JOIN public.categories AS c
+      ON c.restaurant_id = mi.restaurant_id
+     AND c.id = mi.category_id
+    WHERE mi.restaurant_id = p_restaurant_id
+      AND mi.is_published
+      AND mi.is_available
+      AND c.is_published
+  ) THEN
+    RAISE EXCEPTION 'A restaurant needs at least one published and available menu item before publication'
       USING ERRCODE = '22023';
   END IF;
 
