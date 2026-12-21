@@ -225,9 +225,7 @@ export function CustomerOrderHistory() {
                   </div>
                   {order.fulfillment_type === "delivery" ? (
                     <div>
-                      <p className="text-xs font-semibold text-muted-foreground">
-                        {copy.address}
-                      </p>
+                      <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
                       <p className="mt-1 text-sm leading-6 text-foreground">
                         {order.delivery_address}
                       </p>
