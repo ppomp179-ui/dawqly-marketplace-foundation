@@ -72,7 +72,6 @@ rolls migration 21 back before the lower-level publication guard migrations. The
 local Supabase HTTP workflow includes the migration in its clean reset and verifies
 the admin RPC through a real authenticated session.
 
-
 ## Current rollout state
 
 This migration and its automated tests are applied to the Staging validation workflow
