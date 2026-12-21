@@ -2,8 +2,22 @@
 BEGIN;
 
 ALTER TABLE public.order_items
-  ADD COLUMN removed_ingredients jsonb NOT NULL DEFAULT '[]'::jsonb
-  CHECK (jsonb_typeof(removed_ingredients) = 'array');
+  ADD COLUMN IF NOT EXISTS removed_ingredients jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+DO $migration$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conname = 'order_items_removed_ingredients_check'
+      AND conrelid = 'public.order_items'::regclass
+  ) THEN
+    ALTER TABLE public.order_items
+      ADD CONSTRAINT order_items_removed_ingredients_check
+      CHECK (jsonb_typeof(removed_ingredients) = 'array');
+  END IF;
+END
+$migration$;
 
 CREATE OR REPLACE FUNCTION public.submit_order(
   p_restaurant_id uuid,
