@@ -200,7 +200,12 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
     expect(() =>
       validateCheckoutPayload({
         ...payload,
-        p_items: [{ ...validItem, removed_ingredient_ids: Array(41).fill("a8000000-0000-4000-8000-000000000001") }],
+        p_items: [
+          {
+            ...validItem,
+            removed_ingredient_ids: Array(41).fill("a8000000-0000-4000-8000-000000000001"),
+          },
+        ],
       }),
     ).toThrow(CheckoutError);
   });
