@@ -279,9 +279,7 @@ describe("restaurant modifier management adapter", () => {
 
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(new URL(String(url)).searchParams.get("menu_item_id")).toBe(`eq.${ITEM_ID}`);
-    expect(new URL(String(url)).searchParams.get("restaurant_id")).toBe(
-      `eq.${RESTAURANT_ID}`,
-    );
+    expect(new URL(String(url)).searchParams.get("restaurant_id")).toBe(`eq.${RESTAURANT_ID}`);
     expect(JSON.parse(String(init?.body))).toEqual({ is_published: true });
   });
 
