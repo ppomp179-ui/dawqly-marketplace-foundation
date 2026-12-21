@@ -72,7 +72,7 @@ export function RestaurantWorkspaceDashboard() {
     public_address_ar: "",
     public_address_en: "",
     timezone: "Asia/Gaza",
-    accepts_dine_in: true,
+    accepts_dine_in: false,
   });
   const [showCategoryForm, setShowCategoryForm] = useState(false);
   const [categoryAr, setCategoryAr] = useState("");
