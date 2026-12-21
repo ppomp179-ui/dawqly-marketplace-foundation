@@ -509,10 +509,7 @@ export function LiveCartCheckout() {
     const itemById = new Map(catalog.catalog.menuItems.map((item) => [item.id, item]));
     const invalidLine = draft.lines.some((line) => {
       const item = itemById.get(line.menuItemId);
-      return (
-        !item ||
-        !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds)
-      );
+      return !item || !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds);
     });
     if (invalidLine) {
       setFeedback(copy.invalidCart);
@@ -643,9 +640,7 @@ export function LiveCartCheckout() {
   const hasInvalidItems =
     catalogState === "ready" &&
     resolvedItems.some(
-      ({ line, item }) =>
-        !item ||
-        !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds),
+      ({ line, item }) => !item || !isCheckoutItemValid(item, line.selectedOptionIds, line.removedIngredientIds),
     );
   const canSubmit =
     CHECKOUT_ENABLED &&
