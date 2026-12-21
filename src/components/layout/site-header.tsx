@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Languages, MapPin, Menu, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Logo } from "@/components/layout/logo";
 import { Button } from "@/components/ui/button";
