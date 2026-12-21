@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   isLiveCatalogEnabled: vi.fn(() => true),
   isLiveCheckoutEnabled: vi.fn(() => true),
   submitCheckout: vi.fn(),
+  signInAnonymously: vi.fn(),
   useAuth: vi.fn(),
   useLocale: vi.fn(),
 }));
@@ -35,6 +36,18 @@ vi.mock("@/lib/customer-account", () => ({
 vi.mock("@/lib/supabase-public", () => ({
   fetchPublishedRestaurantBySlug: mocks.fetchPublishedRestaurantBySlug,
   fetchPublishedRestaurantCatalog: mocks.fetchPublishedRestaurantCatalog,
+}));
+vi.mock("@/components/auth/turnstile-captcha", () => ({
+  TurnstileCaptcha: ({
+    onTokenChange,
+  }: {
+    siteKey: string;
+    onTokenChange: (token: string | null) => void;
+  }) => (
+    <button type="button" onClick={() => onTokenChange("turnstile-test-token")}>
+      Mock CAPTCHA success
+    </button>
+  ),
 }));
 vi.mock("@/components/auth/account-dialog", () => ({
   AccountDialog: () => <button type="button">Account</button>,
@@ -145,6 +158,8 @@ let LiveCartCheckout: typeof import("@/components/marketplace/live-cart-checkout
 
 beforeAll(async () => {
   vi.stubEnv("VITE_DAWQLY_AUTH_MODE", "live");
+  vi.stubEnv("VITE_DAWQLY_GUEST_CHECKOUT", "true");
+  vi.stubEnv("VITE_DAWQLY_TURNSTILE_SITE_KEY", "0x4AAAAAAATestSiteKey1234");
   ({ LiveCartCheckout } = await import("@/components/marketplace/live-cart-checkout"));
 });
 
@@ -153,6 +168,7 @@ beforeEach(() => {
   mocks.useAuth.mockReturnValue({
     status: "signed-in",
     user: { id: userId, email: "customer@example.test" },
+    signInAnonymously: mocks.signInAnonymously,
     authConfig: {
       url: "https://example.supabase.co",
       publishableKey: "sb_publishable_test",
@@ -245,5 +261,31 @@ describe("LiveCartCheckout", () => {
     const retryPayload = calls[1]![1];
     expect(retryPayload["p_request_key"]).toBe(firstPayload["p_request_key"]);
     expect(await screen.findByText(orderId)).toBeInTheDocument();
+  });
+
+  it("requires a Turnstile token before creating a guest session", async () => {
+    const signInGuest = vi.fn().mockResolvedValue(undefined);
+    mocks.useAuth.mockReturnValue({
+      status: "signed-out",
+      user: null,
+      authConfig: {
+        url: "https://example.supabase.co",
+        publishableKey: "sb_publishable_test",
+      },
+      accessToken: null,
+      signInAnonymously: signInGuest,
+    });
+
+    render(<LiveCartCheckout />);
+    const continueButton = await screen.findByRole("button", { name: "Continue as guest" });
+    expect(continueButton).toBeDisabled();
+    expect(signInGuest).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Mock CAPTCHA success" }));
+    await waitFor(() => expect(continueButton).toBeEnabled());
+    fireEvent.click(continueButton);
+
+    await waitFor(() => expect(signInGuest).toHaveBeenCalledWith("turnstile-test-token"));
+    expect(mocks.submitCheckout).not.toHaveBeenCalled();
   });
 });
