@@ -250,9 +250,7 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       confirmed: true,
     });
     const [url, init] = fetcher.mock.calls[0] ?? [];
-    expect(String(url)).toBe(
-      "http://127.0.0.1:55431/rest/v1/rpc/submit_dine_in_order",
-    );
+    expect(String(url)).toBe("http://127.0.0.1:55431/rest/v1/rpc/submit_dine_in_order");
     const body = JSON.parse(String(init?.body));
     expect(body).toMatchObject({
       p_restaurant_id: payload.p_restaurant_id,
