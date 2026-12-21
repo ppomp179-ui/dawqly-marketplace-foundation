@@ -32,13 +32,13 @@ Read-only inspection found 19 public application tables, RLS enabled on all of t
 I executed the repository's existing `db/tests/menu-item-ingredient-checkout.sql` against Staging. The test ran its fixture setup in a transaction and failed at the first dine-in snapshot assertion. The database returned a snapshot shaped like:
 
 ```json
-[{"ingredient_id":"…","name_ar":"طماطم","name_en":"Tomato"}]
+[{ "ingredient_id": "…", "name_ar": "طماطم", "name_en": "Tomato" }]
 ```
 
 The current application readers for customer order history and the restaurant order queue require:
 
 ```json
-[{"id":"…","name_ar":"طماطم","name_en":"Tomato","allergen_code":null}]
+[{ "id": "…", "name_ar": "طماطم", "name_en": "Tomato", "allergen_code": null }]
 ```
 
 This is a real API/data-contract mismatch: the order history and kitchen UI expect an `id` field and allergen metadata which the live RPCs do not currently emit. It is not merely a migration filename issue.

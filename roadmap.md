@@ -76,7 +76,6 @@ The CI workflow runs against each pull request and push to `main`, covering depe
 - [ ] Offline data synchronization, resilient form submission and weak-network workflows after web pilot acceptance.
 - [ ] Native mobile app packaging, if the pilot demonstrates a need.
 
-
 ### Newly verified hosted checkout discrepancy — 2026-12-21
 
 The disposable/local tests remain the canonical clean-reset gate, but a direct execution of `db/tests/menu-item-ingredient-checkout.sql` against hosted DAWQLY-Staging exposed a real compatibility defect: the Staging delivery and dine-in checkout RPCs store removed ingredients as `{ingredient_id,name_ar,name_en}`; current customer-history and restaurant-queue readers require `{id,name_ar,name_en,allergen_code}`. The test failed inside its synthetic transaction and rolled back. A follow-up read-only count confirmed zero users, restaurants, orders, order items and ingredients remain.
