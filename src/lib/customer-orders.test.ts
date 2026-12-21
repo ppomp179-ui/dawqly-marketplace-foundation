@@ -155,8 +155,15 @@ describe("customer order history reader", () => {
     expect(String(currencyUrl)).toContain("ILS");
   });
 
-  it("supports historical orders without a delivery zone", async () => {
-    const legacyOrder = { ...ORDER, delivery_zone_id: null, fulfillment_type: "dine_in", delivery_address: "", delivery_fee: "0.00", total: ORDER.subtotal };
+  it("supports dine-in orders without a delivery zone", async () => {
+    const legacyOrder = {
+      ...ORDER,
+      delivery_zone_id: null,
+      fulfillment_type: "dine_in",
+      delivery_address: "",
+      delivery_fee: "0.0000",
+      total: ORDER.subtotal,
+    };
     const fetcher = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([legacyOrder]))
@@ -167,6 +174,7 @@ describe("customer order history reader", () => {
 
     expect(history).toHaveLength(1);
     expect(history[0]?.delivery_zone_id).toBeNull();
+    expect(history[0]?.fulfillment_type).toBe("dine_in");
   });
 
   it("returns an empty history without querying items or currencies", async () => {
