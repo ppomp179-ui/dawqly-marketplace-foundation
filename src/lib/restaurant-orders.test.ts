@@ -63,6 +63,16 @@ function jsonResponse(value: unknown, status = 200): Response {
 }
 
 describe("restaurant order queue adapter", () => {
+  it("allows ready dine-in orders to complete without delivery handoff", () => {
+    expect(canTransitionRestaurantOrder("ready", "completed", "dine_in")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "out_for_delivery", "dine_in")).toBe(false);
+  });
+
+  it("keeps ready delivery orders on the delivery handoff path", () => {
+    expect(canTransitionRestaurantOrder("ready", "out_for_delivery", "delivery")).toBe(true);
+    expect(canTransitionRestaurantOrder("ready", "completed", "delivery")).toBe(false);
+  });
+
   it("keeps the live order queue disabled unless explicitly enabled", () => {
     expect(isRestaurantOrdersEnabled({})).toBe(false);
     expect(isRestaurantOrdersEnabled({ VITE_DAWQLY_RESTAURANT_ORDERS_MODE: "demo" })).toBe(false);
