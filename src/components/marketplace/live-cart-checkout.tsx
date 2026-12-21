@@ -204,8 +204,10 @@ export function LiveCartCheckout() {
         guestContinue: "المتابعة كضيف",
         guestPending: "جارٍ إنشاء جلسة الضيف...",
         guestCaptchaRequired: "أكمل اختبار الحماية أولًا.",
-        guestWarning: "احتفظ بجلسة هذا المتصفح لمتابعة طلبك. تسجيل الخروج أو مسح بيانات المتصفح يفقدك الوصول إلى طلبات الضيف.",
-        guestError: "تعذر إنشاء جلسة الضيف. أعد اختبار الحماية وحاول مجددًا.",
+        guestWarning:
+          "احتفظ بجلسة هذا المتصفح لمتابعة طلبك. تسجيل الخروج أو مسح بيانات المتصفح يفقدك الوصول إلى طلبات الضيف.",
+        guestError:
+          "تعذر إنشاء جلسة الضيف. أعد اختبار الحماية وحاول مجددًا.",
         guestCaptchaLoadError: "تعذر تحميل اختبار الحماية. حدّث الصفحة أو حاول لاحقًا.",
         accountDisabled: "خدمة الحسابات غير مهيأة؛ لا يمكن إرسال طلب مرتبط بعميل.",
         submit: "إرسال الطلب",
@@ -259,8 +261,10 @@ export function LiveCartCheckout() {
         guestContinue: "Continue as guest",
         guestPending: "Creating guest session...",
         guestCaptchaRequired: "Complete the security check first.",
-        guestWarning: "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
-        guestError: "Could not create a guest session. Complete the security check again and retry.",
+        guestWarning:
+          "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
+        guestError:
+          "Could not create a guest session. Complete the security check again and retry.",
         guestCaptchaLoadError: "The security check could not load. Refresh the page or retry later.",
         accountDisabled:
           "Customer accounts are not configured; an account-linked order cannot be submitted.",
@@ -799,7 +803,9 @@ export function LiveCartCheckout() {
                     <div className="space-y-3 border-t border-border pt-4">
                       <div>
                         <p className="text-sm font-semibold">{copy.guestIntro}</p>
-                        <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.guestWarning}</p>
+                        <p className="mt-1 text-xs leading-6 text-muted-foreground">
+                          {copy.guestWarning}
+                        </p>
                       </div>
                       <TurnstileCaptcha
                         siteKey={TURNSTILE_SITE_KEY}
