@@ -59,9 +59,7 @@ export function parseLiveCart(value: unknown): LiveCartDraft | null {
       (rawLine["removedIngredientIds"] !== undefined &&
         (!Array.isArray(rawLine["removedIngredientIds"]) ||
           rawLine["removedIngredientIds"].length > 40 ||
-          rawLine["removedIngredientIds"].some(
-            (id) => typeof id !== "string" || !UUID.test(id),
-          )))
+          rawLine["removedIngredientIds"].some((id) => typeof id !== "string" || !UUID.test(id))))
     ) {
       return null;
     }
