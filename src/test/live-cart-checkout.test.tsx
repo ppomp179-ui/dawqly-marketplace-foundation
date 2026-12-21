@@ -38,8 +38,13 @@ vi.mock("@/lib/supabase-public", () => ({
   fetchPublishedRestaurantCatalog: mocks.fetchPublishedRestaurantCatalog,
 }));
 vi.mock("@/components/auth/turnstile-captcha", () => ({
-  TurnstileCaptcha: ({ onTokenChange }: { siteKey: string; onTokenChange: (token: string | null) => void }) => (
-    <button type="button" onClick={() => onTokenChange("turnstile-test-token")}>Mock CAPTCHA success</button>
+  TurnstileCaptcha: ({ onTokenChange }: {
+    siteKey: string;
+    onTokenChange: (token: string | null) => void;
+  }) => (
+    <button type="button" onClick={() => onTokenChange("turnstile-test-token")}>
+      Mock CAPTCHA success
+    </button>
   ),
 }));
 vi.mock("@/components/auth/account-dialog", () => ({
