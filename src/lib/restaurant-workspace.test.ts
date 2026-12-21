@@ -267,12 +267,8 @@ describe("restaurant workspace feature gate and data adapter", () => {
     const [menuUrl] = fetcher.mock.calls[5] ?? [];
     expect(String(menuUrl)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
     expect(String(menuUrl)).toContain("price%3A%3Atext");
-    expect(new URL(String(fetcher.mock.calls[8]?.[0])).pathname).toBe(
-      "/rest/v1/modifier_groups",
-    );
-    expect(new URL(String(fetcher.mock.calls[9]?.[0])).pathname).toBe(
-      "/rest/v1/modifier_options",
-    );
+    expect(new URL(String(fetcher.mock.calls[8]?.[0])).pathname).toBe("/rest/v1/modifier_groups");
+    expect(new URL(String(fetcher.mock.calls[9]?.[0])).pathname).toBe("/rest/v1/modifier_options");
     expect(new URL(String(fetcher.mock.calls[10]?.[0])).pathname).toBe(
       "/rest/v1/menu_item_modifier_groups",
     );
