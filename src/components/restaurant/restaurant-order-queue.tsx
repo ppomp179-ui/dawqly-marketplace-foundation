@@ -360,10 +360,12 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                       </p>
                     </div>
                     {order.fulfillment_type === "delivery" ? (
-                                          <div>
-                                            <p className="text-xs font-semibold text-muted-foreground">{copy.address}</p>
-                                            <p className="mt-1 text-sm leading-6">{order.delivery_address}</p>
-                                          </div>
+                      <div>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          {copy.address}
+                        </p>
+                        <p className="mt-1 text-sm leading-6">{order.delivery_address}</p>
+                      </div>
                     ) : null}
                     {order.customer_note ? (
                       <p className="rounded-lg bg-secondary/50 p-3 text-xs leading-6">
@@ -414,17 +416,17 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
                         </span>
                       </div>
                       {order.fulfillment_type === "delivery" ? (
-                                              <div className="flex justify-between gap-3 text-muted-foreground">
-                                                <span>{copy.delivery}</span>
-                                                <span dir="ltr">
-                                                  {formatCurrencyAmount(
-                                                    order.delivery_fee,
-                                                    order.currency_code,
-                                                    order.currency_minor_units,
-                                                    locale,
-                                                  )}
-                                                </span>
-                                              </div>
+                        <div className="flex justify-between gap-3 text-muted-foreground">
+                          <span>{copy.delivery}</span>
+                          <span dir="ltr">
+                            {formatCurrencyAmount(
+                              order.delivery_fee,
+                              order.currency_code,
+                              order.currency_minor_units,
+                              locale,
+                            )}
+                          </span>
+                        </div>
                       ) : null}
                       <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold text-primary">
                         <span>{copy.total}</span>
