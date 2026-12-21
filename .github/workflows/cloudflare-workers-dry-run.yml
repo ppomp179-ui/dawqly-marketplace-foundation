@@ -12,6 +12,7 @@ on:
       - "wrangler.json*"
       - "wrangler.toml"
       - ".github/workflows/cloudflare-workers-dry-run.yml"
+      - ".github/workflows/cloudflare-preview-deploy.yml"
   push:
     branches:
       - main
@@ -50,4 +51,4 @@ jobs:
         run: bun run build
 
       - name: Validate Cloudflare Workers bundle without deploying
-        run: bunx --bun wrangler@4 deploy --dry-run
+        run: bunx --bun wrangler@4 deploy --name dawqly-marketplace-preview --dry-run
