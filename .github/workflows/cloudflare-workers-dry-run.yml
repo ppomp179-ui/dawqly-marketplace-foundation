@@ -26,6 +26,7 @@ on:
       - "wrangler.json*"
       - "wrangler.toml"
       - ".github/workflows/cloudflare-workers-dry-run.yml"
+      - ".github/workflows/cloudflare-preview-deploy.yml"
   workflow_dispatch:
 
 permissions:
