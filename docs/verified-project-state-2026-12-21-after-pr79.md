@@ -121,6 +121,26 @@ These are intentional API entrypoints; the connected client roles must call them
 
 Production currently reports two warnings for the older `create_restaurant` and `set_restaurant_member` functions. Staging also reported 14 unused-index informational notices; there is no real order workload yet, so do not delete indexes based on those notices.
 
+### Fine-grained Staging ACL and ownership review
+
+A direct PostgreSQL privilege inspection on 2026-12-21 confirmed:
+
+- All 19 current `public` application tables have RLS enabled; none is missing RLS.
+- All 20 current public application relations (19 tables plus the audit sequence) are owned by `postgres`.
+- `anon` has no INSERT, UPDATE or DELETE privilege on any public application table. Its table-level SELECT grant is limited to the published public catalogue and currencies; private profiles, addresses, memberships, roles, orders and order items are not granted to anonymous users.
+- `authenticated` has no TRUNCATE, REFERENCES or TRIGGER privilege on any application table. `orders` and `order_items` have SELECT-only table grants; order creation and state changes use the checked RPCs. Customer addresses and profiles have the required table grants but remain protected by owner-scoped RLS. Restaurant workspace writes are similarly restricted by RLS and the role-checked application paths.
+- The audit sequence has no USAGE/SELECT/UPDATE grant to `anon` or `authenticated`.
+- `service_role` retains broad table/sequence access and has PostgreSQL's `BYPASSRLS` attribute. This is a trusted server credential only; it must never be placed in browser-visible variables or shipped to the client.
+- The `dawqly_private` schema grants USAGE but not CREATE to the API roles. The helper `restaurant_is_published(uuid)` is `SECURITY INVOKER`, uses an empty `search_path`, and has EXECUTE grants for catalogue policy evaluation. Other private privileged helpers deny `anon` execution; the sensitive definer RPCs are individually covered by the SQL security tests.
+
+### Future object defaults
+
+The current application objects are owned by `postgres`, which is also the verified SQL migration session role. Global and `public` schema default privileges for that owner revoke client access to new tables, sequences and functions, while granting the intended trusted `service_role` access. This is covered by `secure-checkout-ci-acl-hardening.sql`.
+
+The catalog also contains broad default ACL entries for the Supabase-managed superuser `supabase_admin` (and other platform schemas). Those entries are platform-managed and do not own the current DAWQLY application tables; the application's actual objects and migration session are owned by `postgres`. Do not mutate Supabase platform-role defaults as a project-level cleanup. Keep future DAWQLY migrations running under the reviewed `postgres` owner and re-run the ACL/default-privilege regression after schema changes.
+
+The connected database inspection does not by itself expose the hosted PostgREST `db-schemas` setting. The committed local Supabase configuration exposes only `public`; hosted real-JWT/PostgREST acceptance should additionally confirm that `dawqly_private` is not exposed as an API schema before public activation.
+
 ## 5. Production remains untouched and not launch-ready
 
 The connected `DAWQLY-Production` project (`ryilcsjaeykbtkcdmncr`) remains on its original two migration entries. The earlier read-only snapshot found 16 public tables with RLS enabled, 14 currency rows, no Auth users or restaurant/catalogue data, no `orders`/`order_items` tables and broad historical structural table grants. Its two Advisor warnings are for `create_restaurant` and `set_restaurant_member`.
