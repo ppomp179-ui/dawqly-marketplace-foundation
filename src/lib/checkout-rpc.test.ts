@@ -176,6 +176,33 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
         ],
       }),
     ).toThrow(CheckoutError);
+
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [{ ...validItem, removed_ingredient_ids: ["not-a-uuid"] }],
+      }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [
+          {
+            ...validItem,
+            removed_ingredient_ids: [
+              "a8000000-0000-4000-8000-000000000001",
+              "a8000000-0000-4000-8000-000000000001",
+            ],
+          },
+        ],
+      }),
+    ).toThrow(CheckoutError);
+    expect(() =>
+      validateCheckoutPayload({
+        ...payload,
+        p_items: [{ ...validItem, removed_ingredient_ids: Array(41).fill("a8000000-0000-4000-8000-000000000001") }],
+      }),
+    ).toThrow(CheckoutError);
   });
 
   it("sends only IDs and quantities with the authenticated JWT; confirms only on valid server order UUID", async () => {
