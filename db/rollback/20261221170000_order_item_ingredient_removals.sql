@@ -476,6 +476,7 @@ REVOKE ALL ON FUNCTION public.submit_dine_in_order(uuid,uuid,text,text,text,json
 GRANT EXECUTE ON FUNCTION public.submit_dine_in_order(uuid,uuid,text,text,text,jsonb,uuid)
   TO authenticated;
 
-ALTER TABLE public.order_items DROP COLUMN removed_ingredients;
+-- Retain removed_ingredients JSON snapshots. This additive column may have
+-- pre-existed this migration on Staging and is safe to keep as historical order data.
 
 COMMIT;
