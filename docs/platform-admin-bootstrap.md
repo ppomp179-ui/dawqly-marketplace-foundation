@@ -47,6 +47,32 @@ The moderation RPC refuses to publish a restaurant unless it has:
 The admin can unpublish a restaurant at any time. This operation updates only the
 publication flag; it does not delete restaurant, menu, or order data.
 
+## Publication readiness shown in the control center
+
+Migration `20261221210000_platform_admin_publication_readiness_metrics.sql` extends the
+admin-only `admin_list_restaurants` RPC with database-derived counts for:
+
+- Published branches.
+- Published menu categories.
+- Published and available menu items that belong to a published category.
+
+The response also includes `can_publish`, which is true only when all three counts
+are greater than zero. The control center displays the counts and blocks the Publish
+button in the UI when the restaurant is incomplete. The browser validates the shape
+and consistency of the metrics before rendering them.
+
+This is a usability aid, not an authorization boundary. The publication RPC and the
+deferred database readiness triggers still perform the authoritative checks during
+the write transaction. Direct PostgREST table updates and concurrent child-record
+changes cannot bypass the database guard.
+
+The disposable PostgreSQL workflow applies migration 21, tests complete and
+incomplete restaurant metrics, publication permissions and audit behavior, then
+rolls migration 21 back before the lower-level publication guard migrations. The
+local Supabase HTTP workflow includes the migration in its clean reset and verifies
+the admin RPC through a real authenticated session.
+
+
 ## Current rollout state
 
 This migration and its automated tests are applied to the Staging validation workflow
