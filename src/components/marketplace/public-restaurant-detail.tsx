@@ -40,7 +40,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const [loadingMoreMenuItems, setLoadingMoreMenuItems] = useState(false);
   const [menuLoadError, setMenuLoadError] = useState(false);
   const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
-  const [selectedRemovedIngredientIds, setSelectedRemovedIngredientIds] = useState<Record<string, string[]>>({});
+  const [selectedRemovedIngredientIds, setSelectedRemovedIngredientIds] = useState<
+    Record<string, string[]>
+  >({});
   const [cartFeedback, setCartFeedback] = useState<string | null>(null);
   const menuRequestRef = useRef<AbortController | null>(null);
 
@@ -541,9 +543,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
                           {item.ingredients.map((assignment) => {
                             const ingredientId = assignment.ingredient.id;
-                            const isSelected = (selectedRemovedIngredientIds[item.id] ?? []).includes(
-                              ingredientId,
-                            );
+                            const isSelected = (
+                              selectedRemovedIngredientIds[item.id] ?? []
+                            ).includes(ingredientId);
                             return (
                               <li
                                 key={assignment.id}
@@ -557,7 +559,11 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                       checked={isSelected}
                                       disabled={!item.is_available}
                                       onChange={(event) =>
-                                        toggleRemovedIngredient(item.id, ingredientId, event.target.checked)
+                                        toggleRemovedIngredient(
+                                          item.id,
+                                          ingredientId,
+                                          event.target.checked,
+                                        )
                                       }
                                     />
                                   ) : null}
@@ -569,8 +575,12 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                 </label>
                                 <span className="text-xs">
                                   {assignment.is_removable
-                                    ? (isArabic ? "يمكن إزالته" : "Removable")
-                                    : (isArabic ? "مكوّن أساسي" : "Base ingredient")}
+                                    ? isArabic
+                                      ? "يمكن إزالته"
+                                      : "Removable"
+                                    : isArabic
+                                      ? "مكوّن أساسي"
+                                      : "Base ingredient"}
                                 </span>
                               </li>
                             );
@@ -578,9 +588,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         </ul>
                         {item.ingredients.some((entry) => entry.ingredient.allergen_code) ? (
                           <p className="mt-2 text-xs text-muted-foreground">
-                            {isArabic
-                              ? "رموز مسببات الحساسية: "
-                              : "Allergen codes: "}
+                            {isArabic ? "رموز مسببات الحساسية: " : "Allergen codes: "}
                             {item.ingredients
                               .filter((entry) => entry.ingredient.allergen_code)
                               .map((entry) => entry.ingredient.allergen_code)
