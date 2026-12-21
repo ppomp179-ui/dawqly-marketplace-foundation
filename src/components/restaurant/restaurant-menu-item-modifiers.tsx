@@ -123,7 +123,8 @@ export function RestaurantMenuItemModifiers({
         requiredOptionsMissing:
           "Publish enough available options before publishing this group. The count must meet the minimum selection requirement.",
         saved: "Meal options saved.",
-        error: "Could not save options. Check restaurant permissions and the supplied values, then retry.",
+        error:
+          "Could not save options. Check restaurant permissions and the supplied values, then retry.",
         saving: "Saving...",
       };
 
@@ -164,9 +165,7 @@ export function RestaurantMenuItemModifiers({
       } catch (error) {
         // Do not leave an unlinked group behind when the second half of creation fails.
         // A cleanup failure is tolerated; the tenant-scoped row remains unpublished.
-        await deleteWorkspaceModifierGroup(config, restaurantId, group.id).catch(
-          () => undefined,
-        );
+        await deleteWorkspaceModifierGroup(config, restaurantId, group.id).catch(() => undefined);
         throw error;
       }
       setGroupForm(EMPTY_GROUP);
@@ -177,17 +176,11 @@ export function RestaurantMenuItemModifiers({
   async function saveOption(event: FormEvent<HTMLFormElement>, groupId: string) {
     event.preventDefault();
     await runMutation(async () => {
-      await createWorkspaceModifierOption(
-        config,
-        restaurantId,
-        groupId,
-        minorUnits,
-        {
-          name_ar: optionForm.name_ar,
-          name_en: optionForm.name_en,
-          price_delta: optionForm.price_delta,
-        },
-      );
+      await createWorkspaceModifierOption(config, restaurantId, groupId, minorUnits, {
+        name_ar: optionForm.name_ar,
+        name_en: optionForm.name_en,
+        price_delta: optionForm.price_delta,
+      });
       setOptionForm(EMPTY_OPTION);
       setAddingOptionTo(null);
     });
@@ -209,12 +202,7 @@ export function RestaurantMenuItemModifiers({
           });
         }
       }
-      await updateWorkspaceMenuItemModifierGroup(
-        config,
-        restaurantId,
-        assignment,
-        nextPublished,
-      );
+      await updateWorkspaceMenuItemModifierGroup(config, restaurantId, assignment, nextPublished);
     });
   }
 
@@ -296,7 +284,12 @@ export function RestaurantMenuItemModifiers({
                           {isArabic ? option.name_ar : option.name_en}
                         </p>
                         <p className="mt-0.5 text-xs text-muted-foreground">
-                          {formatCurrencyAmount(option.price_delta, currencyCode, minorUnits, isArabic ? "ar" : "en")}
+                          {formatCurrencyAmount(
+                            option.price_delta,
+                            currencyCode,
+                            minorUnits,
+                            isArabic ? "ar" : "en",
+                          )}
                           {" · "}
                           {option.is_published ? copy.published : copy.draft}
                           {" · "}
