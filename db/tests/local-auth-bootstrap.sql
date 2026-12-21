@@ -13,17 +13,33 @@ CREATE TABLE IF NOT EXISTS auth.users (
   id uuid PRIMARY KEY,
   email text UNIQUE,
   raw_user_meta_data jsonb NOT NULL DEFAULT '{}'::jsonb,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  is_anonymous boolean NOT NULL DEFAULT false
 );
 CREATE OR REPLACE FUNCTION auth.uid()
 RETURNS uuid
 LANGUAGE sql STABLE
-AS $$
+AS $
   SELECT nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-$$;
+$;
+
+-- Minimal JWT-claims shim for testing Supabase anonymous-user authorization locally.
+CREATE OR REPLACE FUNCTION auth.jwt()
+RETURNS jsonb
+LANGUAGE sql STABLE
+AS $
+  SELECT coalesce(
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+    jsonb_build_object(
+      'sub', nullif(current_setting('request.jwt.claim.sub', true), ''),
+      'role', current_user
+    )
+  );
+$;
 GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
 GRANT SELECT ON auth.users TO authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
 
 -- Reproduce the broad Supabase-style defaults observed in the production catalog.
 -- The least-privilege migration must remove anon/authenticated defaults for objects
