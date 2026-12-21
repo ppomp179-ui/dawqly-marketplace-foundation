@@ -15,7 +15,7 @@ That is a major backend milestone, not an end-to-end production launch. Staging 
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
 - PR #79 local Supabase Auth/PostgREST [50857343633](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343633): success, including clean reset, ledger assertion, Auth/JWT, PostgREST, RLS and RPC tests.
-- Main push Supabase local Auth/PostgREST run [50858177986](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858177986) was still in progress at the report timestamp; its equivalent PR exact-commit run passed.
+- Main push Supabase local Auth/PostgREST run [50858177986](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858177986): success.
 
 ### Hosted DAWQLY-Staging
 
