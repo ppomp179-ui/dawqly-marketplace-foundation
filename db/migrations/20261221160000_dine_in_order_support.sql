@@ -6,7 +6,7 @@ ALTER TABLE public.orders
   CHECK (fulfillment_type IN ('delivery', 'dine_in'));
 
 ALTER TABLE public.branches
-  ADD COLUMN accepts_dine_in boolean NOT NULL DEFAULT true;
+  ADD COLUMN accepts_dine_in boolean NOT NULL DEFAULT false;
 
 ALTER TABLE public.orders
   DROP CONSTRAINT IF EXISTS orders_delivery_address_check;
