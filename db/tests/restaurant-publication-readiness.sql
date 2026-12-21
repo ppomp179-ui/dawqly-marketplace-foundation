@@ -171,6 +171,18 @@ BEGIN
     RAISE EXCEPTION 'Publication readiness functions must be SECURITY DEFINER with fixed empty search_path';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'dawqly_private'
+      AND p.proname = 'assert_restaurant_publication_ready'
+      AND position('pg_advisory_xact_lock' IN p.prosrc) > 0
+      AND position('FOR UPDATE' IN p.prosrc) = 0
+  ) THEN
+    RAISE EXCEPTION 'Publication readiness must serialize through a transaction advisory lock, not a parent row lock';
+  END IF;
+
   IF has_function_privilege(
        'anon',
        'dawqly_private.assert_restaurant_publication_ready(uuid)',
@@ -197,4 +209,4 @@ END
 $security$;
 
 ROLLBACK;
-SELECT 'restaurant publication readiness, concurrency lock, function security and deferred trigger tests passed' AS result;
+SELECT 'restaurant publication readiness, advisory lock, function security and deferred trigger tests passed' AS result;
