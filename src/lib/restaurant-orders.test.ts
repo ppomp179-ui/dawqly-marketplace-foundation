@@ -52,6 +52,14 @@ const ITEM = {
   unit_price: "25.00",
   quantity: 1,
   selected_options: [{ id: OPTION_ID, name_ar: "جبنة", name_en: "Cheese", price_delta: 2.5 }],
+  removed_ingredients: [
+    {
+      id: "a1000000-0000-4000-8000-000000000007",
+      name_ar: "طماطم",
+      name_en: "Tomato",
+      allergen_code: null,
+    },
+  ],
   line_total: "25.00",
 };
 
