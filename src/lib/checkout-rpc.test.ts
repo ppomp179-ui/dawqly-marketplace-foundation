@@ -281,5 +281,4 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
       }),
     ).toThrow(CheckoutError);
   });
-
 });
