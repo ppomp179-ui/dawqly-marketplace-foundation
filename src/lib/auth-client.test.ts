@@ -316,7 +316,6 @@ describe("customer Auth client", () => {
     expect(readStoredAuthSession(storage)).toBeNull();
   });
 
-
   it("preserves the anonymous-user marker when restoring a stored session", () => {
     const storage = createStorage();
     const anonymousSession = {
