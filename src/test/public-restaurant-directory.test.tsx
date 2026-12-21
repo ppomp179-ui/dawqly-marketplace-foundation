@@ -210,5 +210,4 @@ describe("PublicRestaurantDirectory pagination", () => {
     view.unmount();
     expect(pageSignal?.aborted).toBe(true);
   });
-
 });
