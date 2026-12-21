@@ -1,18 +1,18 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #79
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #82
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.**
 
-Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #79](docs/verified-project-state-2026-12-21-after-pr79.md).
+Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #82](docs/verified-project-state-2026-12-21-after-pr82.md).
 
-The current `main` branch contains a substantial marketplace and secure-order foundation. PR #79 fixed a genuine hosted Staging ingredient snapshot defect, passed all PR checks and was merged as `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. The three previously missing forward migrations are now applied to hosted DAWQLY-Staging, and the expanded hosted SQL regression suite has passed.
+The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#82 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races and aligned the browser/PWA branding. The latest merged commit is `b37302fa72a6f1bd563c232fa9aaa03f1e787278`. The hosted Staging schema and SQL regression suite remain verified.
 
-That is a major backend milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The public app is not deployed to a verified Vercel or Cloudflare Pages project. Production is still on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
+That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and a gated demo Preview deployment workflow is prepared, but no DAWQLY Worker has been published yet. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
 
 ## Verified repository, CI and Staging state
 
-- Main commit: `624eeab4c3e3ac3c94159b4d851c91cd18aef804`.
+- Main commit: `b37302fa72a6f1bd563c232fa9aaa03f1e787278`.
 - Main CI push run [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333): success.
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
@@ -168,20 +168,22 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 
 ## Deployment and release blockers
 
-1. No public DAWQLY Vercel or Cloudflare Pages deployment was found through the connected accounts. A compatibility dry-run is not a deployment.
-2. Production remains at its original two migrations and has no order tables/RPCs or business data.
-3. Staging is technically populated with schema only: it has zero Auth users, restaurants and menu records.
-4. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
-5. Seven Staging SECURITY DEFINER warnings require explicit review.
-6. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
+1. Cloudflare Workers is the only approved hosting target. The Nitro `cloudflare-module` bundle and Wrangler dry-run pass on main, but the first DAWQLY Worker has not been deployed.
+2. The Cloudflare account has no DAWQLY Pages project, no custom domain/zone and no existing DAWQLY Worker. The unrelated `bybit-bridge` Worker was not modified.
+3. A demo-only Preview deployment workflow is prepared. It requires a user-owned Cloudflare API token in the GitHub Actions secret `CLOUDFLARE_API_TOKEN` and the account ID in `CLOUDFLARE_ACCOUNT_ID`. The current Cloudflare OAuth connection cannot manage API tokens; do not paste a token into chat.
+4. Production remains at its original two migrations and has no order tables/RPCs or business data.
+5. Staging is schema-only: it has zero Auth users, restaurants and menu records.
+6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
+7. Seven Staging SECURITY DEFINER warnings require explicit review.
+8. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
 
 ## Release sequence
 
-1. Finish the main-push Supabase local Auth/PostgREST run for commit `624eeab`.
-2. Complete hosted Staging Auth/JWT/browser tests and a controlled synthetic catalogue acceptance.
-3. Review privileged RPC findings and document accepted exceptions.
-4. Choose and verify a free-first preview host, HTTPS, mobile/PWA, runtime logs and rollback.
-5. Rehearse Production backup/restore, migration and least-privilege ACL rollout; obtain explicit owner approval.
+1. Complete hosted Staging Auth/JWT/browser tests and a controlled synthetic catalogue acceptance.
+2. Review privileged RPC findings and document accepted exceptions.
+3. Store the narrowly scoped Cloudflare API token and account ID in GitHub Actions secure settings, then manually deploy the demo Preview Worker and verify its public routes, HTTPS, PWA, logs and rollback.
+4. Rehearse Production backup/restore, migration and least-privilege ACL rollout; obtain explicit owner approval.
+5. Build the remaining Phase 6–7 and 3D/AR/dispatch services as separate milestones.
 6. Run a limited pilot; keep live Production flags disabled until the pilot launch checklist is signed off.
 
 **PWA clarification:** the current service worker caches the static app shell and offline fallback only. It does not support offline private data, offline order placement or synchronization.
