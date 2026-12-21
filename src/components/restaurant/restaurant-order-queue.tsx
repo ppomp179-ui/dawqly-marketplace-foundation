@@ -198,6 +198,8 @@ export function RestaurantOrderQueue({ restaurant }: Props) {
         order.id,
         order.status,
         nextStatus,
+        undefined,
+        order.fulfillment_type,
       );
       setAuditRefreshSignal((value) => value + 1);
       const refreshed = await fetchRestaurantOrders(
