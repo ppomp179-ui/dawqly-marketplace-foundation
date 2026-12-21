@@ -138,10 +138,12 @@ export function RestaurantMenuItemModifiers({
         saving: "Saving...",
         edit: "Edit",
         saveChanges: "Save changes",
-        invalidLimits: "The minimum must not exceed the maximum; both values must be between 0 and 50.",
+        invalidLimits:
+          "The minimum must not exceed the maximum; both values must be between 0 and 50.",
         optionMinimumViolation:
           "This option cannot be disabled or unpublished because the group would have fewer available options than its minimum.",
-        savedRefreshError: "The change was saved, but the workspace could not refresh. Reload the restaurant dashboard.",
+        savedRefreshError:
+          "The change was saved, but the workspace could not refresh. Reload the restaurant dashboard.",
       };
 
   async function runMutation(work: () => Promise<void>) {
@@ -255,8 +257,12 @@ export function RestaurantMenuItemModifiers({
     ) {
       const nextAvailableCount = assignment.group.options.filter((option) => {
         const isTarget = option.id === optionId;
-        const isAvailable = isTarget ? (patch.is_available ?? option.is_available) : option.is_available;
-        const isPublished = isTarget ? (patch.is_published ?? option.is_published) : option.is_published;
+        const isAvailable = isTarget
+          ? (patch.is_available ?? option.is_available)
+          : option.is_available;
+        const isPublished = isTarget
+          ? (patch.is_published ?? option.is_published)
+          : option.is_published;
         return isAvailable && isPublished;
       }).length;
       if (nextAvailableCount < assignment.group.min_selections) {
@@ -287,7 +293,10 @@ export function RestaurantMenuItemModifiers({
     });
   }
 
-  async function saveGroupEdit(event: FormEvent<HTMLFormElement>, assignment: WorkspaceMenuItemModifierGroup) {
+  async function saveGroupEdit(
+    event: FormEvent<HTMLFormElement>,
+    assignment: WorkspaceMenuItemModifierGroup,
+  ) {
     event.preventDefault();
     const min = Number(editingGroupForm.min_selections);
     const max = Number(editingGroupForm.max_selections);
@@ -412,12 +421,17 @@ export function RestaurantMenuItemModifiers({
                     className="mt-3 grid gap-2 rounded-lg bg-secondary/30 p-3 sm:grid-cols-2"
                   >
                     <div>
-                      <Label htmlFor={`modifier-group-edit-ar-${assignment.id}`}>{copy.groupAr}</Label>
+                      <Label htmlFor={`modifier-group-edit-ar-${assignment.id}`}>
+                        {copy.groupAr}
+                      </Label>
                       <Input
                         id={`modifier-group-edit-ar-${assignment.id}`}
                         value={editingGroupForm.name_ar}
                         onChange={(event) =>
-                          setEditingGroupForm((current) => ({ ...current, name_ar: event.target.value }))
+                          setEditingGroupForm((current) => ({
+                            ...current,
+                            name_ar: event.target.value,
+                          }))
                         }
                         maxLength={160}
                         required
@@ -425,12 +439,17 @@ export function RestaurantMenuItemModifiers({
                       />
                     </div>
                     <div>
-                      <Label htmlFor={`modifier-group-edit-en-${assignment.id}`}>{copy.groupEn}</Label>
+                      <Label htmlFor={`modifier-group-edit-en-${assignment.id}`}>
+                        {copy.groupEn}
+                      </Label>
                       <Input
                         id={`modifier-group-edit-en-${assignment.id}`}
                         value={editingGroupForm.name_en}
                         onChange={(event) =>
-                          setEditingGroupForm((current) => ({ ...current, name_en: event.target.value }))
+                          setEditingGroupForm((current) => ({
+                            ...current,
+                            name_en: event.target.value,
+                          }))
                         }
                         maxLength={160}
                         required
@@ -438,7 +457,9 @@ export function RestaurantMenuItemModifiers({
                       />
                     </div>
                     <div>
-                      <Label htmlFor={`modifier-group-edit-min-${assignment.id}`}>{copy.minimum}</Label>
+                      <Label htmlFor={`modifier-group-edit-min-${assignment.id}`}>
+                        {copy.minimum}
+                      </Label>
                       <Input
                         id={`modifier-group-edit-min-${assignment.id}`}
                         type="number"
@@ -446,13 +467,18 @@ export function RestaurantMenuItemModifiers({
                         max={50}
                         value={editingGroupForm.min_selections}
                         onChange={(event) =>
-                          setEditingGroupForm((current) => ({ ...current, min_selections: event.target.value }))
+                          setEditingGroupForm((current) => ({
+                            ...current,
+                            min_selections: event.target.value,
+                          }))
                         }
                         required
                       />
                     </div>
                     <div>
-                      <Label htmlFor={`modifier-group-edit-max-${assignment.id}`}>{copy.maximum}</Label>
+                      <Label htmlFor={`modifier-group-edit-max-${assignment.id}`}>
+                        {copy.maximum}
+                      </Label>
                       <Input
                         id={`modifier-group-edit-max-${assignment.id}`}
                         type="number"
@@ -460,7 +486,10 @@ export function RestaurantMenuItemModifiers({
                         max={50}
                         value={editingGroupForm.max_selections}
                         onChange={(event) =>
-                          setEditingGroupForm((current) => ({ ...current, max_selections: event.target.value }))
+                          setEditingGroupForm((current) => ({
+                            ...current,
+                            max_selections: event.target.value,
+                          }))
                         }
                         required
                       />
@@ -484,134 +513,146 @@ export function RestaurantMenuItemModifiers({
 
                 <div className="mt-3 space-y-2">
                   {assignment.group.options.map((option) => (
-                    <>
-                      <div
-                      key={option.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-2.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium">
-                          {isArabic ? option.name_ar : option.name_en}
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          {formatCurrencyAmount(
-                            option.price_delta,
-                            currencyCode,
-                            minorUnits,
-                            isArabic ? "ar" : "en",
-                          )}
-                          {" · "}
-                          {option.is_published ? copy.published : copy.draft}
-                          {" · "}
-                          {option.is_available ? copy.available : copy.unavailable}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => beginEditOption(option)}
-                          disabled={busy || editingOptionId === option.id}
-                        >
-                          {copy.edit}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            void toggleOption(assignment.group.id, option.id, {
-                              is_published: !option.is_published,
-                            })
-                          }
-                          disabled={busy}
-                        >
-                          {option.is_published ? copy.unpublishOption : copy.publishOption}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() =>
-                            void toggleOption(assignment.group.id, option.id, {
-                              is_available: !option.is_available,
-                            })
-                          }
-                          disabled={busy}
-                        >
-                          {option.is_available ? copy.makeUnavailable : copy.makeAvailable}
-                        </Button>
-                      </div>
-                    </div>
-                    {editingOptionId === option.id ? (
-                      <form
-                        onSubmit={(event) => void saveOptionEdit(event, assignment.group.id, option.id)}
-                        className="mt-2 grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-2"
-                      >
-                        <div>
-                          <Label htmlFor={`modifier-option-edit-ar-${option.id}`}>{copy.optionAr}</Label>
-                          <Input
-                            id={`modifier-option-edit-ar-${option.id}`}
-                            value={editingOptionForm.name_ar}
-                            onChange={(event) =>
-                              setEditingOptionForm((current) => ({ ...current, name_ar: event.target.value }))
-                            }
-                            maxLength={160}
-                            required
-                            dir="rtl"
-                          />
+                    <div key={option.id} className="space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-2.5">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium">
+                            {isArabic ? option.name_ar : option.name_en}
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {formatCurrencyAmount(
+                              option.price_delta,
+                              currencyCode,
+                              minorUnits,
+                              isArabic ? "ar" : "en",
+                            )}
+                            {" · "}
+                            {option.is_published ? copy.published : copy.draft}
+                            {" · "}
+                            {option.is_available ? copy.available : copy.unavailable}
+                          </p>
                         </div>
-                        <div>
-                          <Label htmlFor={`modifier-option-edit-en-${option.id}`}>{copy.optionEn}</Label>
-                          <Input
-                            id={`modifier-option-edit-en-${option.id}`}
-                            value={editingOptionForm.name_en}
-                            onChange={(event) =>
-                              setEditingOptionForm((current) => ({ ...current, name_en: event.target.value }))
-                            }
-                            maxLength={160}
-                            required
-                            dir="ltr"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <Label htmlFor={`modifier-option-edit-price-${option.id}`}>
-                            {copy.priceDelta} ({currencyCode})
-                          </Label>
-                          <Input
-                            id={`modifier-option-edit-price-${option.id}`}
-                            inputMode="decimal"
-                            value={editingOptionForm.price_delta}
-                            onChange={(event) =>
-                              setEditingOptionForm((current) => ({ ...current, price_delta: event.target.value }))
-                            }
-                            maxLength={20}
-                            required
-                            dir="ltr"
-                          />
-                        </div>
-                        <div className="flex flex-wrap gap-2 sm:col-span-2">
-                          <Button type="submit" size="sm" disabled={busy}>
-                            {busy ? copy.saving : copy.saveChanges}
+                        <div className="flex flex-wrap gap-1">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => beginEditOption(option)}
+                            disabled={busy || editingOptionId === option.id}
+                          >
+                            {copy.edit}
                           </Button>
                           <Button
                             type="button"
                             size="sm"
-                            variant="outline"
-                            onClick={() => setEditingOptionId(null)}
+                            variant="ghost"
+                            onClick={() =>
+                              void toggleOption(assignment.group.id, option.id, {
+                                is_published: !option.is_published,
+                              })
+                            }
                             disabled={busy}
                           >
-                            {copy.cancel}
+                            {option.is_published ? copy.unpublishOption : copy.publishOption}
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              void toggleOption(assignment.group.id, option.id, {
+                                is_available: !option.is_available,
+                              })
+                            }
+                            disabled={busy}
+                          >
+                            {option.is_available ? copy.makeUnavailable : copy.makeAvailable}
                           </Button>
                         </div>
-                      </form>
-                    ) : null}
-                    </>
+                      </div>
+                      {editingOptionId === option.id ? (
+                        <form
+                          onSubmit={(event) =>
+                            void saveOptionEdit(event, assignment.group.id, option.id)
+                          }
+                          className="mt-2 grid gap-2 rounded-lg bg-background p-3 sm:grid-cols-2"
+                        >
+                          <div>
+                            <Label htmlFor={`modifier-option-edit-ar-${option.id}`}>
+                              {copy.optionAr}
+                            </Label>
+                            <Input
+                              id={`modifier-option-edit-ar-${option.id}`}
+                              value={editingOptionForm.name_ar}
+                              onChange={(event) =>
+                                setEditingOptionForm((current) => ({
+                                  ...current,
+                                  name_ar: event.target.value,
+                                }))
+                              }
+                              maxLength={160}
+                              required
+                              dir="rtl"
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor={`modifier-option-edit-en-${option.id}`}>
+                              {copy.optionEn}
+                            </Label>
+                            <Input
+                              id={`modifier-option-edit-en-${option.id}`}
+                              value={editingOptionForm.name_en}
+                              onChange={(event) =>
+                                setEditingOptionForm((current) => ({
+                                  ...current,
+                                  name_en: event.target.value,
+                                }))
+                              }
+                              maxLength={160}
+                              required
+                              dir="ltr"
+                            />
+                          </div>
+                          <div className="sm:col-span-2">
+                            <Label htmlFor={`modifier-option-edit-price-${option.id}`}>
+                              {copy.priceDelta} ({currencyCode})
+                            </Label>
+                            <Input
+                              id={`modifier-option-edit-price-${option.id}`}
+                              inputMode="decimal"
+                              value={editingOptionForm.price_delta}
+                              onChange={(event) =>
+                                setEditingOptionForm((current) => ({
+                                  ...current,
+                                  price_delta: event.target.value,
+                                }))
+                              }
+                              maxLength={20}
+                              required
+                              dir="ltr"
+                            />
+                          </div>
+                          <div className="flex flex-wrap gap-2 sm:col-span-2">
+                            <Button type="submit" size="sm" disabled={busy}>
+                              {busy ? copy.saving : copy.saveChanges}
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setEditingOptionId(null)}
+                              disabled={busy}
+                            >
+                              {copy.cancel}
+                            </Button>
+                          </div>
+                        </form>
+                      ) : null}
+                    </div>
                   ))}
                 </div>
 
-                {addingOptionTo === assignment.group.id ? (
+                {addingOptionTo                {addingOptionTo === assignment.group.id ? (
                   <form
                     onSubmit={(event) => void saveOption(event, assignment.group.id)}
                     className="mt-3 grid gap-2 rounded-lg bg-secondary/30 p-3 sm:grid-cols-2"
