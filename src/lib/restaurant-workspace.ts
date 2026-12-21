@@ -395,6 +395,7 @@ function parseRestaurant(
   | "businessHours"
   | "deliveryZones"
   | "categories"
+  | "ingredients"
   | "menuItems"
 > {
   if (
