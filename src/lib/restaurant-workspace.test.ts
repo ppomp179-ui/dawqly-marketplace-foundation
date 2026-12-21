@@ -302,6 +302,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
             public_address_en: "",
             timezone: "Asia/Gaza",
             is_published: false,
+            accepts_dine_in: true,
           },
         ]),
       )
@@ -325,6 +326,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
       public_address_en: "Nuseirat",
       timezone: "Asia/Gaza",
       is_published: false,
+      accepts_dine_in: true,
     };
     const createFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([branch]));
     const created = await createWorkspaceBranch(
@@ -335,6 +337,7 @@ describe("restaurant workspace feature gate and data adapter", () => {
         name_en: " Nuseirat branch ",
         public_address_ar: "النصيرات",
         public_address_en: "Nuseirat",
+        accepts_dine_in: true,
       },
       createFetcher,
     );
@@ -346,23 +349,24 @@ describe("restaurant workspace feature gate and data adapter", () => {
       name_ar: "فرع النصيرات",
       timezone: "Asia/Gaza",
       is_published: false,
+      accepts_dine_in: true,
     });
 
-    const published = { ...branch, is_published: true };
+    const published = { ...branch, is_published: true, accepts_dine_in: false };
     const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([published]));
     await expect(
       updateWorkspaceBranch(
         CONFIG,
         RESTAURANT_ID,
         branch.id,
-        { is_published: true },
+        { is_published: true, accepts_dine_in: false },
         updateFetcher,
       ),
     ).resolves.toEqual(published);
     const [url, updateInit] = updateFetcher.mock.calls[0] ?? [];
     expect(String(url)).toContain(`id=eq.${branch.id}`);
     expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
-    expect(JSON.parse(String(updateInit?.body))).toEqual({ is_published: true });
+    expect(JSON.parse(String(updateInit?.body))).toEqual({ is_published: true, accepts_dine_in: false });
     expect(updateInit?.method).toBe("PATCH");
   });
 
