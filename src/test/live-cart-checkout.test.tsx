@@ -106,6 +106,7 @@ const catalog = {
       public_address_en: "Gaza",
       timezone: "Asia/Gaza",
       is_published: true as const,
+      accepts_dine_in: true,
     },
   ],
   businessHours: [],
@@ -224,6 +225,7 @@ describe("LiveCartCheckout", () => {
       p_restaurant_id: restaurantId,
       p_branch_id: branchId,
       p_delivery_zone_id: zoneId,
+      p_fulfillment_type: "delivery",
       p_customer_name: address.recipient_name,
       p_customer_phone: address.phone,
       p_delivery_address: "Nuseirat، Main Street، Near the square",
@@ -287,5 +289,36 @@ describe("LiveCartCheckout", () => {
 
     await waitFor(() => expect(signInGuest).toHaveBeenCalledWith("turnstile-test-token"));
     expect(mocks.submitCheckout).not.toHaveBeenCalled();
+  });
+
+  it("submits a dine-in order without requiring a delivery zone or address", async () => {
+    render(<LiveCartCheckout />);
+
+    const dineInChoice = await screen.findByLabelText("Dine in at the restaurant");
+    fireEvent.click(dineInChoice);
+
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
+    const [, payload] = (
+      mocks.submitCheckout.mock.calls as unknown as Array<
+        [Record<string, unknown>, Record<string, unknown>]
+      >
+    )[0]!;
+    expect(payload).toMatchObject({
+      p_restaurant_id: restaurantId,
+      p_branch_id: branchId,
+      p_fulfillment_type: "dine_in",
+      p_delivery_zone_id: null,
+      p_delivery_address: "",
+      p_customer_name: address.recipient_name,
+      p_customer_phone: address.phone,
+      p_items: [{ menu_item_id: itemId, quantity: 2, selected_option_ids: [] }],
+    });
+    expect(payload).not.toHaveProperty("p_total");
+    expect(payload).not.toHaveProperty("p_delivery_fee");
+    expect(await screen.findByText(orderId)).toBeInTheDocument();
   });
 });
