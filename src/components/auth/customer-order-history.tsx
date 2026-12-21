@@ -263,12 +263,14 @@ export function CustomerOrderHistory() {
                               <p className="mt-1 text-xs leading-5 text-amber-700">
                                 <b>{copy.removedIngredients}:</b>{" "}
                                 {item.removed_ingredients
-                                  .map((ingredient) => (isArabic ? ingredient.name_ar : ingredient.name_en))
+                                  .map((ingredient) =>
+                                    isArabic ? ingredient.name_ar : ingredient.name_en,
+                                  )
                                   .join("، ")}
                               </p>
                             ) : null}
-                            </div>
-                            <b className="shrink-0 text-sm" dir="ltr">
+                          </div>
+                          <b className="shrink-0 text-sm" dir="ltr">
                             {formatCurrencyAmount(
                               item.line_total,
                               order.currency_code,
