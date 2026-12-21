@@ -78,6 +78,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus(authConfig ? "signed-out" : "disabled");
   }, []);
 
+  const beginAuthOperation = useCallback(() => {
+    const operation = ++operationRef.current;
+    // If initial restoration is still pending, a new user action supersedes it.
+    // Drop the stale persisted token and leave the provider in a stable signed-out state.
+    if (status === "loading") {
+      clearStoredAuthSession(getBrowserAuthStorage());
+      setSession(null);
+      setStatus("signed-out");
+    }
+    return operation;
+  }, [status]);
+
   const refreshCurrentSession = useCallback(async () => {
     if (!authConfig) return;
     if (refreshInFlightRef.current) return refreshInFlightRef.current;
@@ -111,15 +123,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     async function restore() {
+      // A delayed restore must not overwrite a newer sign-in/sign-out operation.
+      const operation = operationRef.current;
       const storage = getBrowserAuthStorage();
       const saved = readStoredAuthSession(storage);
       if (!saved) {
-        if (active) setStatus("signed-out");
+        if (active && operationRef.current === operation) setStatus("signed-out");
         return;
       }
 
       if (!isSessionExpiring(saved)) {
-        if (active) {
+        if (active && operationRef.current === operation) {
           setSession(saved);
           setStatus("signed-in");
         }
@@ -128,9 +142,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       try {
         const refreshed = await refreshAuthSession(config, saved.refresh_token);
-        if (active) storeSession(refreshed);
+        if (active && operationRef.current === operation) storeSession(refreshed);
       } catch {
-        if (active) discardSession();
+        if (active && operationRef.current === operation) discardSession();
       }
     }
 
@@ -164,10 +178,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!authConfig) {
         throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
       }
+      const operation = beginAuthOperation();
       const nextSession = await signInWithPassword(authConfig, email, password);
-      storeSession(nextSession);
+      if (operationRef.current === operation) storeSession(nextSession);
     },
-    [storeSession],
+    [beginAuthOperation, storeSession],
   );
 
   const signInAnonymously = useCallback(
@@ -183,10 +198,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ) {
         throw new AuthError("تسجيل الدخول كضيف غير مفعّل أو أن الحماية غير مهيأة.", "disabled");
       }
+      const operation = beginAuthOperation();
       const nextSession = await createAnonymousSession(authConfig, captchaToken);
-      storeSession(nextSession);
+      if (operationRef.current === operation) storeSession(nextSession);
     },
-    [storeSession],
+    [beginAuthOperation, storeSession],
   );
 
   const signUp = useCallback(
@@ -194,14 +210,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!authConfig) {
         throw new AuthError("تسجيل الحسابات غير مفعّل في إعدادات المشروع.", "disabled");
       }
+      const operation = beginAuthOperation();
       const result = await signUpWithEmail(authConfig, {
         ...input,
         ...(typeof window !== "undefined" ? { emailRedirectTo: window.location.origin } : {}),
       });
-      if (result.session) storeSession(result.session);
+      if (result.session && operationRef.current === operation) storeSession(result.session);
       return result;
     },
-    [storeSession],
+    [beginAuthOperation, storeSession],
   );
 
   const signOut = useCallback(async () => {
