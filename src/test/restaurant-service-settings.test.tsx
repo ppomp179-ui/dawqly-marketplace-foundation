@@ -27,6 +27,7 @@ const restaurant: WorkspaceRestaurant = {
       public_address_en: "",
       timezone: "Asia/Gaza",
       is_published: false,
+      accepts_dine_in: true,
     },
   ],
   businessHours: [],
