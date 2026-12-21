@@ -27,6 +27,7 @@ export type WorkspaceRestaurant = {
   businessHours: WorkspaceBusinessHour[];
   deliveryZones: WorkspaceDeliveryZone[];
   categories: WorkspaceCategory[];
+  ingredients: WorkspaceIngredient[];
   menuItems: WorkspaceMenuItem[];
 };
 
@@ -86,6 +87,26 @@ export type WorkspaceMenuItem = {
   sort_order: number;
   is_published: boolean;
   modifier_groups: WorkspaceMenuItemModifierGroup[];
+  ingredients: WorkspaceMenuItemIngredient[];
+};
+
+export type WorkspaceIngredient = {
+  id: string;
+  restaurant_id: string;
+  name_ar: string;
+  name_en: string;
+  allergen_code: string | null;
+  is_published: boolean;
+};
+
+export type WorkspaceMenuItemIngredient = {
+  id: string;
+  restaurant_id: string;
+  menu_item_id: string;
+  ingredient_id: string;
+  is_removable: boolean;
+  is_published: boolean;
+  ingredient: WorkspaceIngredient;
 };
 
 export type WorkspaceModifierOption = {
@@ -196,6 +217,13 @@ export type ModifierOptionInput = {
   name_en: string;
   price_delta: string;
   is_available?: boolean;
+  is_published?: boolean;
+};
+
+export type IngredientInput = {
+  name_ar: string;
+  name_en: string;
+  allergen_code?: string | null;
   is_published?: boolean;
 };
 
@@ -367,6 +395,7 @@ function parseRestaurant(
   | "businessHours"
   | "deliveryZones"
   | "categories"
+  | "ingredients"
   | "menuItems"
 > {
   if (
@@ -571,7 +600,7 @@ function parseCategory(value: Record<string, unknown>, restaurantId: string): Wo
 function parseMenuItem(
   value: Record<string, unknown>,
   restaurantId: string,
-): Omit<WorkspaceMenuItem, "modifier_groups"> {
+): Omit<WorkspaceMenuItem, "modifier_groups" | "ingredients"> {
   if (
     typeof value["id"] !== "string" ||
     !UUID.test(value["id"]) ||
@@ -704,6 +733,71 @@ function parseMenuItemModifierGroup(
     sort_order: value["sort_order"] as number,
     is_published: value["is_published"],
     group,
+  };
+}
+
+function parseIngredient(
+  value: Record<string, unknown>,
+  restaurantId: string,
+): WorkspaceIngredient {
+  const allergenCode = value["allergen_code"];
+  if (
+    typeof value["id"] !== "string" ||
+    !UUID.test(value["id"]) ||
+    value["restaurant_id"] !== restaurantId ||
+    !isText(value["name_ar"], 160) ||
+    !value["name_ar"].trim() ||
+    !isText(value["name_en"], 160) ||
+    !value["name_en"].trim() ||
+    (allergenCode !== null && !isText(allergenCode, 80)) ||
+    typeof value["is_published"] !== "boolean"
+  ) {
+    throw new RestaurantWorkspaceError("An ingredient failed tenant validation.", "server");
+  }
+  return {
+    id: value["id"],
+    restaurant_id: restaurantId,
+    name_ar: value["name_ar"],
+    name_en: value["name_en"],
+    allergen_code: allergenCode as string | null,
+    is_published: value["is_published"],
+  };
+}
+
+function parseMenuItemIngredient(
+  value: Record<string, unknown>,
+  restaurantId: string,
+  menuItemIds: Set<string>,
+  ingredientsById: Map<string, WorkspaceIngredient>,
+): WorkspaceMenuItemIngredient {
+  const menuItemId = value["menu_item_id"];
+  const ingredientId = value["ingredient_id"];
+  const ingredient =
+    typeof ingredientId === "string" ? ingredientsById.get(ingredientId) : undefined;
+  if (
+    typeof value["id"] !== "string" ||
+    !UUID.test(value["id"]) ||
+    value["restaurant_id"] !== restaurantId ||
+    typeof menuItemId !== "string" ||
+    !menuItemIds.has(menuItemId) ||
+    typeof ingredientId !== "string" ||
+    !ingredient ||
+    typeof value["is_removable"] !== "boolean" ||
+    typeof value["is_published"] !== "boolean"
+  ) {
+    throw new RestaurantWorkspaceError(
+      "A menu-item ingredient assignment failed tenant validation.",
+      "server",
+    );
+  }
+  return {
+    id: value["id"],
+    restaurant_id: restaurantId,
+    menu_item_id: menuItemId,
+    ingredient_id: ingredientId,
+    is_removable: value["is_removable"],
+    is_published: value["is_published"],
+    ingredient,
   };
 }
 
@@ -931,6 +1025,8 @@ export async function fetchRestaurantWorkspace(
         modifierGroupsPayload,
         modifierOptionsPayload,
         menuItemModifierGroupsPayload,
+        ingredientsPayload,
+        menuItemIngredientsPayload,
       ] = await Promise.all([
         request(
           config,
@@ -1033,6 +1129,30 @@ export async function fetchRestaurantWorkspace(
           { signal: options.signal },
           fetcher,
         ),
+        request(
+          config,
+          "ingredients",
+          {
+            select: "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+            ...baseFilters,
+            order: "name_ar.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
+        request(
+          config,
+          "menu_item_ingredients",
+          {
+            select: "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
+            ...baseFilters,
+            order: "menu_item_id.asc,id.asc",
+            limit: String(RECORD_LIMIT),
+          },
+          { signal: options.signal },
+          fetcher,
+        ),
       ]);
       const branches = requireRows(branchesPayload, "branch").map((row) =>
         parseBranch(row, restaurant.id),
@@ -1044,6 +1164,13 @@ export async function fetchRestaurantWorkspace(
       const menuItems = requireRows(menuItemsPayload, "menu item").map((row) =>
         parseMenuItem(row, restaurant.id),
       );
+      const ingredients = requireRows(ingredientsPayload, "ingredient").map((row) =>
+        parseIngredient(row, restaurant.id),
+      );
+      const ingredientsById = new Map(ingredients.map((ingredient) => [ingredient.id, ingredient]));
+      if (ingredientsById.size !== ingredients.length) {
+        throw new RestaurantWorkspaceError("Duplicate ingredients were returned.", "server");
+      }
       const businessHours = requireRows(businessHoursPayload, "business hours").map((row) =>
         parseBusinessHour(row, restaurant.id, branchIds),
       );
@@ -1089,9 +1216,22 @@ export async function fetchRestaurantWorkspace(
         assignments.push(assignment);
         assignmentsByMenuItem.set(assignment.menu_item_id, assignments);
       }
+      const menuItemIngredients = requireRows(
+        menuItemIngredientsPayload,
+        "menu-item ingredient assignment",
+      ).map((row) =>
+        parseMenuItemIngredient(row, restaurant.id, menuItemIds, ingredientsById),
+      );
+      const ingredientsByMenuItem = new Map<string, WorkspaceMenuItemIngredient[]>();
+      for (const assignment of menuItemIngredients) {
+        const assignments = ingredientsByMenuItem.get(assignment.menu_item_id) ?? [];
+        assignments.push(assignment);
+        ingredientsByMenuItem.set(assignment.menu_item_id, assignments);
+      }
       const menuItemsWithModifiers = menuItems.map((item) => ({
         ...item,
         modifier_groups: assignmentsByMenuItem.get(item.id) ?? [],
+        ingredients: ingredientsByMenuItem.get(item.id) ?? [],
       }));
       const categoryIds = new Set(categories.map((category) => category.id));
       if (menuItems.some((item) => !categoryIds.has(item.category_id))) {
@@ -1107,6 +1247,7 @@ export async function fetchRestaurantWorkspace(
         businessHours,
         deliveryZones,
         categories,
+        ingredients,
         menuItems: menuItemsWithModifiers,
       };
     }),
@@ -1583,6 +1724,7 @@ export async function createWorkspaceMenuItem(
   const item = {
     ...parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId),
     modifier_groups: [],
+    ingredients: [],
   };
   if (item.category_id !== input.category_id || item.price !== price) {
     throw new RestaurantWorkspaceError(
@@ -1665,6 +1807,7 @@ export async function updateWorkspaceMenuItem(
   const item = {
     ...parseMenuItem(requireMutationRow(payload, "menu item"), restaurantId),
     modifier_groups: [],
+    ingredients: [],
   };
   if (item.id !== itemId || item.restaurant_id !== restaurantId) {
     throw new RestaurantWorkspaceError(
@@ -1994,6 +2137,223 @@ export async function deleteWorkspaceModifierGroup(
     config,
     "modifier_groups",
     { id: `eq.${groupId}`, restaurant_id: `eq.${restaurantId}` },
+    { method: "DELETE" },
+    fetcher,
+  );
+}
+
+
+// Ingredient catalog and per-menu-item ingredient assignments --------------------
+
+function validateAllergenCode(value: string | null | undefined): string | null {
+  const normalized = (value ?? "").trim();
+  if (normalized.length > 80) {
+    throw new RestaurantWorkspaceError("Allergen code must not exceed 80 characters.", "invalid");
+  }
+  return normalized || null;
+}
+
+export async function createWorkspaceIngredient(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  input: IngredientInput,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceIngredient> {
+  if (!UUID.test(restaurantId)) {
+    throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
+  }
+  const nameAr = validateName(input.name_ar, "Arabic ingredient name");
+  const nameEn = validateName(input.name_en, "English ingredient name");
+  const allergenCode = validateAllergenCode(input.allergen_code);
+  const payload = await request(
+    config,
+    "ingredients",
+    {
+      select: "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+    },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        name_ar: nameAr,
+        name_en: nameEn,
+        allergen_code: allergenCode,
+        is_published: input.is_published ?? true,
+      },
+    },
+    fetcher,
+  );
+  const ingredient = parseIngredient(requireMutationRow(payload, "ingredient"), restaurantId);
+  if (
+    ingredient.name_ar !== nameAr ||
+    ingredient.name_en !== nameEn ||
+    ingredient.allergen_code !== allergenCode
+  ) {
+    throw new RestaurantWorkspaceError("The created ingredient did not match the submitted data.", "server");
+  }
+  return ingredient;
+}
+
+export async function updateWorkspaceIngredient(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  ingredientId: string,
+  patch: Partial<IngredientInput>,
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceIngredient> {
+  if (!UUID.test(restaurantId) || !UUID.test(ingredientId)) {
+    throw new RestaurantWorkspaceError("Invalid ingredient identifier.", "invalid");
+  }
+  const body: Record<string, unknown> = {};
+  if (patch.name_ar !== undefined) {
+    body["name_ar"] = validateName(patch.name_ar, "Arabic ingredient name");
+  }
+  if (patch.name_en !== undefined) {
+    body["name_en"] = validateName(patch.name_en, "English ingredient name");
+  }
+  if (patch.allergen_code !== undefined) {
+    body["allergen_code"] = validateAllergenCode(patch.allergen_code);
+  }
+  if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
+  if (Object.keys(body).length === 0) {
+    throw new RestaurantWorkspaceError("No ingredient changes were supplied.", "invalid");
+  }
+  const payload = await request(
+    config,
+    "ingredients",
+    {
+      id: `eq.${ingredientId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      select: "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+    },
+    { method: "PATCH", body },
+    fetcher,
+  );
+  const ingredient = parseIngredient(requireMutationRow(payload, "ingredient"), restaurantId);
+  if (ingredient.id !== ingredientId) {
+    throw new RestaurantWorkspaceError("The updated ingredient did not match.", "server");
+  }
+  return ingredient;
+}
+
+export async function createWorkspaceMenuItemIngredient(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  menuItemId: string,
+  ingredient: WorkspaceIngredient,
+  input: { is_removable?: boolean; is_published?: boolean } = {},
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceMenuItemIngredient> {
+  if (
+    !UUID.test(restaurantId) ||
+    !UUID.test(menuItemId) ||
+    ingredient.restaurant_id !== restaurantId ||
+    !UUID.test(ingredient.id)
+  ) {
+    throw new RestaurantWorkspaceError("Invalid menu-item ingredient assignment.", "invalid");
+  }
+  const payload = await request(
+    config,
+    "menu_item_ingredients",
+    {
+      select: "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
+    },
+    {
+      method: "POST",
+      body: {
+        restaurant_id: restaurantId,
+        menu_item_id: menuItemId,
+        ingredient_id: ingredient.id,
+        is_removable: input.is_removable ?? true,
+        is_published: input.is_published ?? false,
+      },
+    },
+    fetcher,
+  );
+  return parseMenuItemIngredient(
+    requireMutationRow(payload, "menu-item ingredient assignment"),
+    restaurantId,
+    new Set([menuItemId]),
+    new Map([[ingredient.id, ingredient]]),
+  );
+}
+
+export async function updateWorkspaceMenuItemIngredient(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  assignment: WorkspaceMenuItemIngredient,
+  patch: { is_removable?: boolean; is_published?: boolean },
+  fetcher: typeof fetch = fetch,
+): Promise<WorkspaceMenuItemIngredient> {
+  if (
+    !UUID.test(restaurantId) ||
+    assignment.restaurant_id !== restaurantId ||
+    !UUID.test(assignment.id) ||
+    !UUID.test(assignment.menu_item_id) ||
+    assignment.ingredient.restaurant_id !== restaurantId ||
+    assignment.ingredient_id !== assignment.ingredient.id
+  ) {
+    throw new RestaurantWorkspaceError("Invalid menu-item ingredient assignment.", "invalid");
+  }
+  const body: Record<string, unknown> = {};
+  if (patch.is_removable !== undefined) body["is_removable"] = patch.is_removable;
+  if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
+  if (Object.keys(body).length === 0) {
+    throw new RestaurantWorkspaceError("No menu-item ingredient changes were supplied.", "invalid");
+  }
+  const payload = await request(
+    config,
+    "menu_item_ingredients",
+    {
+      id: `eq.${assignment.id}`,
+      restaurant_id: `eq.${restaurantId}`,
+      menu_item_id: `eq.${assignment.menu_item_id}`,
+      ingredient_id: `eq.${assignment.ingredient_id}`,
+      select: "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
+    },
+    { method: "PATCH", body },
+    fetcher,
+  );
+  const updated = parseMenuItemIngredient(
+    requireMutationRow(payload, "menu-item ingredient assignment"),
+    restaurantId,
+    new Set([assignment.menu_item_id]),
+    new Map([[assignment.ingredient.id, assignment.ingredient]]),
+  );
+  if (
+    updated.id !== assignment.id ||
+    updated.is_removable !== (patch.is_removable ?? assignment.is_removable) ||
+    updated.is_published !== (patch.is_published ?? assignment.is_published)
+  ) {
+    throw new RestaurantWorkspaceError("The updated menu-item ingredient assignment did not match.", "server");
+  }
+  return updated;
+}
+
+export async function deleteWorkspaceMenuItemIngredient(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  assignment: WorkspaceMenuItemIngredient,
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  if (
+    !UUID.test(restaurantId) ||
+    assignment.restaurant_id !== restaurantId ||
+    !UUID.test(assignment.id) ||
+    !UUID.test(assignment.menu_item_id) ||
+    assignment.ingredient.restaurant_id !== restaurantId
+  ) {
+    throw new RestaurantWorkspaceError("Invalid menu-item ingredient assignment.", "invalid");
+  }
+  await request(
+    config,
+    "menu_item_ingredients",
+    {
+      id: `eq.${assignment.id}`,
+      restaurant_id: `eq.${restaurantId}`,
+      menu_item_id: `eq.${assignment.menu_item_id}`,
+      ingredient_id: `eq.${assignment.ingredient_id}`,
+    },
     { method: "DELETE" },
     fetcher,
   );
