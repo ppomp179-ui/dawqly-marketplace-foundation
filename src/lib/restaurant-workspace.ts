@@ -1219,9 +1219,7 @@ export async function fetchRestaurantWorkspace(
       const menuItemIngredients = requireRows(
         menuItemIngredientsPayload,
         "menu-item ingredient assignment",
-      ).map((row) =>
-        parseMenuItemIngredient(row, restaurant.id, menuItemIds, ingredientsById),
-      );
+      ).map((row) => parseMenuItemIngredient(row, restaurant.id, menuItemIds, ingredientsById));
       const ingredientsByMenuItem = new Map<string, WorkspaceMenuItemIngredient[]>();
       for (const assignment of menuItemIngredients) {
         const assignments = ingredientsByMenuItem.get(assignment.menu_item_id) ?? [];
@@ -2142,7 +2140,6 @@ export async function deleteWorkspaceModifierGroup(
   );
 }
 
-
 // Ingredient catalog and per-menu-item ingredient assignments --------------------
 
 function validateAllergenCode(value: string | null | undefined): string | null {
@@ -2189,7 +2186,10 @@ export async function createWorkspaceIngredient(
     ingredient.name_en !== nameEn ||
     ingredient.allergen_code !== allergenCode
   ) {
-    throw new RestaurantWorkspaceError("The created ingredient did not match the submitted data.", "server");
+    throw new RestaurantWorkspaceError(
+      "The created ingredient did not match the submitted data.",
+      "server",
+    );
   }
   return ingredient;
 }
@@ -2325,7 +2325,10 @@ export async function updateWorkspaceMenuItemIngredient(
     updated.is_removable !== (patch.is_removable ?? assignment.is_removable) ||
     updated.is_published !== (patch.is_published ?? assignment.is_published)
   ) {
-    throw new RestaurantWorkspaceError("The updated menu-item ingredient assignment did not match.", "server");
+    throw new RestaurantWorkspaceError(
+      "The updated menu-item ingredient assignment did not match.",
+      "server",
+    );
   }
   return updated;
 }
