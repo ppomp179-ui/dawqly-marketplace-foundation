@@ -20,7 +20,9 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<"configuration" | "request" | null>(null);
-  const [retry, setRetry] = useState(0);\n  const pageRequestRef = useRef<AbortController | null>(null);\n  const loadingMoreRef = useRef(false);
+  const [retry, setRetry] = useState(0);
+  const pageRequestRef = useRef<AbortController | null>(null);
+  const loadingMoreRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
