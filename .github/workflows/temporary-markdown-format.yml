@@ -1,0 +1,48 @@
+name: Temporary Markdown formatting repair
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "roadmap.md"
+      - "docs/verified-project-state-2026-12-21-after-pr77.md"
+      - ".github/workflows/temporary-markdown-format.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  format-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout the PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.5"
+
+      - name: Install locked project dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format the two Markdown files with the repository Prettier version
+        run: bun run prettier --write roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md
+
+      - name: Commit formatting changes to this PR branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if git diff --quiet -- roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md; then
+            echo "Markdown files already match Prettier."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add roadmap.md docs/verified-project-state-2026-12-21-after-pr77.md
+          git commit -m "chore: format verified project documentation"
+          git push origin "HEAD:${HEAD_REF}"
