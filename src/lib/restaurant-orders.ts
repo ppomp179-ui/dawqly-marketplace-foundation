@@ -416,7 +416,11 @@ export async function fetchRestaurantOrders(
 export function canTransitionRestaurantOrder(
   current: RestaurantOrderStatus,
   next: RestaurantOrderStatus,
+  fulfillmentType: "delivery" | "dine_in" = "delivery",
 ): boolean {
+  if (fulfillmentType === "dine_in" && current === "ready" && next === "completed") {
+    return true;
+  }
   return TRANSITIONS[current].includes(next);
 }
 
@@ -426,11 +430,12 @@ export async function transitionRestaurantOrder(
   currentStatus: RestaurantOrderStatus,
   nextStatus: RestaurantOrderStatus,
   fetcher: typeof fetch = fetch,
+  fulfillmentType: "delivery" | "dine_in" = "delivery",
 ): Promise<void> {
   if (!UUID.test(orderId)) {
     throw new RestaurantOrderError("Invalid order identifier.", "invalid");
   }
-  if (!canTransitionRestaurantOrder(currentStatus, nextStatus)) {
+  if (!canTransitionRestaurantOrder(currentStatus, nextStatus, fulfillmentType)) {
     throw new RestaurantOrderError("This order status transition is not allowed.", "invalid");
   }
   const payload = await requestJson(
