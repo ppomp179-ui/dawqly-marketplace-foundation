@@ -1,18 +1,18 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #82
+# DAWQLY execution roadmap — verified 2026-12-21 after PR #83
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.**
 
-Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #82](docs/verified-project-state-2026-12-21-after-pr82.md).
+Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #83](docs/verified-project-state-2026-12-21-after-pr83.md).
 
-The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#82 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races and aligned the browser/PWA branding. The latest merged commit is `b37302fa72a6f1bd563c232fa9aaa03f1e787278`. The hosted Staging schema and SQL regression suite remain verified.
+The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#83 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races, aligned the browser/PWA branding and merged the guarded Cloudflare Workers Preview deployment path. The latest merged commit is `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. The hosted Staging schema and SQL regression suite remain verified.
 
-That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and a gated demo Preview deployment workflow is prepared, but no DAWQLY Worker has been published yet. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
+That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and the gated demo Preview deployment workflow is merged into main. Its post-merge run was skipped by the default safety gate; no DAWQLY Worker has been published yet. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
 
 ## Verified repository, CI and Staging state
 
-- Main commit: `b37302fa72a6f1bd563c232fa9aaa03f1e787278`.
+- Main commit: `d3ae54b740a53b2663114f9471e7d9ec6d597c54`.
 - Main CI push run [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333): success.
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
@@ -168,9 +168,9 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 
 ## Deployment and release blockers
 
-1. Cloudflare Workers is the only approved hosting target. The Nitro `cloudflare-module` bundle and Wrangler dry-run pass on main, but the first DAWQLY Worker has not been deployed.
+1. Cloudflare Workers is the only approved hosting target. The Nitro `cloudflare-module` bundle and Wrangler dry-run pass on main. PR #83 merged a deployment workflow, but its first deployment remains gated and has not been run.
 2. The Cloudflare account has no DAWQLY Pages project, no custom domain/zone and no existing DAWQLY Worker. The unrelated `bybit-bridge` Worker was not modified.
-3. A demo-only Preview deployment workflow is prepared. It requires a user-owned Cloudflare API token in the GitHub Actions secret `CLOUDFLARE_API_TOKEN` and the account ID in `CLOUDFLARE_ACCOUNT_ID`. The current Cloudflare OAuth connection cannot manage API tokens; do not paste a token into chat.
+3. A demo-only Preview deployment workflow is merged into main but remains disabled by default. It requires a user-owned Cloudflare API token in the GitHub Actions secret `CLOUDFLARE_API_TOKEN` and the account ID in `CLOUDFLARE_ACCOUNT_ID`. The current Cloudflare OAuth connection cannot manage API tokens; do not paste a token into chat.
 4. Production remains at its original two migrations and has no order tables/RPCs or business data.
 5. Staging is schema-only: it has zero Auth users, restaurants and menu records.
 6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
