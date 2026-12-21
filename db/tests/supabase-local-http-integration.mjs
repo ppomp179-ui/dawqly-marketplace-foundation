@@ -406,8 +406,7 @@ seed({
 
 // --- Platform administrator moderation through real Auth + PostgREST -------------
 {
-  const adminRolePath =
-    `/rest/v1/user_roles?select=user_id,role&user_id=eq.${users.admin.userId}&role=eq.admin&limit=1`;
+  const adminRolePath = `/rest/v1/user_roles?select=user_id,role&user_id=eq.${users.admin.userId}&role=eq.admin&limit=1`;
   const adminRole = await http(adminRolePath, { token: users.admin.token });
   assert(
     adminRole.status === 200 &&
