@@ -4,6 +4,8 @@
 
 **Not ready for public production launch or real customer orders.**
 
+Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #79](docs/verified-project-state-2026-12-21-after-pr79.md).
+
 The current `main` branch contains a substantial marketplace and secure-order foundation. PR #79 fixed a genuine hosted Staging ingredient snapshot defect, passed all PR checks and was merged as `624eeab4c3e3ac3c94159b4d851c91cd18aef804`. The three previously missing forward migrations are now applied to hosted DAWQLY-Staging, and the expanded hosted SQL regression suite has passed.
 
 That is a major backend milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The public app is not deployed to a verified Vercel or Cloudflare Pages project. Production is still on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
