@@ -54,6 +54,14 @@ const ITEM = {
       price_delta: 1.25,
     },
   ],
+  removed_ingredients: [
+    {
+      id: "f3970000-0000-4000-8000-000000000001",
+      name_ar: "طماطم",
+      name_en: "Tomato",
+      allergen_code: null,
+    },
+  ],
   line_total: "24.50",
 };
 
