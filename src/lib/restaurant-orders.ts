@@ -418,8 +418,8 @@ export function canTransitionRestaurantOrder(
   next: RestaurantOrderStatus,
   fulfillmentType: "delivery" | "dine_in" = "delivery",
 ): boolean {
-  if (fulfillmentType === "dine_in" && current === "ready" && next === "completed") {
-    return true;
+  if (current === "ready") {
+    return fulfillmentType === "dine_in" ? next === "completed" : next === "out_for_delivery";
   }
   return TRANSITIONS[current].includes(next);
 }
