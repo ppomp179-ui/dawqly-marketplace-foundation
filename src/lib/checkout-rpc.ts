@@ -89,10 +89,7 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
     if (!payload.p_delivery_zone_id || !UUID.test(payload.p_delivery_zone_id)) {
       throw new CheckoutError("A valid delivery zone is required", "invalid");
     }
-    if (
-      payload.p_delivery_address.trim().length < 3 ||
-      payload.p_delivery_address.length > 500
-    ) {
+    if (payload.p_delivery_address.trim().length < 3 || payload.p_delivery_address.length > 500) {
       throw new CheckoutError("Delivery address is required (3–500 characters)", "invalid");
     }
   } else if (payload.p_delivery_zone_id !== null || payload.p_delivery_address !== "") {
@@ -170,7 +167,9 @@ export async function submitCheckout(
         p_branch_id: payload.p_branch_id,
         p_customer_name: payload.p_customer_name,
         p_customer_phone: payload.p_customer_phone,
-        ...(payload.p_customer_note === undefined ? {} : { p_customer_note: payload.p_customer_note }),
+        ...(payload.p_customer_note === undefined
+          ? {}
+          : { p_customer_note: payload.p_customer_note }),
         p_items: payload.p_items,
         p_request_key: payload.p_request_key,
       }
