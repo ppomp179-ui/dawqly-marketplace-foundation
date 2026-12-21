@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - feature/phase-1-foundation
+  workflow_dispatch:
 
 permissions:
   contents: read
