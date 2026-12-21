@@ -51,7 +51,7 @@ PR #79 added migration `20261221220000_align_ingredient_snapshot_contract.sql`. 
 - [Secure checkout SQL staging](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891) — success (PostgreSQL apply, ingredient test after migration 22 and full reverse-migration cleanup).
 - [Supabase local Auth/PostgREST](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343633) — success (clean local reset, ledger assertion, real local Auth/JWT and PostgREST, RLS and RPC tests).
 
-The merged main CI push check [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333) passed. The corresponding main-commit local Auth/PostgREST workflow [50858177986](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858177986) was still running at the time of this report; the PR's equivalent exact-commit workflow had already passed.
+The merged main CI push check [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333) passed. The corresponding main-commit local Auth/PostgREST workflow [50858177986](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858177986) also completed successfully.
 
 ## 3. Hosted DAWQLY-Staging — current observed state
 
