@@ -409,6 +409,26 @@ describe("public catalog client", () => {
           is_published: true,
         },
       ],
+      "/rest/v1/ingredients": [
+        {
+          id: "71000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          name_ar: "كاتشب",
+          name_en: "Ketchup",
+          allergen_code: null,
+          is_published: true,
+        },
+      ],
+      "/rest/v1/menu_item_ingredients": [
+        {
+          id: "72000000-0000-4000-8000-000000000001",
+          restaurant_id: restaurantId,
+          menu_item_id: "40000000-0000-4000-8000-000000000001",
+          ingredient_id: "71000000-0000-4000-8000-000000000001",
+          is_removable: true,
+          is_published: true,
+        },
+      ],
     };
 
     function mockCatalogRows(rows: Record<string, unknown> = rowsByPath) {
@@ -424,7 +444,7 @@ describe("public catalog client", () => {
 
       const catalog = await fetchPublishedRestaurantCatalog(restaurantId, "ILS");
 
-      expect(fetchMock).toHaveBeenCalledTimes(9);
+      expect(fetchMock).toHaveBeenCalledTimes(11);
       expect(catalog.currency).toEqual({ code: "ILS", minor_units: 2 });
       expect(catalog.businessHours).toHaveLength(2);
       expect(catalog.businessHours[0]).toMatchObject({
@@ -460,6 +480,16 @@ describe("public catalog client", () => {
         min_selections: 1,
         max_selections: 2,
       });
+      expect(catalog.menuItems[0]?.ingredients).toEqual([
+        {
+          id: "72000000-0000-4000-8000-000000000001",
+          ingredient_id: "71000000-0000-4000-8000-000000000001",
+          name_ar: "كاتشب",
+          name_en: "Ketchup",
+          allergen_code: null,
+          is_removable: true,
+        },
+      ]);
       expect(catalog.menuItems[0]?.modifier_groups[0]?.group.options).toEqual([
         expect.objectContaining({
           name_en: "Extra cheese",
@@ -477,6 +507,8 @@ describe("public catalog client", () => {
         "/rest/v1/menu_item_modifier_groups": "sort_order.asc,id.asc",
         "/rest/v1/modifier_groups": "name_ar.asc,id.asc",
         "/rest/v1/modifier_options": "name_ar.asc,id.asc",
+        "/rest/v1/ingredients": "name_ar.asc,id.asc",
+        "/rest/v1/menu_item_ingredients": "menu_item_id.asc,id.asc",
       };
       let sawMenuPriceCast = false;
       let sawModifierPriceCast = false;
@@ -526,6 +558,8 @@ describe("public catalog client", () => {
             "menu_item_modifier_groups",
             "modifier_groups",
             "modifier_options",
+            "ingredients",
+            "menu_item_ingredients",
             "business_hours",
             "delivery_zones",
           ].map((table) => [
@@ -585,6 +619,8 @@ describe("public catalog client", () => {
             "menu_item_modifier_groups",
             "modifier_groups",
             "modifier_options",
+            "ingredients",
+            "menu_item_ingredients",
           ].map((table) => [
             `/rest/v1/${table}`,
             table === "currencies"
