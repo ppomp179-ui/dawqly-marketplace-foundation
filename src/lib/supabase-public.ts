@@ -566,8 +566,7 @@ function isPublicIngredient(value: unknown): value is PublicIngredient {
     value["name_ar"].length <= 160 &&
     isNonEmptyString(value["name_en"]) &&
     value["name_en"].length <= 160 &&
-    (allergenCode === null ||
-      (typeof allergenCode === "string" && allergenCode.length <= 80)) &&
+    (allergenCode === null || (typeof allergenCode === "string" && allergenCode.length <= 80)) &&
     value["is_published"] === true
   );
 }
