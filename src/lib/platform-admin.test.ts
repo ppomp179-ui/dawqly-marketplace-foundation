@@ -28,6 +28,10 @@ const RESTAURANT = {
   is_published: false,
   created_at: "2026-12-20T10:00:00Z",
   updated_at: "2026-12-20T10:00:00Z",
+  published_branch_count: 1,
+  published_category_count: 1,
+  publishable_menu_item_count: 1,
+  can_publish: true,
 };
 
 function jsonResponse(value: unknown, status = 200): Response {
@@ -125,6 +129,24 @@ describe("platform admin client", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(jsonResponse([{ ...RESTAURANT, is_published: "true" }]));
     await expect(fetchPlatformAdminRestaurants(CONFIG, {}, fetcher)).rejects.toMatchObject({
+      code: "server",
+    });
+  });
+
+  it("rejects inconsistent or malformed publication readiness metrics", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...RESTAURANT, published_branch_count: -1 }]),
+      );
+    await expect(fetchPlatformAdminRestaurants(CONFIG, {}, fetcher)).rejects.toMatchObject({
+      code: "server",
+    });
+
+    const inconsistent = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse([{ ...RESTAURANT, can_publish: false }]),
+    );
+    await expect(fetchPlatformAdminRestaurants(CONFIG, {}, inconsistent)).rejects.toMatchObject({
       code: "server",
     });
   });
