@@ -105,6 +105,8 @@ echo "Running ACL, schema, tenant, checkout, lifecycle and function-boundary tes
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/anonymous-auth-privilege-boundary.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/dine-in-order-support.sql"
 
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/restaurant-modifier-rls.sql"
+
 echo "Running two parallel retry submissions with one request key"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-concurrency-seed.sql" >/dev/null
 checkout_call() {

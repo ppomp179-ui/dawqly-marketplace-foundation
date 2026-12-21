@@ -185,7 +185,46 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([CATEGORY]))
       .mockResolvedValueOnce(jsonResponse([ITEM]))
       .mockResolvedValueOnce(jsonResponse([]))
-      .mockResolvedValueOnce(jsonResponse([]));
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "a1000000-0000-4000-8000-000000000008",
+            restaurant_id: RESTAURANT_ID,
+            name_ar: "الإضافات",
+            name_en: "Add-ons",
+            min_selections: 0,
+            max_selections: 2,
+            is_published: false,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "a1000000-0000-4000-8000-000000000009",
+            restaurant_id: RESTAURANT_ID,
+            modifier_group_id: "a1000000-0000-4000-8000-000000000008",
+            name_ar: "جبنة إضافية",
+            name_en: "Extra cheese",
+            price_delta: "2.50",
+            is_available: true,
+            is_published: false,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "a1000000-0000-4000-8000-000000000010",
+            restaurant_id: RESTAURANT_ID,
+            menu_item_id: ITEM_ID,
+            modifier_group_id: "a1000000-0000-4000-8000-000000000008",
+            sort_order: 0,
+            is_published: false,
+          },
+        ]),
+      );
 
     const result = await fetchRestaurantWorkspace(CONFIG, {}, fetcher);
 
@@ -195,11 +234,23 @@ describe("restaurant workspace feature gate and data adapter", () => {
       role: "editor",
       currency_minor_units: 2,
       categories: [CATEGORY],
-      menuItems: [ITEM],
+      menuItems: [expect.objectContaining(ITEM)],
       businessHours: [],
       deliveryZones: [],
     });
-    expect(fetcher).toHaveBeenCalledTimes(8);
+    expect(result.restaurants[0]?.menuItems[0]?.modifier_groups).toMatchObject([
+      {
+        id: "a1000000-0000-4000-8000-000000000010",
+        modifier_group_id: "a1000000-0000-4000-8000-000000000008",
+        group: {
+          name_en: "Add-ons",
+          min_selections: 0,
+          max_selections: 2,
+          options: [{ name_en: "Extra cheese", price_delta: "2.50" }],
+        },
+      },
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(11);
 
     const [membershipUrl, membershipInit] = fetcher.mock.calls[0] ?? [];
     expect(String(membershipUrl)).toContain("/rest/v1/restaurant_memberships?");
@@ -216,6 +267,11 @@ describe("restaurant workspace feature gate and data adapter", () => {
     const [menuUrl] = fetcher.mock.calls[5] ?? [];
     expect(String(menuUrl)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
     expect(String(menuUrl)).toContain("price%3A%3Atext");
+    expect(new URL(String(fetcher.mock.calls[8]?.[0])).pathname).toBe("/rest/v1/modifier_groups");
+    expect(new URL(String(fetcher.mock.calls[9]?.[0])).pathname).toBe("/rest/v1/modifier_options");
+    expect(new URL(String(fetcher.mock.calls[10]?.[0])).pathname).toBe(
+      "/rest/v1/menu_item_modifier_groups",
+    );
   });
 
   it("returns an empty workspace without querying public or tenant tables", async () => {
@@ -265,6 +321,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([CATEGORY]))
       .mockResolvedValueOnce(jsonResponse([otherRestaurantItem]))
       .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]));
 
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
@@ -309,6 +368,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([hour]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]));
 
     await expect(fetchRestaurantWorkspace(CONFIG, {}, invalidHourFetcher)).rejects.toMatchObject({

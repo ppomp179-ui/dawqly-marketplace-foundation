@@ -117,6 +117,12 @@ jobs:
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/dine-in-order-support.sql
 
+      - name: Verify modifier group, option and assignment tenant isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/restaurant-modifier-rls.sql
+
       - name: Stop disposable local Supabase stack
         if: always()
         run: supabase stop --no-backup || true
