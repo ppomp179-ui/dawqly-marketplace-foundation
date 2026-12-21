@@ -165,14 +165,7 @@ describe("restaurant order queue adapter", () => {
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await expect(
-      transitionRestaurantOrder(
-        CONFIG,
-        ORDER_ID,
-        "ready",
-        "completed",
-        dineInFetcher,
-        "dine_in",
-      ),
+      transitionRestaurantOrder(CONFIG, ORDER_ID, "ready", "completed", dineInFetcher, "dine_in"),
     ).resolves.toBeUndefined();
     expect(dineInFetcher).toHaveBeenCalledTimes(1);
 
