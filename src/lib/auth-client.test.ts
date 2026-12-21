@@ -8,6 +8,8 @@ import {
   readStoredAuthSession,
   refreshAuthSession,
   signInWithPassword,
+  signInAnonymously,
+  isGuestCheckoutEnabled,
   signOutFromAuth,
   signUpWithEmail,
   validateCredentials,
@@ -323,5 +325,71 @@ describe("customer Auth client", () => {
     storage.setItem("dawqly-auth-session", JSON.stringify({ access_token: "broken" }));
     expect(readStoredAuthSession(storage)).toBeNull();
     expect(storage.getItem("dawqly-auth-session")).toBeNull();
+  });
+
+  it("requires an explicit guest-checkout flag and a public Turnstile site key", () => {
+    expect(isGuestCheckoutEnabled({})).toBe(false);
+    expect(isGuestCheckoutEnabled({ VITE_DAWQLY_GUEST_CHECKOUT: "true" })).toBe(false);
+    expect(
+      isGuestCheckoutEnabled({
+        VITE_DAWQLY_GUEST_CHECKOUT: "false",
+        VITE_DAWQLY_TURNSTILE_SITE_KEY: "0x4AAAAAAATestSiteKey1234",
+      }),
+    ).toBe(false);
+    expect(
+      isGuestCheckoutEnabled({
+        VITE_DAWQLY_GUEST_CHECKOUT: "true",
+        VITE_DAWQLY_TURNSTILE_SITE_KEY: "too short",
+      }),
+    ).toBe(false);
+    expect(
+      isGuestCheckoutEnabled({
+        VITE_DAWQLY_GUEST_CHECKOUT: "true",
+        VITE_DAWQLY_TURNSTILE_SITE_KEY: "0x4AAAAAAATestSiteKey1234",
+      }),
+    ).toBe(true);
+  });
+
+  it("creates an anonymous Auth session only with a CAPTCHA token", async () => {
+    const anonymousUser = { ...USER, is_anonymous: true };
+    const anonymousSession = {
+      ...SESSION,
+      user: anonymousUser,
+      access_token: `header.${btoa(JSON.stringify({ sub: USER.id, role: "authenticated", is_anonymous: true }))}.signature`,
+    };
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(anonymousSession));
+
+    const result = await signInAnonymously(CONFIG, "turnstile-one-time-token", fetcher);
+    expect(result.user.is_anonymous).toBe(true);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe("https://example.supabase.co/auth/v1/signup");
+    expect(init?.headers).toMatchObject({
+      apikey: CONFIG.publishableKey,
+      "Content-Type": "application/json",
+    });
+    const body = JSON.parse(String(init?.body));
+    expect(body).toEqual({
+      data: {},
+      gotrue_meta_security: { captcha_token: "turnstile-one-time-token" },
+    });
+    expect(JSON.stringify(init?.headers)).not.toContain("service_role");
+  });
+
+  it("refuses missing or oversized CAPTCHA tokens before network access", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(signInAnonymously(CONFIG, "", fetcher)).rejects.toMatchObject({ code: "invalid" });
+    await expect(signInAnonymously(CONFIG, "x".repeat(4097), fetcher)).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("does not accept a non-anonymous Auth response as a guest session", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(SESSION));
+    await expect(signInAnonymously(CONFIG, "valid-captcha-token", fetcher)).rejects.toMatchObject({
+      code: "server",
+    });
   });
 });
