@@ -105,9 +105,17 @@ async function requestJson(
       );
     }
     if ([400, 409, 422].includes(response.status)) {
-      throw new PlatformAdminError("The server rejected the administration request.", "invalid", response.status);
+      throw new PlatformAdminError(
+        "The server rejected the administration request.",
+        "invalid",
+        response.status,
+      );
     }
-    throw new PlatformAdminError("Platform administration is temporarily unavailable.", "server", response.status);
+    throw new PlatformAdminError(
+      "Platform administration is temporarily unavailable.",
+      "server",
+      response.status,
+    );
   }
   return payload;
 }
@@ -164,7 +172,10 @@ export async function isCurrentUserPlatformAdmin(
   if (payload.length === 0) return false;
   const row = payload[0];
   if (!isRecord(row) || row["user_id"] !== config.userId || row["role"] !== "admin") {
-    throw new PlatformAdminError("The platform role response did not match the current user.", "server");
+    throw new PlatformAdminError(
+      "The platform role response did not match the current user.",
+      "server",
+    );
   }
   return true;
 }
@@ -188,7 +199,10 @@ export async function fetchPlatformAdminRestaurants(
     offset < 0 ||
     offset > 10000
   ) {
-    throw new PlatformAdminError("The restaurant search or pagination values are invalid.", "invalid");
+    throw new PlatformAdminError(
+      "The restaurant search or pagination values are invalid.",
+      "invalid",
+    );
   }
 
   const payload = await requestJson(
@@ -222,7 +236,10 @@ export async function setPlatformRestaurantPublication(
   fetcher: typeof fetch = fetch,
 ): Promise<void> {
   if (!UUID.test(restaurantId) || typeof isPublished !== "boolean") {
-    throw new PlatformAdminError("A valid restaurant and publication state are required.", "invalid");
+    throw new PlatformAdminError(
+      "A valid restaurant and publication state are required.",
+      "invalid",
+    );
   }
   const payload = await requestJson(
     config,
