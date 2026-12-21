@@ -484,7 +484,8 @@ export function RestaurantMenuItemModifiers({
 
                 <div className="mt-3 space-y-2">
                   {assignment.group.options.map((option) => (
-                    <div
+                    <>
+                      <div
                       key={option.id}
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary/40 p-2.5"
                     >
@@ -606,6 +607,7 @@ export function RestaurantMenuItemModifiers({
                         </div>
                       </form>
                     ) : null}
+                    </>
                   ))}
                 </div>
 
