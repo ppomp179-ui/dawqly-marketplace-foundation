@@ -40,6 +40,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
   const [loadingMoreMenuItems, setLoadingMoreMenuItems] = useState(false);
   const [menuLoadError, setMenuLoadError] = useState(false);
   const [selectedOptionIds, setSelectedOptionIds] = useState<Record<string, string[]>>({});
+  const [removedIngredientIds, setRemovedIngredientIds] = useState<Record<string, string[]>>({});
   const [cartFeedback, setCartFeedback] = useState<string | null>(null);
   const menuRequestRef = useRef<AbortController | null>(null);
 
@@ -117,11 +118,23 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
     setCartFeedback(null);
   }
 
+  function toggleIngredient(menuItemId: string, ingredientId: string, checked: boolean) {
+    setRemovedIngredientIds((current) => {
+      const selected = current[menuItemId] ?? [];
+      const next = checked
+        ? [...new Set([...selected, ingredientId])]
+        : selected.filter((id) => id !== ingredientId);
+      return { ...current, [menuItemId]: next };
+    });
+    setCartFeedback(null);
+  }
+
   function onAddLiveCartItem(menuItemId: string) {
     if (!data || !LIVE_CHECKOUT_ENABLED || typeof window === "undefined") return;
     const item = data.catalog.menuItems.find((entry) => entry.id === menuItemId);
     if (!item || !item.is_available) return;
     const selected = selectedOptionIds[menuItemId] ?? [];
+    const removed = removedIngredientIds[menuItemId] ?? [];
     const invalidGroup = item.modifier_groups.find((assignment) => {
       const count = assignment.group.options.filter(
         (option) => option.is_available && selected.includes(option.id),
@@ -144,6 +157,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
         data.restaurant.slug,
         item.id,
         selected,
+        removed,
       );
       if (!next) {
         setCartFeedback(
@@ -456,6 +470,48 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         <span className="text-muted-foreground">{t.liveCatalogUnavailable}</span>
                       )}
                     </p>
+                    {item.ingredients.some((ingredient) => ingredient.is_removable) ? (
+                      <div className="mt-4 border-t border-border pt-4">
+                        <h4 className="text-sm font-bold">
+                          {isArabic ? "إزالة مكونات" : "Remove ingredients"}
+                        </h4>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {isArabic
+                            ? "أزل المكونات التي لا ترغب بها. السعر لا يتغير."
+                            : "Select ingredients to leave out. The item price stays the same."}
+                        </p>
+                        <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+                          {item.ingredients
+                            .filter((ingredient) => ingredient.is_removable)
+                            .map((ingredient) => (
+                              <li key={ingredient.id}>
+                                <label className="flex items-center gap-2">
+                                  {LIVE_CHECKOUT_ENABLED ? (
+                                    <input
+                                      type="checkbox"
+                                      className="size-4 shrink-0 accent-primary"
+                                      checked={(removedIngredientIds[item.id] ?? []).includes(
+                                        ingredient.ingredient_id,
+                                      )}
+                                      disabled={!item.is_available}
+                                      onChange={(event) =>
+                                        toggleIngredient(
+                                          item.id,
+                                          ingredient.ingredient_id,
+                                          event.target.checked,
+                                        )
+                                      }
+                                    />
+                                  ) : null}
+                                  <span>
+                                    {isArabic ? ingredient.name_ar : ingredient.name_en}
+                                  </span>
+                                </label>
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    ) : null}
                     {item.modifier_groups.length > 0 ? (
                       <div className="mt-4 border-t border-border pt-4">
                         <h4 className="text-sm font-bold">{t.liveCatalogModifiers}</h4>
