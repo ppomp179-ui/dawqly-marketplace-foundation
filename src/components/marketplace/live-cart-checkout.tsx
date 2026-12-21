@@ -159,6 +159,7 @@ export function LiveCartCheckout() {
   const [addressState, setAddressState] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [selectedAddressId, setSelectedAddressId] = useState("manual");
   const [branchId, setBranchId] = useState("");
+  const [fulfillmentType, setFulfillmentType] = useState<"delivery" | "dine_in">("delivery");
   const [zoneId, setZoneId] = useState("");
   const [fields, setFields] = useState<CheckoutFields>(EMPTY_FIELDS);
   const [submitting, setSubmitting] = useState(false);
@@ -182,7 +183,11 @@ export function LiveCartCheckout() {
         decrease: "تقليل الكمية",
         remove: "حذف",
         clear: "إفراغ السلة",
-        branch: "فرع الاستلام والتوصيل",
+        branch: "فرع المطعم",
+        fulfillment: "طريقة استلام الطلب",
+        deliveryType: "توصيل إلى العنوان",
+        dineInType: "تناول الطعام داخل المطعم",
+        dineInUnavailable: "هذا الفرع لا يستقبل طلبات داخل المطعم.",
         zone: "منطقة التوصيل",
         name: "اسم المستلم",
         phone: "رقم الهاتف",
@@ -217,6 +222,7 @@ export function LiveCartCheckout() {
         invalidFields: "أكمل الاسم والهاتف والمدينة والعنوان بشكل صحيح.",
         invalidBranch: "اختر فرعًا ومنطقة توصيل صالحة.",
         success: "تم تسجيل الطلب لدى الخادم. احتفظ برقم الطلب التالي.",
+        dineInSuccess: "تم تسجيل طلبك داخل المطعم دون رسوم توصيل.",
         orderNumber: "رقم الطلب",
         orderNote:
           "هذه تأكيد عملية تسجيل الطلب فقط؛ الدفع الإلكتروني وتتبع المندوب غير متاحين في هذه المرحلة.",
@@ -239,6 +245,10 @@ export function LiveCartCheckout() {
         remove: "Remove",
         clear: "Clear cart",
         branch: "Restaurant branch",
+        fulfillment: "Order fulfillment",
+        deliveryType: "Delivery to address",
+        dineInType: "Dine in at the restaurant",
+        dineInUnavailable: "This branch does not accept dine-in orders.",
         zone: "Delivery zone",
         name: "Recipient name",
         phone: "Phone number",
@@ -276,6 +286,7 @@ export function LiveCartCheckout() {
         invalidFields: "Enter a valid name, phone, city and delivery address.",
         invalidBranch: "Choose a valid branch and delivery zone.",
         success: "The server accepted your order. Keep the order reference below.",
+        dineInSuccess: "Your dine-in order was registered without delivery fees.",
         orderNumber: "Order reference",
         orderNote:
           "This confirms order registration only. Online payment and courier tracking are not available in this phase.",
@@ -286,6 +297,7 @@ export function LiveCartCheckout() {
       };
 
   const selectedBranch = catalog?.catalog.branches.find((branch) => branch.id === branchId) ?? null;
+  const dineInAvailable = selectedBranch?.accepts_dine_in === true;
   const zones = useMemo(
     () => catalog?.catalog.deliveryZones.filter((zone) => zone.branch_id === branchId) ?? [],
     [branchId, catalog],
@@ -462,18 +474,26 @@ export function LiveCartCheckout() {
       setFeedback(copy.authRequired);
       return;
     }
-    if (!draft || !catalog || !selectedBranch || !selectedZone) {
+    if (
+      !draft ||
+      !catalog ||
+      !selectedBranch ||
+      (fulfillmentType === "delivery" && !selectedZone) ||
+      (fulfillmentType === "dine_in" && !selectedBranch.accepts_dine_in)
+    ) {
       setFeedback(copy.invalidBranch);
       return;
     }
+    const deliveryAddress = addressText(fields);
     if (
       fields.name.trim().length < 1 ||
       fields.name.trim().length > 160 ||
-      !/^[+0-9()\s-]{5,40}$/.test(fields.phone.trim()) ||
-      fields.city.trim().length < 1 ||
-      addressText(fields).length < 3 ||
-      addressText(fields).length > 500 ||
-      fields.note.length > 1000
+      !/^[+0-9()\\s-]{5,40}$/.test(fields.phone.trim()) ||
+      fields.note.length > 1000 ||
+      (fulfillmentType === "delivery" &&
+        (fields.city.trim().length < 1 ||
+          deliveryAddress.length < 3 ||
+          deliveryAddress.length > 500))
     ) {
       setFeedback(copy.invalidFields);
       return;
@@ -491,10 +511,11 @@ export function LiveCartCheckout() {
     const requestBody = {
       p_restaurant_id: draft.restaurantId,
       p_branch_id: branchId,
-      p_delivery_zone_id: zoneId,
+      p_fulfillment_type: fulfillmentType,
+      p_delivery_zone_id: fulfillmentType === "delivery" ? zoneId : null,
       p_customer_name: fields.name.trim(),
       p_customer_phone: fields.phone.trim(),
-      p_delivery_address: addressText(fields),
+      p_delivery_address: fulfillmentType === "delivery" ? deliveryAddress : "",
       p_customer_note: fields.note.trim(),
       p_items: draft.lines.map((line) => ({
         menu_item_id: line.menuItemId,
@@ -582,7 +603,8 @@ export function LiveCartCheckout() {
           <p className="mt-2 break-all font-mono text-lg" dir="ltr">
             {confirmedOrderId}
           </p>
-          <p className="mt-5 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
+          <p className="mt-3 text-sm font-semibold">{fulfillmentType === "dine_in" ? copy.dineInSuccess : copy.success}</p>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
           <Button asChild className="mt-6">
             <Link to={ORDER_HISTORY_ENABLED ? "/orders" : "/restaurants"}>
               {ORDER_HISTORY_ENABLED
@@ -615,7 +637,10 @@ export function LiveCartCheckout() {
     Boolean(accountConfig) &&
     Boolean(draft?.lines.length) &&
     catalogState === "ready" &&
-    Boolean(selectedBranch && selectedZone) &&
+    Boolean(selectedBranch) &&
+    (fulfillmentType === "dine_in"
+      ? selectedBranch?.accepts_dine_in === true
+      : Boolean(selectedZone)) &&
     !hasInvalidItems &&
     !submitting;
 
@@ -742,7 +767,15 @@ export function LiveCartCheckout() {
                 <select
                   id="live-checkout-branch"
                   value={branchId}
-                  onChange={(event) => setBranchId(event.target.value)}
+                  onChange={(event) => {
+                    const nextBranchId = event.target.value;
+                    const nextBranch = catalog.catalog.branches.find(
+                      (branch) => branch.id === nextBranchId,
+                    );
+                    setBranchId(nextBranchId);
+                    setZoneId("");
+                    if (!nextBranch?.accepts_dine_in) setFulfillmentType("delivery");
+                  }}
                   required
                   className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
                 >
@@ -755,43 +788,79 @@ export function LiveCartCheckout() {
                 </select>
               </div>
 
-              <div className="space-y-2">
-                <label htmlFor="live-checkout-zone" className="text-sm font-semibold">
-                  {copy.zone}
-                </label>
-                <select
-                  id="live-checkout-zone"
-                  value={zoneId}
-                  onChange={(event) => setZoneId(event.target.value)}
-                  required
-                  disabled={!branchId || zones.length === 0}
-                  className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm disabled:opacity-60"
-                >
-                  <option value="">{copy.zone}</option>
-                  {zones.map((zone) => (
-                    <option key={zone.id} value={zone.id}>
-                      {isArabic ? zone.name_ar : zone.name_en}
-                    </option>
-                  ))}
-                </select>
-                {selectedZone ? (
-                  <div className="rounded-xl bg-background p-3 text-xs">
-                    <p className="flex justify-between gap-2">
-                      <span>{copy.fee}</span>
-                      <b dir="ltr">{currency(selectedZone.delivery_fee)}</b>
-                    </p>
-                    <p className="mt-2 flex justify-between gap-2">
-                      <span>{copy.minOrder}</span>
-                      <b dir="ltr">{currency(selectedZone.minimum_order)}</b>
-                    </p>
-                  </div>
-                ) : null}
-                {catalog.catalog.branches.length === 0 ? (
-                  <p className="text-xs text-destructive">{copy.noBranches}</p>
-                ) : branchId && zones.length === 0 ? (
-                  <p className="text-xs text-destructive">{copy.noZones}</p>
-                ) : null}
-              </div>
+              {selectedBranch?.accepts_dine_in ? (
+                <fieldset className="space-y-3 rounded-xl border border-border bg-background p-4">
+                  <legend className="px-1 text-sm font-semibold">{copy.fulfillment}</legend>
+                  <label className="flex items-center gap-3 text-sm">
+                    <input
+                      type="radio"
+                      name="live-checkout-fulfillment"
+                      value="delivery"
+                      checked={fulfillmentType === "delivery"}
+                      onChange={() => setFulfillmentType("delivery")}
+                      className="size-4 accent-primary"
+                    />
+                    {copy.deliveryType}
+                  </label>
+                  <label className="flex items-center gap-3 text-sm">
+                    <input
+                      type="radio"
+                      name="live-checkout-fulfillment"
+                      value="dine_in"
+                      checked={fulfillmentType === "dine_in"}
+                      onChange={() => {
+                        setFulfillmentType("dine_in");
+                        setZoneId("");
+                      }}
+                      className="size-4 accent-primary"
+                    />
+                    {copy.dineInType}
+                  </label>
+                </fieldset>
+              ) : null}
+
+              {fulfillmentType === "delivery" ? (
+                <div className="space-y-2">
+                  <label htmlFor="live-checkout-zone" className="text-sm font-semibold">
+                    {copy.zone}
+                  </label>
+                  <select
+                    id="live-checkout-zone"
+                    value={zoneId}
+                    onChange={(event) => setZoneId(event.target.value)}
+                    required
+                    disabled={!branchId || zones.length === 0}
+                    className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm disabled:opacity-60"
+                  >
+                    <option value="">{copy.zone}</option>
+                    {zones.map((zone) => (
+                      <option key={zone.id} value={zone.id}>
+                        {isArabic ? zone.name_ar : zone.name_en}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedZone ? (
+                    <div className="rounded-xl bg-background p-3 text-xs">
+                      <p className="flex justify-between gap-2">
+                        <span>{copy.fee}</span>
+                        <b dir="ltr">{currency(selectedZone.delivery_fee)}</b>
+                      </p>
+                      <p className="mt-2 flex justify-between gap-2">
+                        <span>{copy.minOrder}</span>
+                        <b dir="ltr">{currency(selectedZone.minimum_order)}</b>
+                      </p>
+                    </div>
+                  ) : null}
+                  {catalog.catalog.branches.length === 0 ? (
+                    <p className="text-xs text-destructive">{copy.noBranches}</p>
+                  ) : branchId && zones.length === 0 ? (
+                    <p className="text-xs text-destructive">{copy.noZones}</p>
+                  ) : null}
+                </div>
+              ) : null}
+              {catalog.catalog.branches.length === 0 ? (
+                <p className="text-xs text-destructive">{copy.noBranches}</p>
+              ) : null}
 
               {status === "signed-out" ? (
                 <div className="space-y-4 rounded-xl border border-border bg-background p-4">
@@ -848,25 +917,27 @@ export function LiveCartCheckout() {
                       {copy.addressError}
                     </p>
                   ) : null}
-                  {addresses.length > 0 ? (
-                    <div className="space-y-2">
-                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">
-                        {copy.savedAddress}
-                      </label>
-                      <select
-                        id="live-checkout-address"
-                        value={selectedAddressId}
-                        onChange={(event) => chooseAddress(event.target.value)}
-                        className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
-                      >
-                        <option value="manual">{copy.manualAddress}</option>
-                        {addresses.map((address) => (
-                          <option key={address.id} value={address.id}>
-                            {address.city} · {address.address_line}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  {fulfillmentType === "delivery" ? (
+                                      {addresses.length > 0 ? (
+                                        <div className="space-y-2">
+                                          <label htmlFor="live-checkout-address" className="text-sm font-semibold">
+                                            {copy.savedAddress}
+                                          </label>
+                                          <select
+                                            id="live-checkout-address"
+                                            value={selectedAddressId}
+                                            onChange={(event) => chooseAddress(event.target.value)}
+                                            className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
+                                          >
+                                            <option value="manual">{copy.manualAddress}</option>
+                                            {addresses.map((address) => (
+                                              <option key={address.id} value={address.id}>
+                                                {address.city} · {address.address_line}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                      ) : null}
                   ) : null}
                   <LocalizedField
                     id="live-checkout-name"
@@ -885,7 +956,8 @@ export function LiveCartCheckout() {
                     maxLength={40}
                     dir="ltr"
                   />
-                  <LocalizedField
+                  {fulfillmentType === "delivery" ? (
+                    <LocalizedField
                     id="live-checkout-city"
                     label={copy.city}
                     value={fields.city}
@@ -893,7 +965,9 @@ export function LiveCartCheckout() {
                     required
                     maxLength={120}
                   />
-                  <LocalizedField
+                  ) : null}
+                  {fulfillmentType === "delivery" ? (
+                    <LocalizedField
                     id="live-checkout-address"
                     label={copy.address}
                     value={fields.addressLine}
@@ -901,13 +975,16 @@ export function LiveCartCheckout() {
                     required
                     maxLength={500}
                   />
-                  <LocalizedField
+                  ) : null}
+                  {fulfillmentType === "delivery" ? (
+                    <LocalizedField
                     id="live-checkout-details"
                     label={copy.details}
                     value={fields.details}
                     onChange={(value) => updateField("details", value)}
                     maxLength={500}
                   />
+                  ) : null}
                   <label
                     htmlFor="live-checkout-note"
                     className="block space-y-2 text-sm font-semibold"
