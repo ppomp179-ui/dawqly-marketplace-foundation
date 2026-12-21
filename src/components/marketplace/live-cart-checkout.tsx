@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { AccountDialog } from "@/components/auth/account-dialog";
+import { TurnstileCaptcha } from "@/components/auth/turnstile-captcha";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
@@ -24,6 +25,7 @@ import {
   type LiveCartDraft,
 } from "@/lib/live-cart";
 import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
+import { isGuestCheckoutEnabled } from "@/lib/auth-client";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
@@ -44,6 +46,14 @@ const CHECKOUT_ENABLED =
     VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
     VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
     VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  });
+
+const TURNSTILE_SITE_KEY = import.meta.env["VITE_DAWQLY_TURNSTILE_SITE_KEY"]?.trim() ?? "";
+const GUEST_CHECKOUT_ENABLED =
+  CHECKOUT_ENABLED &&
+  isGuestCheckoutEnabled({
+    VITE_DAWQLY_GUEST_CHECKOUT: import.meta.env["VITE_DAWQLY_GUEST_CHECKOUT"],
+    VITE_DAWQLY_TURNSTILE_SITE_KEY: TURNSTILE_SITE_KEY,
   });
 
 type LoadedCart = {
@@ -139,7 +149,7 @@ function LocalizedField({
 
 export function LiveCartCheckout() {
   const { locale } = useLocale();
-  const { status, user, authConfig, accessToken } = useAuth();
+  const { status, user, authConfig, accessToken, signInAnonymously } = useAuth();
   const isArabic = locale === "ar";
   const [draft, setDraft] = useState<LiveCartDraft | null>(null);
   const [cartLoaded, setCartLoaded] = useState(false);
@@ -152,6 +162,8 @@ export function LiveCartCheckout() {
   const [zoneId, setZoneId] = useState("");
   const [fields, setFields] = useState<CheckoutFields>(EMPTY_FIELDS);
   const [submitting, setSubmitting] = useState(false);
+  const [guestPending, setGuestPending] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
   const requestRef = useRef<{ fingerprint: string; key: string } | null>(null);
@@ -187,7 +199,13 @@ export function LiveCartCheckout() {
         minOrder: "الحد الأدنى للطلب",
         fee: "رسوم التوصيل",
         minimumHint: "سيُتحقق الخادم من الحد الأدنى والأسعار عند إرسال الطلب.",
-        signIn: "سجّل الدخول قبل إرسال الطلب.",
+        signIn: "سجّل الدخول أو تابع كضيف لإرسال الطلب.",
+        guestIntro: "يمكنك إرسال طلب دون إنشاء حساب باستخدام جلسة ضيف مؤقتة.",
+        guestContinue: "المتابعة كضيف",
+        guestPending: "جارٍ إنشاء جلسة الضيف...",
+        guestCaptchaRequired: "أكمل اختبار الحماية أولًا.",
+        guestWarning: "احتفظ بجلسة هذا المتصفح لمتابعة طلبك. تسجيل الخروج أو مسح بيانات المتصفح يفقدك الوصول إلى طلبات الضيف.",
+        guestError: "تعذر إنشاء جلسة الضيف. أعد اختبار الحماية وحاول مجددًا.",
         accountDisabled: "خدمة الحسابات غير مهيأة؛ لا يمكن إرسال طلب مرتبط بعميل.",
         submit: "إرسال الطلب",
         submitting: "جارٍ إرسال الطلب...",
@@ -235,7 +253,13 @@ export function LiveCartCheckout() {
         minOrder: "Minimum order",
         fee: "Delivery fee",
         minimumHint: "The server validates the minimum and all prices when the order is submitted.",
-        signIn: "Sign in before submitting your order.",
+        signIn: "Sign in or continue as a guest to submit your order.",
+        guestIntro: "Place an order without creating an account using a temporary guest session.",
+        guestContinue: "Continue as guest",
+        guestPending: "Creating guest session...",
+        guestCaptchaRequired: "Complete the security check first.",
+        guestWarning: "Keep this browser session to access your guest orders. Signing out or clearing browser data removes access to this guest session.",
+        guestError: "Could not create a guest session. Complete the security check again and retry.",
         accountDisabled:
           "Customer accounts are not configured; an account-linked order cannot be submitted.",
         submit: "Submit order",
@@ -403,6 +427,23 @@ export function LiveCartCheckout() {
       addressLine: address.address_line,
       details: address.details,
     }));
+  }
+
+  async function onContinueAsGuest() {
+    if (!GUEST_CHECKOUT_ENABLED || !captchaToken) {
+      setFeedback(copy.guestCaptchaRequired);
+      return;
+    }
+    setGuestPending(true);
+    setFeedback(null);
+    try {
+      await signInAnonymously(captchaToken);
+      setCaptchaToken(null);
+    } catch (error) {
+      setFeedback(error instanceof Error ? error.message : copy.guestError);
+    } finally {
+      setGuestPending(false);
+    }
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -747,9 +788,28 @@ export function LiveCartCheckout() {
               </div>
 
               {status === "signed-out" ? (
-                <div className="space-y-3 rounded-xl border border-border bg-background p-4">
-                  <p className="text-sm">{copy.signIn}</p>
-                  <AccountDialog compact />
+                <div className="space-y-4 rounded-xl border border-border bg-background p-4">
+                  <div className="space-y-2">
+                    <p className="text-sm font-semibold">{copy.signIn}</p>
+                    <AccountDialog compact />
+                  </div>
+                  {GUEST_CHECKOUT_ENABLED ? (
+                    <div className="space-y-3 border-t border-border pt-4">
+                      <div>
+                        <p className="text-sm font-semibold">{copy.guestIntro}</p>
+                        <p className="mt-1 text-xs leading-6 text-muted-foreground">{copy.guestWarning}</p>
+                      </div>
+                      <TurnstileCaptcha siteKey={TURNSTILE_SITE_KEY} onTokenChange={setCaptchaToken} />
+                      <Button
+                        type="button"
+                        className="w-full"
+                        disabled={!captchaToken || guestPending}
+                        onClick={() => void onContinueAsGuest()}
+                      >
+                        {guestPending ? copy.guestPending : copy.guestContinue}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               ) : null}
               {status === "disabled" ? (
