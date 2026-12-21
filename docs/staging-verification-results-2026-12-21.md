@@ -10,6 +10,7 @@
 ## Staging inventory
 
 Read-only catalog queries confirmed:
+
 - 19 public base tables; RLS enabled on all 19.
 - 15 migration ledger entries, through `20261221160000_dine_in_order_support`.
 - `orders` and `order_items` exist.
@@ -41,6 +42,7 @@ These exercise schema/RPC metadata, multi-tenant RLS, checkout validation and re
 ## Security Advisor observations
 
 The live Staging Security Advisor currently reports five warnings for authenticated EXECUTE on SECURITY DEFINER functions:
+
 - `create_restaurant`
 - `set_restaurant_member`
 - `submit_order`
