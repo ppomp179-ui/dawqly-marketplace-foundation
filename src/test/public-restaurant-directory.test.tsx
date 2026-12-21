@@ -228,4 +228,123 @@ describe("PublicRestaurantDirectory pagination", () => {
     view.unmount();
     expect(pageSignal?.aborted).toBe(true);
   });
+
+  it("blocks overlapping load-more calls before the disabled state renders", async () => {
+    const nextPage = deferred<PublicRestaurantRecord[]>();
+    mocks.fetchPublishedRestaurants
+      .mockResolvedValueOnce(firstPage)
+      .mockReturnValueOnce(nextPage.promise);
+
+    renderDirectory();
+
+    await waitFor(() => {
+      expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    });
+
+    const loadMore = screen.getByRole("button", { name: "عرض المزيد" });
+    act(() => {
+      loadMore.click();
+      loadMore.click();
+    });
+
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(2);
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ page: 1, pageSize: 50, signal: expect.any(AbortSignal) }),
+    );
+    expect(loadMore).toBeDisabled();
+
+    await act(async () => {
+      nextPage.resolve(secondPage);
+      await nextPage.promise;
+    });
+
+    expect(screen.getByRole("link", { name: /بيتزا هاوس/ })).toBeInTheDocument();
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(2);
+  });
+
+  it("aborts a pending page on retry and ignores its stale resolution", async () => {
+    const stalePage = deferred<PublicRestaurantRecord[]>();
+    mocks.fetchPublishedRestaurants
+      .mockResolvedValueOnce(firstPage)
+      .mockRejectedValueOnce(new Error("temporary page failure"))
+      .mockReturnValueOnce(stalePage.promise)
+      .mockResolvedValueOnce(firstPage);
+
+    renderDirectory();
+
+    await waitFor(() => {
+      expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "عرض المزيد" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("تعذر تحميل الكتالوج");
+    });
+
+    const loadMore = screen.getByRole("button", { name: "عرض المزيد" });
+    const retry = screen.getByRole("button", { name: "إعادة المحاولة" });
+    act(() => {
+      loadMore.click();
+      retry.click();
+    });
+
+    await waitFor(() => {
+      expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(4);
+    });
+    expect(requestSignal(2).aborted).toBe(true);
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenNthCalledWith(
+      4,
+      expect.objectContaining({ page: 0, pageSize: 50, signal: expect.any(AbortSignal) }),
+    );
+
+    await act(async () => {
+      stalePage.resolve(secondPage);
+      await stalePage.promise;
+    });
+
+    expect(screen.queryByRole("link", { name: /بيتزا هاوس/ })).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "عرض المزيد" })).toBeEnabled();
+  });
+
+  it("suppresses an expected abort rejection after retry restarts the directory", async () => {
+    const abortedPage = deferred<PublicRestaurantRecord[]>();
+    mocks.fetchPublishedRestaurants
+      .mockResolvedValueOnce(firstPage)
+      .mockRejectedValueOnce(new Error("temporary page failure"))
+      .mockReturnValueOnce(abortedPage.promise)
+      .mockResolvedValueOnce(firstPage);
+
+    renderDirectory();
+
+    await waitFor(() => {
+      expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "عرض المزيد" }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent("تعذر تحميل الكتالوج");
+    });
+
+    const loadMore = screen.getByRole("button", { name: "عرض المزيد" });
+    const retry = screen.getByRole("button", { name: "إعادة المحاولة" });
+    act(() => {
+      loadMore.click();
+      retry.click();
+    });
+
+    await waitFor(() => {
+      expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(4);
+    });
+    expect(requestSignal(2).aborted).toBe(true);
+
+    await act(async () => {
+      abortedPage.reject(new DOMException("Request aborted", "AbortError"));
+      await abortedPage.promise.catch(() => {});
+    });
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="/restaurants/falafel-house-1"]')).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "عرض المزيد" })).toBeEnabled();
+  });
 });
