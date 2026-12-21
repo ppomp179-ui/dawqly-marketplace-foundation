@@ -56,6 +56,8 @@ jobs:
           test -s db/migrations/20261221160000_dine_in_order_support.sql
           test -s db/migrations/20261221170000_menu_item_ingredient_customization.sql
           test -s db/migrations/20261221180000_platform_admin_moderation.sql
+          test -s db/migrations/20261221190000_restaurant_publication_readiness_guard.sql
+          test -s db/migrations/20261221200000_publication_guard_advisory_lock.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
@@ -136,6 +138,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-moderation.sql
+
+      - name: Verify restaurant publication readiness guard
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/restaurant-publication-readiness.sql
 
       - name: Stop disposable local Supabase stack
         if: always()

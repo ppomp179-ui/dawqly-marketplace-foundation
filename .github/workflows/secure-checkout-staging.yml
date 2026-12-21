@@ -146,6 +146,18 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-moderation.sql
 
+      - name: Apply restaurant publication readiness guard
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221190000_restaurant_publication_readiness_guard.sql
+
+      - name: Apply deadlock-safe publication guard advisory lock migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221200000_publication_guard_advisory_lock.sql
+
+      - name: Verify restaurant publication readiness guard
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/restaurant-publication-readiness.sql
+
       - name: Verify effective table/function ACLs and future defaults
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-acl-hardening.sql
@@ -191,6 +203,14 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back publication guard advisory lock
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221200000_publication_guard_advisory_lock.sql
+
+      - name: Roll back restaurant publication readiness guard
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261221190000_restaurant_publication_readiness_guard.sql
 
       - name: Roll back platform-admin moderation
         run: |
