@@ -79,6 +79,8 @@ const restaurantId = "a1000000-0000-4000-8000-000000000001";
 const branchId = "a2000000-0000-4000-8000-000000000001";
 const zoneId = "a3000000-0000-4000-8000-000000000001";
 const itemId = "a4000000-0000-4000-8000-000000000001";
+const ingredientId = "a9000000-0000-4000-8000-000000000001";
+const ingredientAssignmentId = "a9100000-0000-4000-8000-000000000001";
 const orderId = "a5000000-0000-4000-8000-000000000001";
 const userId = "a6000000-0000-4000-8000-000000000001";
 const addressId = "a7000000-0000-4000-8000-000000000001";
@@ -137,6 +139,20 @@ const catalog = {
       sort_order: 0,
       is_published: true as const,
       modifier_groups: [],
+      ingredients: [
+        {
+          id: ingredientAssignmentId,
+          is_removable: true,
+          ingredient: {
+            id: ingredientId,
+            restaurant_id: restaurantId,
+            name_ar: "طماطم",
+            name_en: "Tomato",
+            allergen_code: null,
+            is_published: true as const,
+          },
+        },
+      ],
     },
   ],
 };
@@ -186,7 +202,14 @@ beforeEach(() => {
     JSON.stringify({
       restaurantId,
       restaurantSlug: "demo-restaurant",
-      lines: [{ menuItemId: itemId, quantity: 2, selectedOptionIds: [] }],
+      lines: [
+        {
+          menuItemId: itemId,
+          quantity: 2,
+          selectedOptionIds: [],
+          removedIngredientIds: [],
+        },
+      ],
     }),
   );
 });
@@ -229,7 +252,14 @@ describe("LiveCartCheckout", () => {
       p_customer_name: address.recipient_name,
       p_customer_phone: address.phone,
       p_delivery_address: "Nuseirat، Main Street، Near the square",
-      p_items: [{ menu_item_id: itemId, quantity: 2, selected_option_ids: [] }],
+      p_items: [
+        {
+          menu_item_id: itemId,
+          quantity: 2,
+          selected_option_ids: [],
+          removed_ingredient_ids: [],
+        },
+      ],
     });
     expect(payload).toHaveProperty("p_request_key");
     expect(payload).not.toHaveProperty("p_total");
