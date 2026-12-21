@@ -154,6 +154,14 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221200000_publication_guard_advisory_lock.sql
 
+      - name: Align ingredient checkout snapshot contract
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221210000_align_ingredient_snapshot_contract.sql
+
+      - name: Verify reconciled delivery and dine-in ingredient snapshots
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/menu-item-ingredient-checkout.sql
+
       - name: Verify restaurant publication readiness guard
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/restaurant-publication-readiness.sql
