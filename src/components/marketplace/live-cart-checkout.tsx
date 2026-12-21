@@ -297,7 +297,6 @@ export function LiveCartCheckout() {
       };
 
   const selectedBranch = catalog?.catalog.branches.find((branch) => branch.id === branchId) ?? null;
-  const dineInAvailable = selectedBranch?.accepts_dine_in === true;
   const zones = useMemo(
     () => catalog?.catalog.deliveryZones.filter((zone) => zone.branch_id === branchId) ?? [],
     [branchId, catalog],
