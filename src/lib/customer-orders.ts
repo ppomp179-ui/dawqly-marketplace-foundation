@@ -199,7 +199,7 @@ function parseOrder(
       (typeof deliveryZoneId !== "string" || !UUID.test(deliveryZoneId))) ||
     (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") ||
     (fulfillmentType === "delivery" && deliveryZoneId === null) ||
-    (fulfillmentType === "dine_in" && (deliveryZoneId !== null || value["delivery_address"] !== "" || value["delivery_fee"] !== "0" && value["delivery_fee"] !== "0.00")) ||
+    (fulfillmentType === "dine_in" && (deliveryZoneId !== null || value["delivery_address"] !== "" || !isDecimal(value["delivery_fee"]) || Number(value["delivery_fee"]) !== 0)) ||
     typeof status !== "string" ||
     !ORDER_STATUSES.has(status as CustomerOrderStatus) ||
     typeof value["currency_code"] !== "string" ||
