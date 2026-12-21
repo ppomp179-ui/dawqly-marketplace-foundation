@@ -81,9 +81,8 @@ describe("PlatformAdminDashboard publication readiness", () => {
 
     const readyCard = await screen.findByText("Ready Restaurant");
     const incompleteCard = await screen.findByText("Incomplete Restaurant");
-    const readyContainer = readyCard.closest("[data-slot='card']") ?? readyCard.parentElement?.parentElement;
-    const incompleteContainer =
-      incompleteCard.closest("[data-slot='card']") ?? incompleteCard.parentElement?.parentElement;
+    const readyContainer = readyCard.closest("div.rounded-xl.border");
+    const incompleteContainer = incompleteCard.closest("div.rounded-xl.border");
 
     expect(await screen.findByText("Meets publication requirements")).toBeInTheDocument();
     expect(screen.getByText("Published branches: 1")).toBeInTheDocument();
@@ -116,7 +115,7 @@ describe("PlatformAdminDashboard publication readiness", () => {
     render(<PlatformAdminDashboard />);
 
     const cardTitle = await screen.findByText("Incomplete Restaurant");
-    const card = cardTitle.closest("[data-slot='card']") ?? cardTitle.parentElement?.parentElement;
+    const card = cardTitle.closest("div.rounded-xl.border");
     expect(
       within(card as HTMLElement).getByRole("button", { name: "Unpublish" }),
     ).toBeEnabled();
