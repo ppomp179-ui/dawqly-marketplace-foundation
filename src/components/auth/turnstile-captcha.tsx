@@ -26,18 +26,28 @@ function loadTurnstileScript(): Promise<void> {
   if (turnstileScriptPromise) return turnstileScriptPromise;
 
   turnstileScriptPromise = new Promise<void>((resolve, reject) => {
-    const existing = document.getElementById("cloudflare-turnstile-script") as HTMLScriptElement | null;
+    const existing = document.getElementById(
+      "cloudflare-turnstile-script",
+    ) as HTMLScriptElement | null;
     const script = existing ?? document.createElement("script");
     script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.defer = true;
     script.id = "cloudflare-turnstile-script";
 
-    script.addEventListener("load", () => {
-      if (window.turnstile) resolve();
-      else reject(new Error("Turnstile script loaded without its API."));
-    }, { once: true });
-    script.addEventListener("error", () => reject(new Error("Turnstile script could not be loaded.")), { once: true });
+    script.addEventListener(
+      "load",
+      () => {
+        if (window.turnstile) resolve();
+        else reject(new Error("Turnstile script loaded without its API."));
+      },
+      { once: true },
+    );
+    script.addEventListener(
+      "error",
+      () => reject(new Error("Turnstile script could not be loaded.")),
+      { once: true },
+    );
 
     if (!existing) document.head.appendChild(script);
     else if (window.turnstile) resolve();
