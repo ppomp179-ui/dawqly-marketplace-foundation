@@ -138,13 +138,10 @@ export function RestaurantMenuItemIngredients({
     const ingredient = availableIngredients.find((entry) => entry.id === selectedIngredientId);
     if (!ingredient) return;
     await runMutation(async () => {
-      await createWorkspaceMenuItemIngredient(
-        config,
-        restaurantId,
-        item.id,
-        ingredient,
-        { is_removable: linkRemovable, is_published: false },
-      );
+      await createWorkspaceMenuItemIngredient(config, restaurantId, item.id, ingredient, {
+        is_removable: linkRemovable,
+        is_published: false,
+      });
       setSelectedIngredientId("");
       setLinkRemovable(true);
     });
@@ -159,13 +156,10 @@ export function RestaurantMenuItemIngredients({
         allergen_code: newForm.allergen_code || null,
         is_published: true,
       });
-      await createWorkspaceMenuItemIngredient(
-        config,
-        restaurantId,
-        item.id,
-        ingredient,
-        { is_removable: newForm.is_removable, is_published: false },
-      );
+      await createWorkspaceMenuItemIngredient(config, restaurantId, item.id, ingredient, {
+        is_removable: newForm.is_removable,
+        is_published: false,
+      });
       setNewForm(EMPTY_FORM);
       setShowNewForm(false);
     });
@@ -253,8 +247,12 @@ export function RestaurantMenuItemIngredients({
                       disabled={busy}
                     >
                       {assignment.is_removable
-                        ? (isArabic ? "تثبيت المكوّن" : "Make fixed")
-                        : (isArabic ? "السماح بالإزالة" : "Allow removal")}
+                        ? isArabic
+                          ? "تثبيت المكوّن"
+                          : "Make fixed"
+                        : isArabic
+                          ? "السماح بالإزالة"
+                          : "Allow removal"}
                     </Button>
                     <Button
                       type="button"
@@ -293,7 +291,9 @@ export function RestaurantMenuItemIngredients({
                 disabled={busy || availableIngredients.length === 0}
                 className="mt-2 min-h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
               >
-                <option value="">{availableIngredients.length ? copy.select : copy.noneAvailable}</option>
+                <option value="">
+                  {availableIngredients.length ? copy.select : copy.noneAvailable}
+                </option>
                 {availableIngredients.map((ingredient) => (
                   <option key={ingredient.id} value={ingredient.id}>
                     {isArabic ? ingredient.name_ar : ingredient.name_en}
