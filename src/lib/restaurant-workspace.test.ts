@@ -224,6 +224,30 @@ describe("restaurant workspace feature gate and data adapter", () => {
             is_published: false,
           },
         ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "a1000000-0000-4000-8000-000000000011",
+            restaurant_id: RESTAURANT_ID,
+            name_ar: "كاتشب",
+            name_en: "Ketchup",
+            allergen_code: null,
+            is_published: true,
+          },
+        ]),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse([
+          {
+            id: "a1000000-0000-4000-8000-000000000012",
+            restaurant_id: RESTAURANT_ID,
+            menu_item_id: ITEM_ID,
+            ingredient_id: "a1000000-0000-4000-8000-000000000011",
+            is_removable: true,
+            is_published: true,
+          },
+        ]),
       );
 
     const result = await fetchRestaurantWorkspace(CONFIG, {}, fetcher);
@@ -250,7 +274,23 @@ describe("restaurant workspace feature gate and data adapter", () => {
         },
       },
     ]);
-    expect(fetcher).toHaveBeenCalledTimes(11);
+    expect(result.restaurants[0]?.ingredients).toMatchObject([
+      expect.objectContaining({
+        id: "a1000000-0000-4000-8000-000000000011",
+        name_en: "Ketchup",
+        allergen_code: null,
+        is_published: true,
+      }),
+    ]);
+    expect(result.restaurants[0]?.menuItems[0]?.ingredients).toMatchObject([
+      expect.objectContaining({
+        id: "a1000000-0000-4000-8000-000000000012",
+        ingredient_id: "a1000000-0000-4000-8000-000000000011",
+        is_removable: true,
+        is_published: true,
+      }),
+    ]);
+    expect(fetcher).toHaveBeenCalledTimes(13);
 
     const [membershipUrl, membershipInit] = fetcher.mock.calls[0] ?? [];
     expect(String(membershipUrl)).toContain("/rest/v1/restaurant_memberships?");
@@ -271,6 +311,10 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(new URL(String(fetcher.mock.calls[9]?.[0])).pathname).toBe("/rest/v1/modifier_options");
     expect(new URL(String(fetcher.mock.calls[10]?.[0])).pathname).toBe(
       "/rest/v1/menu_item_modifier_groups",
+    );
+    expect(new URL(String(fetcher.mock.calls[11]?.[0])).pathname).toBe("/rest/v1/ingredients");
+    expect(new URL(String(fetcher.mock.calls[12]?.[0])).pathname).toBe(
+      "/rest/v1/menu_item_ingredients",
     );
   });
 
@@ -324,6 +368,8 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]));
 
     await expect(fetchRestaurantWorkspace(CONFIG, {}, fetcher)).rejects.toMatchObject({
@@ -368,6 +414,8 @@ describe("restaurant workspace feature gate and data adapter", () => {
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([hour]))
+      .mockResolvedValueOnce(jsonResponse([]))
+      .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
       .mockResolvedValueOnce(jsonResponse([]))
