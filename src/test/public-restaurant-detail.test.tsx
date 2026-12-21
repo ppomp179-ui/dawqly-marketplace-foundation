@@ -58,6 +58,7 @@ function makeMenuItem(index: number): PublicMenuItem {
     sort_order: index,
     is_published: true,
     modifier_groups: [],
+    ingredients: [],
   };
 }
 
