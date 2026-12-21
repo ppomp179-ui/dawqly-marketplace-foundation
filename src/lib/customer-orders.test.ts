@@ -157,6 +157,15 @@ describe("customer order history reader", () => {
     const [itemsUrl] = fetcher.mock.calls[1] ?? [];
     expect(String(itemsUrl)).toContain("/rest/v1/order_items?");
     expect(String(itemsUrl)).toContain(ORDER_ID);
+    expect(new URL(String(itemsUrl)).searchParams.get("select")).toContain("removed_ingredients");
+    expect(history[0]?.items[0]?.removed_ingredients).toEqual([
+      {
+        id: "f3970000-0000-4000-8000-000000000001",
+        name_ar: "طماطم",
+        name_en: "Tomato",
+        allergen_code: null,
+      },
+    ]);
 
     const [currencyUrl] = fetcher.mock.calls[2] ?? [];
     expect(String(currencyUrl)).toContain("/rest/v1/currencies?");
