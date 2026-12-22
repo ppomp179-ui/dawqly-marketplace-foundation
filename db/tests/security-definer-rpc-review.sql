@@ -18,7 +18,10 @@ DECLARE
   v_expected_authenticated text[] := ARRAY[
     'dawqly_private.has_restaurant_role(p_restaurant_id uuid, p_roles restaurant_role[])',
     'dawqly_private.is_platform_admin()',
+    'public.admin_grant_platform_admin(p_user_id uuid)',
     'public.admin_list_restaurants(p_status text, p_search text, p_limit integer, p_offset integer)',
+    'public.admin_list_users(p_search text, p_limit integer, p_offset integer)',
+    'public.admin_revoke_platform_admin(p_user_id uuid)',
     'public.admin_set_restaurant_publication(p_restaurant_id uuid, p_is_published boolean)',
     'public.create_restaurant(p_slug text, p_name_ar text, p_name_en text, p_currency_code text)',
     'public.set_restaurant_member(p_restaurant_id uuid, p_user_id uuid, p_role restaurant_role)',
@@ -77,8 +80,8 @@ BEGIN
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE p.prosecdef AND n.nspname IN ('public', 'dawqly_private');
-  IF v_definer_count <> 16 THEN
-    RAISE EXCEPTION 'Expected 16 reviewed SECURITY DEFINER functions, found %', v_definer_count;
+  IF v_definer_count <> 19 THEN
+    RAISE EXCEPTION 'Expected 19 reviewed SECURITY DEFINER functions, found %', v_definer_count;
   END IF;
 
   SELECT count(*) INTO v_authenticated_count
@@ -152,6 +155,24 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM * FROM public.admin_list_users(null, 10, 0);
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'anon executed admin_list_users'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_grant_platform_admin('c1000000-0000-4000-8000-000000000002');
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'anon executed admin_grant_platform_admin'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_revoke_platform_admin('c1000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN insufficient_privilege THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'anon executed admin_revoke_platform_admin'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.create_restaurant('anon-review','س','A','ILS');
   EXCEPTION WHEN insufficient_privilege THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'anon executed create_restaurant'; END IF;
@@ -218,6 +239,24 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM * FROM public.admin_list_users(null, 10, 0);
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'admin_list_users accepted a missing subject'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_grant_platform_admin('c1000000-0000-4000-8000-000000000002');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'admin_grant_platform_admin accepted a missing subject'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_revoke_platform_admin('c1000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'admin_revoke_platform_admin accepted a missing subject'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.create_restaurant('review-no-subject','س','No Subject','ILS');
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'create_restaurant accepted a missing subject'; END IF;
@@ -277,6 +316,24 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM * FROM public.admin_list_users(null, 10, 0);
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Anonymous Auth identity listed platform users'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_grant_platform_admin('c1000000-0000-4000-8000-000000000003');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Anonymous Auth identity granted a platform role'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_revoke_platform_admin('c1000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Anonymous Auth identity revoked a platform role'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.create_restaurant('review-anon','س','Anon','ILS');
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Anonymous Auth identity created a restaurant'; END IF;
@@ -310,6 +367,24 @@ BEGIN
     PERFORM public.admin_set_restaurant_publication('c2000000-0000-4000-8000-000000000001', false);
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer changed publication'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM * FROM public.admin_list_users(null, 10, 0);
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer listed platform users'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_grant_platform_admin('c1000000-0000-4000-8000-000000000003');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer granted a platform role'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM public.admin_revoke_platform_admin('c1000000-0000-4000-8000-000000000001');
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer revoked a platform role'; END IF;
 
   -- A delivery zone from another tenant must be rejected even with a valid cart.
   v_rejected := false;
