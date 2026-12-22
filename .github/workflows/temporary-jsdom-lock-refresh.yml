@@ -1,0 +1,65 @@
+name: Temporary jsdom lockfile refresh verification
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/temporary-jsdom-lock-refresh.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js required by jsdom
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Resolve and regenerate Bun lockfile
+        run: bun install --lockfile-only
+
+      - name: Install exactly from regenerated lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Audit production and development dependencies
+        run: bun audit
+
+      - name: TypeScript
+        run: bun run typecheck
+
+      - name: Lint
+        run: bun run lint
+
+      - name: Format
+        run: bun run format:check
+
+      - name: Unit tests
+        run: bun run test
+
+      - name: Production build
+        run: bun run build
+
+      - name: Upload verified package manifest and lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: jsdom-parse5-verified-lockfile
+          path: |
+            package.json
+            bun.lock
+          if-no-files-found: error
+          retention-days: 3
