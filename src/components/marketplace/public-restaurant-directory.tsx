@@ -1,3 +1,4 @@
+import { getPublicCatalogImageUrl } from "@/lib/catalog-image-storage";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -189,13 +190,28 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
             </span>
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredRestaurants.map((restaurant) => (
+            {filteredRestaurants.map((restaurant) => {
+              const coverImageUrl = getPublicCatalogImageUrl(
+                restaurant.cover_image_path,
+                restaurant.id,
+                "restaurant-cover",
+              );
+              return (
               <Link
                 key={restaurant.id}
                 to="/restaurants/$slug"
                 params={{ slug: restaurant.slug }}
                 className="rounded-2xl border border-border bg-card p-6 transition hover:border-primary/40 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
               >
+                {coverImageUrl ? (
+                  <img
+                    src={coverImageUrl}
+                    alt={locale === "ar" ? restaurant.name_ar : restaurant.name_en}
+                    loading="lazy"
+                    decoding="async"
+                    className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
+                  />
+                ) : null}
                 <h2 className="text-xl font-bold text-primary">
                   {locale === "ar" ? restaurant.name_ar : restaurant.name_en}
                 </h2>
@@ -209,7 +225,8 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
                   <b dir="ltr">{restaurant.currency_code}</b>
                 </p>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       ) : null}
