@@ -1,6 +1,12 @@
 import { useState, type ChangeEvent } from "react";
 
-import { getPublicCatalogImageUrl, uploadCatalogImage, deleteCatalogImage, type CatalogImageKind, type CatalogImageStorageConfig } from "@/lib/catalog-image-storage";
+import {
+  getPublicCatalogImageUrl,
+  uploadCatalogImage,
+  deleteCatalogImage,
+  type CatalogImageKind,
+  type CatalogImageStorageConfig,
+} from "@/lib/catalog-image-storage";
 
 export type RestaurantCatalogImageUploaderProps = {
   config: CatalogImageStorageConfig;
@@ -26,9 +32,14 @@ export function RestaurantCatalogImageUploader({
   const [message, setMessage] = useState<string | null>(null);
 
   const previewUrl = getPublicCatalogImageUrl(currentPath, restaurantId, kind);
-  const label = kind === "restaurant-cover"
-    ? (isArabic ? "صورة غلاف المطعم" : "Restaurant cover image")
-    : (isArabic ? "صورة الوجبة" : "Menu item image");
+  const label =
+    kind === "restaurant-cover"
+      ? isArabic
+        ? "صورة غلاف المطعم"
+        : "Restaurant cover image"
+      : isArabic
+        ? "صورة الوجبة"
+        : "Menu item image";
 
   async function onSelectFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
@@ -91,9 +102,7 @@ export function RestaurantCatalogImageUploader({
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <label className="block text-sm font-semibold text-foreground">
-            {label}
-          </label>
+          <label className="block text-sm font-semibold text-foreground">{label}</label>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/avif,.jpg,.jpeg,.png,.webp,.avif"
@@ -115,10 +124,14 @@ export function RestaurantCatalogImageUploader({
         </p>
       ) : null}
       {message ? (
-        <p role="status" className="mt-2 text-xs text-primary">{message}</p>
+        <p role="status" className="mt-2 text-xs text-primary">
+          {message}
+        </p>
       ) : null}
       {error ? (
-        <p role="alert" className="mt-2 text-xs text-destructive">{error}</p>
+        <p role="alert" className="mt-2 text-xs text-destructive">
+          {error}
+        </p>
       ) : null}
     </div>
   );
