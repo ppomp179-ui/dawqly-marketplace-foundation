@@ -48,6 +48,7 @@ function restaurant(
     description_ar: "",
     description_en: "",
     currency_code: "ILS",
+    cover_image_path: null,
     is_published: true,
   };
 }

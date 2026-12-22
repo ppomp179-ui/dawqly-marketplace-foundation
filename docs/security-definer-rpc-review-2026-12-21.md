@@ -68,10 +68,12 @@ and call them. They are revoked from `PUBLIC` and `anon`.
   break the documented API entrypoints. The warnings from the Supabase Security
   Advisor should stay visible and must not be suppressed.
 - **`submit_order` and `submit_dine_in_order` accept anonymous Auth identities.**
-  This is the guest-checkout design. Abuse protection depends on the client
-  Turnstile gate, feature flags, and database idempotency. There is no per-user
-  order rate limit in SQL yet; this remains a documented abuse-control gap for
-  hosted activation.
+  This is the guest-checkout design. PR #90 adds a database-level shared quota of
+  five successful orders per rolling 10 minutes and 20 per rolling 24 hours for
+  each Auth account, including anonymous Auth users. This does not stop a caller
+  from creating multiple anonymous Auth identities; IP/device-level abuse
+  controls, Turnstile enforcement and monitoring remain necessary before public
+  activation.
 - **`create_restaurant` quota** counts owner memberships created in the last
   24 hours under an advisory lock, so concurrent calls cannot exceed 3. The
   quota limits creation, not later catalogue operations.

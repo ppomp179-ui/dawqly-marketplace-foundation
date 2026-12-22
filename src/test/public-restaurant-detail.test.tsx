@@ -41,6 +41,7 @@ const restaurant: PublicRestaurantRecord = {
   description_ar: "",
   description_en: "",
   currency_code: "ILS",
+  cover_image_path: null,
   is_published: true,
 };
 
@@ -54,6 +55,7 @@ function makeMenuItem(index: number): PublicMenuItem {
     description_ar: "",
     description_en: "",
     price: "5.00",
+    image_path: null,
     is_available: true,
     sort_order: index,
     is_published: true,

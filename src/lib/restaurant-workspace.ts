@@ -1,3 +1,4 @@
+import { isCatalogImagePath } from "@/lib/catalog-image-storage";
 import type { AuthConfig } from "@/lib/auth-client";
 import {
   getTrustedSupabaseOrigin,
@@ -20,6 +21,7 @@ export type WorkspaceRestaurant = {
   description_ar: string;
   description_en: string;
   currency_code: string;
+  cover_image_path: string | null;
   currency_minor_units: number;
   is_published: boolean;
   role: RestaurantRole;
@@ -82,6 +84,7 @@ export type WorkspaceMenuItem = {
   name_en: string;
   description_ar: string;
   description_en: string;
+  image_path: string | null;
   price: string;
   is_available: boolean;
   sort_order: number;
@@ -406,6 +409,8 @@ function parseRestaurant(
     !isText(value["name_en"], 160) ||
     !isText(value["description_ar"], 2000) ||
     !isText(value["description_en"], 2000) ||
+    (value["cover_image_path"] !== null &&
+      !isCatalogImagePath(value["cover_image_path"], String(value["id"]), "restaurant-cover")) ||
     typeof value["currency_code"] !== "string" ||
     !/^[A-Z]{3}$/.test(value["currency_code"]) ||
     typeof value["is_published"] !== "boolean"
@@ -420,6 +425,7 @@ function parseRestaurant(
     description_ar: value["description_ar"],
     description_en: value["description_en"],
     currency_code: value["currency_code"],
+    cover_image_path: value["cover_image_path"] as string | null,
     is_published: value["is_published"],
     role,
   };
@@ -611,6 +617,8 @@ function parseMenuItem(
     !isText(value["name_en"], 160) ||
     !isText(value["description_ar"], 2000) ||
     !isText(value["description_en"], 2000) ||
+    (value["image_path"] !== null &&
+      !isCatalogImagePath(value["image_path"], restaurantId, "menu-item")) ||
     typeof value["price"] !== "string" ||
     value["price"].length > 32 ||
     !DECIMAL.test(value["price"]) ||
@@ -628,6 +636,7 @@ function parseMenuItem(
     name_en: value["name_en"],
     description_ar: value["description_ar"],
     description_en: value["description_en"],
+    image_path: value["image_path"] as string | null,
     price: value["price"],
     sort_order: value["sort_order"] as number,
     is_available: value["is_available"],
@@ -958,7 +967,8 @@ export async function fetchRestaurantWorkspace(
     config,
     "restaurants",
     {
-      select: "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+      select:
+        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
       id: `in.(${restaurantIds.join(",")})`,
       order: "name_ar.asc,id.asc",
       limit: String(WORKSPACE_LIMIT),
@@ -1058,7 +1068,7 @@ export async function fetchRestaurantWorkspace(
           "menu_items",
           {
             select:
-              "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+              "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,image_path,is_published",
             ...baseFilters,
             order: "sort_order.asc,name_ar.asc,id.asc",
             limit: String(RECORD_LIMIT),
@@ -1700,7 +1710,7 @@ export async function createWorkspaceMenuItem(
     "menu_items",
     {
       select:
-        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,image_path,is_published",
     },
     {
       method: "POST",
@@ -1750,7 +1760,7 @@ export async function updateWorkspaceMenuItem(
       | "is_available"
       | "is_published"
     >
-  >,
+  > & { image_path?: string | null },
   minorUnits: number,
   fetcher: typeof fetch = fetch,
 ): Promise<WorkspaceMenuItem> {
@@ -1788,6 +1798,18 @@ export async function updateWorkspaceMenuItem(
   }
   if (patch.is_available !== undefined) body["is_available"] = patch.is_available;
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
+  if (patch.image_path !== undefined) {
+    if (
+      patch.image_path !== null &&
+      !isCatalogImagePath(patch.image_path, restaurantId, "menu-item")
+    ) {
+      throw new RestaurantWorkspaceError(
+        "The menu image path does not belong to this restaurant.",
+        "invalid",
+      );
+    }
+    body["image_path"] = patch.image_path;
+  }
   if (Object.keys(body).length === 0)
     throw new RestaurantWorkspaceError("No menu item changes were supplied.", "invalid");
   const payload = await request(
@@ -1797,7 +1819,7 @@ export async function updateWorkspaceMenuItem(
       id: `eq.${itemId}`,
       restaurant_id: `eq.${restaurantId}`,
       select:
-        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,image_path,is_published",
     },
     { method: "PATCH", body },
     fetcher,
@@ -2360,4 +2382,40 @@ export async function deleteWorkspaceMenuItemIngredient(
     { method: "DELETE" },
     fetcher,
   );
+}
+
+/** Update a restaurant's cover reference; RLS limits this operation to owners/managers. */
+export async function updateWorkspaceRestaurantCoverImage(
+  config: RestaurantWorkspaceConfig,
+  restaurantId: string,
+  imagePath: string | null,
+  fetcher: typeof fetch = fetch,
+): Promise<string | null> {
+  if (!UUID.test(restaurantId)) {
+    throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
+  }
+  if (imagePath !== null && !isCatalogImagePath(imagePath, restaurantId, "restaurant-cover")) {
+    throw new RestaurantWorkspaceError(
+      "The cover image path does not belong to this restaurant.",
+      "invalid",
+    );
+  }
+  const payload = await request(
+    config,
+    "restaurants",
+    {
+      id: `eq.${restaurantId}`,
+      select: "id,cover_image_path",
+    },
+    { method: "PATCH", body: { cover_image_path: imagePath } },
+    fetcher,
+  );
+  const row = requireMutationRow(payload, "restaurant cover");
+  if (row["id"] !== restaurantId || row["cover_image_path"] !== imagePath) {
+    throw new RestaurantWorkspaceError(
+      "The updated restaurant cover does not match the requested tenant and path.",
+      "server",
+    );
+  }
+  return imagePath;
 }
