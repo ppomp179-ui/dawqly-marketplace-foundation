@@ -18,7 +18,7 @@ vi.mock("@/lib/catalog-image-storage", () => ({
 const RESTAURANT_ID = "a1000000-0000-4000-8000-000000000002";
 const OLD_PATH = `${RESTAURANT_ID}/menu-items/a1000000-0000-4000-8000-000000000003.jpg`;
 const NEW_PATH = `${RESTAURANT_ID}/menu-items/a1000000-0000-4000-8000-000000000004.jpg`;
-const CONFIG = {} as CatalogImageStorageConfig;
+const CONFIG = {} as unknown as CatalogImageStorageConfig;
 
 afterEach(() => {
   cleanup();
@@ -55,7 +55,9 @@ describe("RestaurantCatalogImageUploader", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(NEW_PATH));
 
     expect(deleteCatalogImage).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent("حدّث الصفحة للتحقق");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent("حدّث الصفحة للتحقق"),
+    );
   });
 
   it("removes the previous object only after the new catalog reference is saved", async () => {
@@ -86,6 +88,6 @@ describe("RestaurantCatalogImageUploader", () => {
       ),
     );
     expect(onSaved).toHaveBeenCalledWith(NEW_PATH);
-    expect(screen.getByText("تم رفع الصورة وحفظها.")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("تم رفع الصورة وحفظها.")).toBeInTheDocument());
   });
 });
