@@ -107,6 +107,7 @@ echo "Running ACL, schema, tenant, checkout, lifecycle and function-boundary tes
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-acl-hardening.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-smoke.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-function-acl.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/security-definer-rpc-review.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-integration.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-negative.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-definer-rpc.sql"
