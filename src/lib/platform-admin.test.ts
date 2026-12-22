@@ -3,7 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   PlatformAdminError,
   fetchPlatformAdminRestaurants,
+  fetchPlatformAdminUsers,
+  fetchPlatformRoleAudit,
   isCurrentUserPlatformAdmin,
+  setPlatformAdminRole,
   setPlatformRestaurantPublication,
   type PlatformAdminConfig,
 } from "@/lib/platform-admin";
@@ -173,5 +176,122 @@ describe("platform admin client", () => {
     await expect(
       setPlatformRestaurantPublication(CONFIG, RESTAURANT_ID, false, fetcher),
     ).rejects.toMatchObject({ code: "auth" });
+  });
+});
+
+const USER_ROW = {
+  user_id: USER_ID,
+  email: "admin@example.invalid",
+  display_name: "Platform Admin",
+  preferred_locale: "ar",
+  is_anonymous: false,
+  is_platform_admin: true,
+  created_at: "2026-12-20T10:00:00Z",
+};
+
+const AUDIT_ROW = {
+  id: 7,
+  actor_user_id: USER_ID,
+  target_user_id: RESTAURANT_ID,
+  action: "GRANT_ADMIN",
+  occurred_at: "2026-12-22T10:00:00Z",
+};
+
+describe("platform admin user and role management", () => {
+  it("lists users through the admin-only RPC with bounded search and pagination", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([USER_ROW]));
+    await expect(
+      fetchPlatformAdminUsers(CONFIG, { search: " admin ", limit: 25, offset: 50 }, fetcher),
+    ).resolves.toEqual([USER_ROW]);
+
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(new URL(String(url)).pathname).toBe("/rest/v1/rpc/admin_list_users");
+    expect(init?.method).toBe("POST");
+    expect(JSON.parse(String(init?.body))).toEqual({
+      p_search: "admin",
+      p_limit: 25,
+      p_offset: 50,
+    });
+  });
+
+  it("rejects invalid user query values and malformed or inconsistent rows", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(
+      fetchPlatformAdminUsers(CONFIG, { search: "x".repeat(81) }, fetcher),
+    ).rejects.toMatchObject({ code: "invalid" });
+    await expect(fetchPlatformAdminUsers(CONFIG, { limit: 0 }, fetcher)).rejects.toMatchObject({
+      code: "invalid",
+    });
+    await expect(fetchPlatformAdminUsers(CONFIG, { offset: -1 }, fetcher)).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    const badUuid = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...USER_ROW, user_id: "not-a-uuid" }]));
+    await expect(fetchPlatformAdminUsers(CONFIG, {}, badUuid)).rejects.toMatchObject({
+      code: "server",
+    });
+
+    const anonAdmin = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        jsonResponse([{ ...USER_ROW, is_anonymous: true, is_platform_admin: true }]),
+      );
+    await expect(fetchPlatformAdminUsers(CONFIG, {}, anonAdmin)).rejects.toMatchObject({
+      code: "server",
+    });
+  });
+
+  it("grants and revokes the platform role through the matching audited RPC", async () => {
+    const grantFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(true));
+    await expect(setPlatformAdminRole(CONFIG, USER_ID, true, grantFetcher)).resolves.toBe(true);
+    const [grantUrl, grantInit] = grantFetcher.mock.calls[0] ?? [];
+    expect(new URL(String(grantUrl)).pathname).toBe("/rest/v1/rpc/admin_grant_platform_admin");
+    expect(JSON.parse(String(grantInit?.body))).toEqual({ p_user_id: USER_ID });
+
+    const revokeFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(false));
+    await expect(setPlatformAdminRole(CONFIG, USER_ID, false, revokeFetcher)).resolves.toBe(false);
+    const [revokeUrl] = revokeFetcher.mock.calls[0] ?? [];
+    expect(new URL(String(revokeUrl)).pathname).toBe("/rest/v1/rpc/admin_revoke_platform_admin");
+  });
+
+  it("rejects invalid role targets and non-boolean confirmation", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    await expect(setPlatformAdminRole(CONFIG, "not-a-uuid", true, fetcher)).rejects.toMatchObject({
+      code: "invalid",
+    });
+    expect(fetcher).not.toHaveBeenCalled();
+
+    const badPayload = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({ ok: true }));
+    await expect(setPlatformAdminRole(CONFIG, USER_ID, true, badPayload)).rejects.toMatchObject({
+      code: "server",
+    });
+
+    const conflict = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({}, 409));
+    await expect(setPlatformAdminRole(CONFIG, USER_ID, true, conflict)).rejects.toMatchObject({
+      code: "invalid",
+    });
+  });
+
+  it("reads the recent role audit trail with validated rows", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([AUDIT_ROW]));
+    await expect(fetchPlatformRoleAudit(CONFIG, 10, fetcher)).resolves.toEqual([AUDIT_ROW]);
+    const [url] = fetcher.mock.calls[0] ?? [];
+    const parsed = new URL(String(url));
+    expect(parsed.pathname).toBe("/rest/v1/platform_role_audit");
+    expect(parsed.searchParams.get("order")).toBe("occurred_at.desc,id.desc");
+    expect(parsed.searchParams.get("limit")).toBe("10");
+
+    await expect(fetchPlatformRoleAudit(CONFIG, 0, vi.fn<typeof fetch>())).rejects.toMatchObject({
+      code: "invalid",
+    });
+    const malformed = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...AUDIT_ROW, action: "DELETE_USER" }]));
+    await expect(fetchPlatformRoleAudit(CONFIG, 10, malformed)).rejects.toMatchObject({
+      code: "server",
+    });
   });
 });

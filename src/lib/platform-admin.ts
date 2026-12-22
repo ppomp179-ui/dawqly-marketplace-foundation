@@ -27,6 +27,32 @@ export type PlatformAdminRestaurant = {
 
 export type PlatformAdminStatusFilter = "all" | "published" | "unpublished";
 
+export type PlatformAdminUser = {
+  user_id: string;
+  email: string;
+  display_name: string;
+  preferred_locale: "ar" | "en";
+  is_anonymous: boolean;
+  is_platform_admin: boolean;
+  created_at: string;
+};
+
+export type PlatformAdminUserQuery = {
+  search?: string;
+  limit?: number;
+  offset?: number;
+};
+
+export type PlatformRoleAuditAction = "GRANT_ADMIN" | "REVOKE_ADMIN";
+
+export type PlatformRoleAuditEntry = {
+  id: number;
+  actor_user_id: string;
+  target_user_id: string;
+  action: PlatformRoleAuditAction;
+  occurred_at: string;
+};
+
 export type PlatformAdminRestaurantQuery = {
   status?: PlatformAdminStatusFilter;
   search?: string;
@@ -273,4 +299,144 @@ export async function setPlatformRestaurantPublication(
   if (payload !== true) {
     throw new PlatformAdminError("The server did not confirm the publication change.", "server");
   }
+}
+
+function parseUser(value: unknown): PlatformAdminUser | null {
+  if (
+    !isRecord(value) ||
+    typeof value["user_id"] !== "string" ||
+    !UUID.test(value["user_id"]) ||
+    typeof value["email"] !== "string" ||
+    value["email"].length > 320 ||
+    typeof value["display_name"] !== "string" ||
+    value["display_name"].length > 160 ||
+    (value["preferred_locale"] !== "ar" && value["preferred_locale"] !== "en") ||
+    typeof value["is_anonymous"] !== "boolean" ||
+    typeof value["is_platform_admin"] !== "boolean" ||
+    (value["is_anonymous"] && value["is_platform_admin"]) ||
+    typeof value["created_at"] !== "string" ||
+    !Number.isFinite(Date.parse(value["created_at"]))
+  ) {
+    return null;
+  }
+  return {
+    user_id: value["user_id"],
+    email: value["email"],
+    display_name: value["display_name"],
+    preferred_locale: value["preferred_locale"],
+    is_anonymous: value["is_anonymous"],
+    is_platform_admin: value["is_platform_admin"],
+    created_at: value["created_at"],
+  };
+}
+
+export async function fetchPlatformAdminUsers(
+  config: PlatformAdminConfig,
+  query: PlatformAdminUserQuery = {},
+  fetcher: typeof fetch = fetch,
+): Promise<PlatformAdminUser[]> {
+  const search = (query.search ?? "").trim();
+  const limit = query.limit ?? 50;
+  const offset = query.offset ?? 0;
+  if (
+    search.length > 80 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100 ||
+    !Number.isInteger(offset) ||
+    offset < 0 ||
+    offset > 10000
+  ) {
+    throw new PlatformAdminError("The user search or pagination values are invalid.", "invalid");
+  }
+
+  const payload = await requestJson(
+    config,
+    "/rest/v1/rpc/admin_list_users",
+    {
+      method: "POST",
+      body: {
+        p_search: search || null,
+        p_limit: limit,
+        p_offset: offset,
+      },
+    },
+    fetcher,
+  );
+  if (!Array.isArray(payload)) {
+    throw new PlatformAdminError("The platform user response is invalid.", "server");
+  }
+  const users = payload.map(parseUser);
+  if (users.some((user) => user === null)) {
+    throw new PlatformAdminError("A platform user record failed validation.", "server");
+  }
+  return users as PlatformAdminUser[];
+}
+
+/** Grant or revoke the central platform-admin role. Returns true only when changed. */
+export async function setPlatformAdminRole(
+  config: PlatformAdminConfig,
+  userId: string,
+  grant: boolean,
+  fetcher: typeof fetch = fetch,
+): Promise<boolean> {
+  if (!UUID.test(userId) || typeof grant !== "boolean") {
+    throw new PlatformAdminError("A valid user and role action are required.", "invalid");
+  }
+  const payload = await requestJson(
+    config,
+    grant ? "/rest/v1/rpc/admin_grant_platform_admin" : "/rest/v1/rpc/admin_revoke_platform_admin",
+    {
+      method: "POST",
+      body: { p_user_id: userId },
+    },
+    fetcher,
+  );
+  if (typeof payload !== "boolean") {
+    throw new PlatformAdminError("The server did not confirm the role change.", "server");
+  }
+  return payload;
+}
+
+export async function fetchPlatformRoleAudit(
+  config: PlatformAdminConfig,
+  limit = 20,
+  fetcher: typeof fetch = fetch,
+): Promise<PlatformRoleAuditEntry[]> {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+    throw new PlatformAdminError("The audit limit is invalid.", "invalid");
+  }
+  const url = requestUrl(config, "/rest/v1/platform_role_audit");
+  url.searchParams.set("select", "id,actor_user_id,target_user_id,action,occurred_at");
+  url.searchParams.set("order", "occurred_at.desc,id.desc");
+  url.searchParams.set("limit", String(limit));
+  const payload = await requestJson(config, url.toString(), {}, fetcher);
+  if (!Array.isArray(payload)) {
+    throw new PlatformAdminError("The platform role audit response is invalid.", "server");
+  }
+  const entries: PlatformRoleAuditEntry[] = [];
+  for (const value of payload) {
+    if (
+      !isRecord(value) ||
+      !Number.isInteger(value["id"]) ||
+      (value["id"] as number) < 1 ||
+      typeof value["actor_user_id"] !== "string" ||
+      !UUID.test(value["actor_user_id"]) ||
+      typeof value["target_user_id"] !== "string" ||
+      !UUID.test(value["target_user_id"]) ||
+      (value["action"] !== "GRANT_ADMIN" && value["action"] !== "REVOKE_ADMIN") ||
+      typeof value["occurred_at"] !== "string" ||
+      !Number.isFinite(Date.parse(value["occurred_at"]))
+    ) {
+      throw new PlatformAdminError("A platform role audit record failed validation.", "server");
+    }
+    entries.push({
+      id: value["id"] as number,
+      actor_user_id: value["actor_user_id"],
+      target_user_id: value["target_user_id"],
+      action: value["action"],
+      occurred_at: value["occurred_at"],
+    });
+  }
+  return entries;
 }

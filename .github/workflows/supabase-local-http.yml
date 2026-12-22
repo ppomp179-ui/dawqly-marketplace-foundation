@@ -62,6 +62,7 @@ jobs:
           test -s db/migrations/20261221220000_align_ingredient_snapshot_contract.sql
           test -s db/migrations/20261221230000_order_submission_rate_limit.sql
           test -s db/migrations/20261222100000_catalog_image_storage.sql
+          test -s db/migrations/20261222120000_platform_admin_role_management.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
@@ -157,6 +158,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/catalog-image-storage.sql
+
+      - name: Verify platform-admin user listing, role changes and audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-role-management.sql
 
       - name: Verify platform-admin moderation permissions, completeness and audit
         shell: bash
