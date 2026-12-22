@@ -1,3 +1,4 @@
+import { getPublicCatalogImageUrl } from "@/lib/catalog-image-storage";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -110,6 +111,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       ? data.restaurant.description_ar
       : data.restaurant.description_en
     : "";
+  const coverImageUrl = data
+    ? getPublicCatalogImageUrl(data.restaurant.cover_image_path, data.restaurant.id, "restaurant-cover")
+    : null;
 
   function toggleOption(menuItemId: string, optionId: string, checked: boolean) {
     setSelectedOptionIds((current) => {
@@ -292,6 +296,15 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       {!loading && !error && data ? (
         <>
           <header className="mt-8 rounded-3xl border border-border bg-card p-6 md:p-10">
+            {coverImageUrl ? (
+              <img
+                src={coverImageUrl}
+                alt={restaurantName}
+                loading="lazy"
+                decoding="async"
+                className="mb-6 aspect-[16/7] w-full rounded-2xl object-cover"
+              />
+            ) : null}
             <p className="eyebrow">{t.liveCatalogRibbon}</p>
             <h1 className="mt-4 text-3xl font-bold leading-tight text-primary md:text-5xl">
               {restaurantName}
@@ -328,7 +341,8 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                       </p>
                     ) : null}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
@@ -458,8 +472,19 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
               </p>
             ) : (
               <div className="mt-4 grid gap-4 md:grid-cols-2">
-                {data.catalog.menuItems.map((item) => (
+                {data.catalog.menuItems.map((item) => {
+                  const imageUrl = getPublicCatalogImageUrl(item.image_path, item.restaurant_id, "menu-item");
+                  return (
                   <article key={item.id} className="rounded-2xl border border-border bg-card p-5">
+                    {imageUrl ? (
+                      <img
+                        src={imageUrl}
+                        alt={isArabic ? item.name_ar : item.name_en}
+                        loading="lazy"
+                        decoding="async"
+                        className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
+                      />
+                    ) : null}
                     <div className="flex items-start justify-between gap-4">
                       <h3 className="font-bold text-foreground">
                         {isArabic ? item.name_ar : item.name_en}
