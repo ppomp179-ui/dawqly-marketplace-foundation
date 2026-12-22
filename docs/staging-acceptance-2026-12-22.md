@@ -18,10 +18,10 @@ Before rollout, Staging had 22 ledger entries. Its historical ingredient customi
 
 The following migrations were applied successfully through Supabase's migration mechanism on 22 December 2026:
 
-| Repository migration | Hosted ledger version | Result |
-|---|---:|---|
-| `20261221230000_order_submission_rate_limit` | `20261222170614` | Applied |
-| `20261222100000_catalog_image_storage` | `20261222170630` | Applied |
+| Repository migration                         | Hosted ledger version | Result  |
+| -------------------------------------------- | --------------------: | ------- |
+| `20261221230000_order_submission_rate_limit` |      `20261222170614` | Applied |
+| `20261222100000_catalog_image_storage`       |      `20261222170630` | Applied |
 
 The hosted ledger now contains 24 entries. The repository contains 23 migration files; the difference is the preserved historical Staging migration split.
 
@@ -54,17 +54,17 @@ All synthetic inserts and Storage object metadata in these test files are wrappe
 
 The following counts were all zero:
 
-| Data | Rows |
-|---|---:|
-| Auth users | 0 |
-| Restaurants | 0 |
-| Branches | 0 |
-| Menu items | 0 |
-| Profiles | 0 |
-| Restaurant memberships | 0 |
-| Orders | 0 |
-| Order items | 0 |
-| Objects in `dawqly-public-catalog` | 0 |
+| Data                               | Rows |
+| ---------------------------------- | ---: |
+| Auth users                         |    0 |
+| Restaurants                        |    0 |
+| Branches                           |    0 |
+| Menu items                         |    0 |
+| Profiles                           |    0 |
+| Restaurant memberships             |    0 |
+| Orders                             |    0 |
+| Order items                        |    0 |
+| Objects in `dawqly-public-catalog` |    0 |
 
 No restaurant or customer data was fabricated or inserted as production-like content.
 
