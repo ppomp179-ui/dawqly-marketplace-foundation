@@ -49,17 +49,3 @@ jobs:
 
       - name: Test
         run: bun run test
-
-      - name: Generate canonical engineering report snapshot (temporary)
-        if: always()
-        run: |
-          mkdir -p /tmp/dawqly-engineering
-          cp docs/DAWQLY-FINAL-ENGINEERING-REPORT.md /tmp/dawqly-engineering/DAWQLY-FINAL-ENGINEERING-REPORT.md
-          bunx prettier --write /tmp/dawqly-engineering/DAWQLY-FINAL-ENGINEERING-REPORT.md --config .prettierrc
-
-      - name: Upload canonical engineering report snapshot (temporary)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawqly-engineering-report-prettier
-          path: /tmp/dawqly-engineering/DAWQLY-FINAL-ENGINEERING-REPORT.md
