@@ -28,7 +28,8 @@ BEGIN
       ('delivery_zones', true, true, true, true),
       ('audit_events', false, false, false, false),
       ('orders', false, false, false, false),
-      ('order_items', false, false, false, false)
+      ('order_items', false, false, false, false),
+      ('platform_role_audit', false, false, false, false)
     ) AS expected(table_name, anon_select, auth_insert, auth_update, auth_delete)
   LOOP
     v_relation := to_regclass(format('public.%I', v_expected.table_name));
@@ -100,6 +101,11 @@ BEGIN
 
   -- Public RPCs remain authenticated-only; no PUBLIC or anon EXECUTE is allowed.
   FOREACH v_function IN ARRAY ARRAY[
+    'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure::oid,
+    'public.admin_list_users(text,integer,integer)'::regprocedure::oid,
+    'public.admin_grant_platform_admin(uuid)'::regprocedure::oid,
+    'public.admin_revoke_platform_admin(uuid)'::regprocedure::oid,
+    'public.admin_set_restaurant_publication(uuid,boolean)'::regprocedure::oid,
     'public.create_restaurant(text,text,text,text)'::regprocedure::oid,
     'public.set_restaurant_member(uuid,uuid,public.restaurant_role)'::regprocedure::oid,
     'public.submit_order(uuid,uuid,uuid,text,text,text,text,jsonb,uuid)'::regprocedure::oid,
