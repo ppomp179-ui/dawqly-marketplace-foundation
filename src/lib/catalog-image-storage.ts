@@ -112,10 +112,7 @@ function isAllowedImageSignature(mimeType: string, bytes: Uint8Array): boolean {
       return false;
     }
     const boxSize =
-      ((bytes[0] ?? 0) << 24) |
-      ((bytes[1] ?? 0) << 16) |
-      ((bytes[2] ?? 0) << 8) |
-      (bytes[3] ?? 0);
+      ((bytes[0] ?? 0) << 24) | ((bytes[1] ?? 0) << 16) | ((bytes[2] ?? 0) << 8) | (bytes[3] ?? 0);
     if (boxSize < 16) return false;
 
     // ISO-BMFF stores the major brand at byte 8, a four-byte minor version at
