@@ -1,14 +1,18 @@
 # DAWQLY — تقرير التحقق الهندسي بعد PR #98
 
-**تاريخ التحقق:** 22 ديسمبر 2026  
-**المستودع:** ppomp179-ui/dawqly-marketplace-foundation  
-**main HEAD:** 20eefb2792edbb84a2e5d9d428c22f5c27617bc0  
-**Staging:** DAWQLY-Staging / mpgutfjcfuaudzddkuhw  
-**Production:** DAWQLY-Production / ryilcsjaeykbtkcdmncr
+**تاريخ التحقق:** 22 ديسمبر 2026
+
+**المستودع:** ppomp179-ui/dawqly-marketplace-foundation
+
+**main HEAD:** 20eefb2792edbb84a2e5d9d428c22f5c27617bc0
+
+**بيئة Staging:** DAWQLY-Staging / mpgutfjcfuaudzddkuhw
+
+**بيئة Production:** DAWQLY-Production / ryilcsjaeykbtkcdmncr
 
 ## الحكم التنفيذي
 
-المشروع لديه أساس سوق متعدد المطاعم، قاعدة بيانات معزولة عبر RLS، مسارات طلب Delivery/Dine-in، إدارة المطاعم ومسؤولي المنصة، صور الكتالوج، حدود الطلبات، واختبارات أمنية ودمج ناجحة. PR #98 حل تحذير أداء RLS init-plan، وتم تطبيق الهجرة واختبارها على Staging.
+المشروع لديه أساس سوق متعدد المطاعم، وقاعدة بيانات معزولة عبر RLS، ومسارات طلب Delivery/Dine-in، وإدارة للمطاعم ومسؤولي المنصة، وصور للكتالوج، وحدود للطلبات، واختبارات أمنية ودمج ناجحة. PR #98 حل تحذير أداء RLS init-plan، وتم تطبيق الهجرة واختبارها على Staging.
 
 **المشروع غير جاهز للنشر العام أو لقبول طلبات عملاء حقيقية.** لا توجد هويات Auth أو مطاعم أو بيانات منيو في Staging، ولم تكتمل اختبارات المتصفح الحقيقية لكل دور، ولا يوجد نشر DAWQLY مؤكد على Cloudflare أو Vercel.
 
@@ -29,11 +33,13 @@
 ## 2. فحوص CI بعد PR #98
 
 على commit PR #98 النهائي 1838299436eef2ef0d2d9fd0c9db7498284597c3:
+
 - CI العام: نجاح.
 - PostgreSQL disposable: نجاح سلسلة التطبيق والاختبارات والتراجع الكامل.
 - Supabase local Auth/PostgREST: نجاح تشغيل البيئة المحلية من الصفر والاختبارات الكاملة.
 
 بعد الدمج إلى main:
+
 - Main CI run 51162096984: نجاح.
 - Main local Supabase/Auth/PostgREST run 51162096787: المحاولة الأولى فشلت مؤقتًا لأن المنفذ 56432 كان مستخدمًا على runner أثناء بدء Docker. تمت إعادة المحاولة على نفس التشغيل واكتملت جميع خطواته بنجاح، بما فيها migration ledger وACL/RLS وAuth/JWT وPostgREST وStorage وDelivery/Dine-in والتزامن والتنظيف.
 
@@ -44,6 +50,7 @@
 ### Migration ledger
 
 آخر إدخال مستضاف:
+
 - الاسم: optimize_platform_role_audit_rls
 - النسخة المسجلة: 20261222202920
 - ملف المستودع: db/migrations/20261222140000_optimize_platform_role_audit_rls.sql
@@ -52,18 +59,16 @@
 
 ### RLS والجداول والبيانات
 
-| الفحص | النتيجة |
-| --- | ---: |
-| جداول التطبيق العامة | 20 |
-| جداول RLS المفعّل | 20/20 |
-| جداول عامة بلا RLS | 0 |
-| Auth users | 0 |
-| Restaurants | 0 |
-| Restaurant memberships | 0 |
-| Orders | 0 |
-| Order items | 0 |
-| Platform role audit rows | 0 |
-| Storage objects في dawqly-public-catalog | 0 |
+- جداول التطبيق العامة: 20.
+- جداول RLS المفعّل: 20/20.
+- جداول عامة بلا RLS: صفر.
+- Auth users: صفر.
+- Restaurants: صفر.
+- Restaurant memberships: صفر.
+- Orders: صفر.
+- Order items: صفر.
+- Platform role audit rows: صفر.
+- Storage objects في dawqly-public-catalog: صفر.
 
 Bucket الصور العامة مضبوط على JPEG/PNG/WebP/AVIF وحد 5 MiB، لكنه فارغ. الصور العامة ليست مخزنًا للمستندات أو المعلومات الحساسة.
 
@@ -81,6 +86,7 @@ Bucket الصور العامة مضبوط على JPEG/PNG/WebP/AVIF وحد 5 MiB
 ## 4. Production isolation
 
 DAWQLY-Production ما زال ACTIVE_HEALTHY وبسجل Migration الأصلي ذي الإدخالين فقط:
+
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
@@ -97,22 +103,20 @@ DAWQLY-Production ما زال ACTIVE_HEALTHY وبسجل Migration الأصلي �
 
 ## 6. تقييم ميزات المنتج
 
-| الميزة | حالة الكود | الحالة التشغيلية |
-| --- | --- | --- |
-| دليل المطاعم والبحث | موجود | Demo افتراضي؛ الكتالوج الحقيقي فارغ |
-| تخصيص الأصناف والمكونات والإضافات | موجود | لا توجد بيانات مطاعم حقيقية |
-| حسابات العميل والعنوان المحفوظ | موجود وراء إعدادات تشغيل | لا توجد هويات Staging لاختبارها |
-| سلة وDelivery/Dine-in checkout | واجهة وRPCs خادمية موجودة | SQL/CI مجتاز؛ قبول المتصفح الحقيقي غير مكتمل |
-| مساحة المطعم وإدارة الطلبات | موجودة | لا يوجد مطعم أو أعضاء لاختبارها |
-| إدارة المنصة والمستخدمين | موجودة | تحتاج bootstrap أول مسؤول واختبار متصفح |
-| رفع صور الكتالوج | الكود والهجرة والـbucket موجودة في Staging | لا يوجد رفع مصادق من مستخدم فعلي |
-| PWA | shell وoffline fallback | لا يوجد offline ordering أو synchronization |
-| AI/هاتف/WhatsApp | غير منفذ تشغيليًا | غير متاح |
-| 3D/AR | غير منفذ | غير متاح |
-| الدفع والاشتراكات والإشعارات | غير منفذ تشغيليًا | غير متاح |
-| السائق وتتبع GPS | غير منفذ | غير متاح |
-| QR والجلسات والطاولات | غير منفذ | غير متاح |
-| Android/iOS native | غير منشور | غير متاح |
+- دليل المطاعم والبحث: موجود في الكود؛ Demo افتراضي والكتالوج الحقيقي فارغ.
+- تخصيص الأصناف والمكونات والإضافات: موجود في الكود؛ لا توجد بيانات مطاعم حقيقية.
+- حسابات العميل والعنوان المحفوظ: موجودة وراء إعدادات تشغيل؛ لا توجد هويات Staging لاختبارها.
+- سلة وDelivery/Dine-in checkout: الواجهة وRPCs الخادمية موجودة؛ SQL/CI مجتاز لكن قبول المتصفح الحقيقي غير مكتمل.
+- مساحة المطعم وإدارة الطلبات: موجودة؛ لا يوجد مطعم أو أعضاء لاختبارها.
+- إدارة المنصة والمستخدمين: موجودة؛ تحتاج bootstrap أول مسؤول واختبار متصفح.
+- رفع صور الكتالوج: الكود والهجرة والـbucket موجودة في Staging؛ لا يوجد رفع مصادق من مستخدم فعلي.
+- PWA: shell وoffline fallback فقط؛ لا يوجد offline ordering أو synchronization.
+- AI/هاتف/WhatsApp: غير منفذ تشغيليًا.
+- 3D/AR: غير منفذ.
+- الدفع والاشتراكات والإشعارات: غير منفذ تشغيليًا.
+- السائق وتتبع GPS: غير منفذ.
+- QR والجلسات والطاولات: غير منفذ.
+- Android/iOS native: غير منشور.
 
 ## 7. بوابات الإطلاق المتبقية
 
