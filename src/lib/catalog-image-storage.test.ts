@@ -25,6 +25,13 @@ const CONFIG: CatalogImageStorageConfig = {
 };
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const AVIF_COMPATIBLE_BRAND_SIGNATURE = [
+  0x00, 0x00, 0x00, 0x18,
+  0x66, 0x74, 0x79, 0x70,
+  0x6d, 0x69, 0x66, 0x31,
+  0x00, 0x00, 0x00, 0x00,
+  0x61, 0x76, 0x69, 0x66,
+];
 
 function imageBlob(signature = PNG_SIGNATURE, size = 24, type = "image/png"): Blob {
   const bytes = new Uint8Array(size);
@@ -111,6 +118,20 @@ describe("catalog image Storage adapter", () => {
       "x-upsert": "false",
     });
     expect(init?.body).toBeInstanceOf(NodeBlob);
+  });
+
+  it("accepts AVIF files that declare avif as a compatible ISO-BMFF brand", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(okResponse());
+    const path = await uploadCatalogImage(
+      CONFIG,
+      RESTAURANT_ID,
+      "menu-item",
+      imageBlob(AVIF_COMPATIBLE_BRAND_SIGNATURE, 24, "image/avif"),
+      fetcher,
+    );
+
+    expect(path).toBe(`${RESTAURANT_ID}/menu-items/${IMAGE_ID}.avif`);
+    expect(fetcher).toHaveBeenCalledOnce();
   });
 
   it("rejects unsupported MIME types, false file signatures and oversized images before network access", async () => {
