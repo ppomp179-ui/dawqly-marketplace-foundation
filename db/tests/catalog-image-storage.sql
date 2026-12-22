@@ -45,11 +45,13 @@ BEGIN
 
   IF EXISTS (
     SELECT 1
-    FROM pg_trigger
-    WHERE tgrelid = 'storage.objects'::regclass
-      AND tgname = 'protect_delete'
-      AND NOT tgisinternal
-      AND tgenabled = 'D'
+    FROM pg_trigger AS trigger_row
+    JOIN pg_proc AS trigger_function ON trigger_function.oid = trigger_row.tgfoid
+    JOIN pg_namespace AS trigger_schema ON trigger_schema.oid = trigger_function.pronamespace
+    WHERE trigger_row.tgrelid = 'storage.objects'::regclass
+      AND trigger_schema.nspname = 'storage'
+      AND trigger_function.proname = 'protect_delete'
+      AND trigger_row.tgenabled = 'D'
   ) THEN
     RAISE EXCEPTION 'Supabase Storage delete-protection trigger must be enabled before this isolated policy test';
   END IF;
@@ -178,16 +180,21 @@ RESET ROLE;
 -- so this test can isolate the table's RLS DELETE policy. The production Storage API
 -- continues to use the trigger normally; this test restores it immediately afterwards.
 DO $disable_storage_delete_guard$
+DECLARE
+  v_trigger_name text;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgrelid = 'storage.objects'::regclass
-      AND tgname = 'protect_delete'
-      AND NOT tgisinternal
-      AND tgenabled <> 'D'
-  ) THEN
-    EXECUTE 'ALTER TABLE storage.objects DISABLE TRIGGER protect_delete';
-  END IF;
+  FOR v_trigger_name IN
+    SELECT trigger_row.tgname
+    FROM pg_trigger AS trigger_row
+    JOIN pg_proc AS trigger_function ON trigger_function.oid = trigger_row.tgfoid
+    JOIN pg_namespace AS trigger_schema ON trigger_schema.oid = trigger_function.pronamespace
+    WHERE trigger_row.tgrelid = 'storage.objects'::regclass
+      AND trigger_schema.nspname = 'storage'
+      AND trigger_function.proname = 'protect_delete'
+      AND trigger_row.tgenabled <> 'D'
+  LOOP
+    EXECUTE format('ALTER TABLE storage.objects DISABLE TRIGGER %I', v_trigger_name);
+  END LOOP;
 END
 $disable_storage_delete_guard$;
 
@@ -218,16 +225,21 @@ $delete_denials$;
 RESET ROLE;
 
 DO $enable_storage_delete_guard$
+DECLARE
+  v_trigger_name text;
 BEGIN
-  IF EXISTS (
-    SELECT 1 FROM pg_trigger
-    WHERE tgrelid = 'storage.objects'::regclass
-      AND tgname = 'protect_delete'
-      AND NOT tgisinternal
-      AND tgenabled = 'D'
-  ) THEN
-    EXECUTE 'ALTER TABLE storage.objects ENABLE TRIGGER protect_delete';
-  END IF;
+  FOR v_trigger_name IN
+    SELECT trigger_row.tgname
+    FROM pg_trigger AS trigger_row
+    JOIN pg_proc AS trigger_function ON trigger_function.oid = trigger_row.tgfoid
+    JOIN pg_namespace AS trigger_schema ON trigger_schema.oid = trigger_function.pronamespace
+    WHERE trigger_row.tgrelid = 'storage.objects'::regclass
+      AND trigger_schema.nspname = 'storage'
+      AND trigger_function.proname = 'protect_delete'
+      AND trigger_row.tgenabled = 'D'
+  LOOP
+    EXECUTE format('ALTER TABLE storage.objects ENABLE TRIGGER %I', v_trigger_name);
+  END LOOP;
 END
 $enable_storage_delete_guard$;
 
