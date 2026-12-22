@@ -18,6 +18,7 @@ import {
   updateWorkspaceBusinessHour,
   updateWorkspaceDeliveryZone,
   updateWorkspaceMenuItem,
+  updateWorkspaceRestaurantCoverImage,
   type RestaurantWorkspaceConfig,
   type WorkspaceBranch,
   type WorkspaceBusinessHour,
@@ -45,6 +46,7 @@ const RESTAURANT = {
   description_ar: "",
   description_en: "",
   currency_code: "ILS",
+  cover_image_path: null,
   is_published: true,
 };
 
@@ -65,6 +67,7 @@ const ITEM = {
   name_en: "Juice",
   description_ar: "",
   description_en: "",
+  image_path: null,
   price: "12.50",
   sort_order: 0,
   is_available: true,
@@ -841,6 +844,62 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
     expect(JSON.parse(String(init?.body))).toEqual({ is_available: false });
     expect(init?.method).toBe("PATCH");
+  });
+
+  it("saves a tenant-owned menu image path and rejects cross-tenant paths", async () => {
+    const imagePath = `${RESTAURANT_ID}/menu-items/a1000000-0000-4000-8000-000000000009.webp`;
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse([{ ...ITEM, image_path: imagePath }]),
+    );
+    const updated = await updateWorkspaceMenuItem(
+      CONFIG,
+      RESTAURANT_ID,
+      ITEM_ID,
+      { image_path: imagePath },
+      2,
+      fetcher,
+    );
+    expect(updated.image_path).toBe(imagePath);
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toContain(`restaurant_id=eq.${RESTAURANT_ID}`);
+    expect(JSON.parse(String(init?.body))).toEqual({ image_path: imagePath });
+
+    const invalid = vi.fn<typeof fetch>();
+    await expect(
+      updateWorkspaceMenuItem(
+        CONFIG,
+        RESTAURANT_ID,
+        ITEM_ID,
+        { image_path: "a1990000-0000-4000-8000-000000000099/menu-items/a1000000-0000-4000-8000-000000000009.webp" },
+        2,
+        invalid,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(invalid).not.toHaveBeenCalled();
+  });
+
+  it("updates only the current restaurant cover reference and rejects another tenant path", async () => {
+    const imagePath = `${RESTAURANT_ID}/restaurants/a1000000-0000-4000-8000-000000000009.webp`;
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      jsonResponse([{ id: RESTAURANT_ID, cover_image_path: imagePath }]),
+    );
+    await expect(
+      updateWorkspaceRestaurantCoverImage(CONFIG, RESTAURANT_ID, imagePath, fetcher),
+    ).resolves.toBe(imagePath);
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toContain(`id=eq.${RESTAURANT_ID}`);
+    expect(JSON.parse(String(init?.body))).toEqual({ cover_image_path: imagePath });
+
+    const invalid = vi.fn<typeof fetch>();
+    await expect(
+      updateWorkspaceRestaurantCoverImage(
+        CONFIG,
+        RESTAURANT_ID,
+        "a1990000-0000-4000-8000-000000000099/restaurants/a1000000-0000-4000-8000-000000000009.webp",
+        invalid,
+      ),
+    ).rejects.toMatchObject({ code: "invalid" });
+    expect(invalid).not.toHaveBeenCalled();
   });
 
   it("rejects privileged keys, mismatched JWTs and unsafe origins before making a request", async () => {
