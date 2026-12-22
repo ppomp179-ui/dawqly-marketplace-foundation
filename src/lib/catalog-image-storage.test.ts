@@ -67,10 +67,7 @@ describe("catalog image Storage adapter", () => {
       ),
     ).toBe(false);
     expect(
-      isCatalogImagePath(
-        `${OTHER_RESTAURANT_ID}/menu-items/${IMAGE_ID}.webp`,
-        RESTAURANT_ID,
-      ),
+      isCatalogImagePath(`${OTHER_RESTAURANT_ID}/menu-items/${IMAGE_ID}.webp`, RESTAURANT_ID),
     ).toBe(false);
     expect(isCatalogImagePath("../other-tenant/menu-items/image.png", RESTAURANT_ID)).toBe(false);
     expect(isCatalogImagePath(`${RESTAURANT_ID}/menu-items/${IMAGE_ID}.svg`, RESTAURANT_ID)).toBe(
@@ -118,10 +115,22 @@ describe("catalog image Storage adapter", () => {
   it("rejects unsupported MIME types, false file signatures and oversized images before network access", async () => {
     const fetcher = vi.fn<typeof fetch>();
     await expect(
-      uploadCatalogImage(CONFIG, RESTAURANT_ID, "menu-item", imageBlob(PNG_SIGNATURE, 24, "image/gif"), fetcher),
+      uploadCatalogImage(
+        CONFIG,
+        RESTAURANT_ID,
+        "menu-item",
+        imageBlob(PNG_SIGNATURE, 24, "image/gif"),
+        fetcher,
+      ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
-      uploadCatalogImage(CONFIG, RESTAURANT_ID, "menu-item", imageBlob([0, 1, 2, 3, 4, 5, 6, 7], 24), fetcher),
+      uploadCatalogImage(
+        CONFIG,
+        RESTAURANT_ID,
+        "menu-item",
+        imageBlob([0, 1, 2, 3, 4, 5, 6, 7], 24),
+        fetcher,
+      ),
     ).rejects.toMatchObject({ code: "invalid" });
     await expect(
       uploadCatalogImage(
@@ -174,7 +183,13 @@ describe("catalog image Storage adapter", () => {
 
     const invalid = vi.fn<typeof fetch>();
     await expect(
-      deleteCatalogImage(CONFIG, RESTAURANT_ID, `${OTHER_RESTAURANT_ID}/menu-items/${IMAGE_ID}.png`, undefined, invalid),
+      deleteCatalogImage(
+        CONFIG,
+        RESTAURANT_ID,
+        `${OTHER_RESTAURANT_ID}/menu-items/${IMAGE_ID}.png`,
+        undefined,
+        invalid,
+      ),
     ).rejects.toMatchObject({ code: "invalid" });
     expect(invalid).not.toHaveBeenCalled();
   });
