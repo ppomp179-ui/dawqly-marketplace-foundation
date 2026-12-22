@@ -587,8 +587,9 @@ The Staging ledger now has 26 entries. This differs from the 25 repository migra
 
 - db/tests/platform-admin-role-management.sql — passed; user listing/search/pagination, permanent-admin requirements, guest denial, idempotent grant/revoke, audit events, self-revoke denial, last-admin protection and ACL tests.
 - db/tests/platform-admin-operational-overview.sql — passed; aggregate counter checks, no-subject denial and anon denial.
+- db/tests/security-definer-rpc-review.sql — passed after migrations #24 and #25; validates the complete SECURITY DEFINER function inventory, empty search_path, PUBLIC/anon ACL restrictions, expected authenticated execution list and negative authorization boundaries.
 
-Both scripts explicitly use BEGIN/ROLLBACK. Post-test audit confirmed no synthetic rows were retained.
+All three suites explicitly use BEGIN/ROLLBACK. Post-test audit confirmed no synthetic rows were retained.
 
 ### Staging database inventory
 
