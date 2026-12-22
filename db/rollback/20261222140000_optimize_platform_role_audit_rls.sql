@@ -19,14 +19,14 @@ BEGIN
     AND polname = 'platform_role_audit_admin_read';
 
   IF v_expression IS NULL
-     OR v_expression !~* 'auth\\.jwt\\(\\)[[:space:]]*->>'
-     OR v_expression ~* 'SELECT[[:space:]]+auth\\.jwt\\(\\)' THEN
+     OR position('auth.jwt() ->>' IN lower(v_expression)) = 0
+     OR position('select auth.jwt()' IN lower(v_expression)) > 0 THEN
     RAISE EXCEPTION
       'Rollback did not restore the original row-level JWT expression: %',
       v_expression;
   END IF;
 
-  IF v_expression !~* 'SELECT[[:space:]]+dawqly_private\\.is_platform_admin\\(\\)' THEN
+  IF position('select dawqly_private.is_platform_admin()' IN lower(v_expression)) = 0 THEN
     RAISE EXCEPTION
       'Rollback must preserve the scalar platform-admin authorization predicate';
   END IF;
