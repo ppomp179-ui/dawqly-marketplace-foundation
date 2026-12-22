@@ -125,7 +125,7 @@ export async function fetchPublishedRestaurantBySlug(
   }
   const rows = await fetchPublicRows(
     "restaurants",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
     { slug: "eq." + normalizedSlug, is_published: "eq.true" },
     "name_ar.asc",
     { page: 0, pageSize: 1, ...(options?.signal ? { signal: options.signal } : {}) },
