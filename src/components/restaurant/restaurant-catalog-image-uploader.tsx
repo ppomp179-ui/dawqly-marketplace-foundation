@@ -63,19 +63,19 @@ export function RestaurantCatalogImageUploader({
       }
       setMessage(isArabic ? "تم رفع الصورة وحفظها." : "Image uploaded and saved.");
     } catch (cause) {
-      if (uploadedPath) {
-        try {
-          await deleteCatalogImage(config, restaurantId, uploadedPath, kind);
-        } catch {
-          // A failed cleanup leaves an unused UUID object, never a database reference.
-        }
-      }
+      // The database write may have committed even when its HTTP response was lost.
+      // Retain the new object until the catalog reference can be verified; an orphan
+      // is safer than deleting an image that may already be referenced by a live row.
       setError(
-        cause instanceof Error
-          ? cause.message
-          : isArabic
-            ? "تعذر رفع الصورة."
-            : "The image could not be uploaded.",
+        uploadedPath
+          ? isArabic
+            ? "تم رفع الصورة، لكن تعذر تأكيد حفظ مرجعها. حدّث الصفحة للتحقق قبل إعادة المحاولة؛ احتفظنا بالملف لتجنب حذف صورة ربما تم ربطها بالفعل."
+            : "The image uploaded, but the catalog update could not be confirmed. Refresh to verify before retrying; the file was kept to avoid deleting an image that may already be referenced."
+          : cause instanceof Error
+            ? cause.message
+            : isArabic
+              ? "تعذر رفع الصورة."
+              : "The image could not be uploaded.",
       );
     } finally {
       setUploading(false);
