@@ -40,6 +40,15 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Temporary export of formatted documentation
+        shell: bash
+        run: |
+          for file in ARCHITECTURE.md README.md docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/phase-2-public-catalog-ui.md roadmap.md; do
+            printf '__PRETTIER_FILE__=%s\n' "$file"
+            ./node_modules/.bin/prettier "$file" | base64 -w0
+            printf '\n'
+          done
+
       - name: Format check
         run: bun run format:check
 
