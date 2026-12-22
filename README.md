@@ -61,6 +61,7 @@ The current main HEAD is f568fbf49cb8338a186e49b6572e1f366f176c68. PRs #89, #90 
 Pre-merge PR #92 verification on source SHA 980d38caf5204cc8b7674435be520accaf66ae20 passed all four checks: CI (36 test files / 267 tests), disposable PostgreSQL migration/RLS/rollback, local Supabase Auth/PostgREST/Storage, and Cloudflare compatibility dry run. Main CI, local Supabase and Cloudflare dry-run checks also passed after the code merge. Cloudflare Preview deployment was skipped by the safety guard; it was not deployed.
 
 Hosted DAWQLY-Staging (mpgutfjcfuaudzddkuhw):
+
 - ACTIVE_HEALTHY, PostgreSQL 17.12; 24 migration-ledger entries.
 - Applied order_submission_rate_limit and catalog_image_storage as the two newest forward migrations.
 - 19/19 public application tables have RLS enabled.
