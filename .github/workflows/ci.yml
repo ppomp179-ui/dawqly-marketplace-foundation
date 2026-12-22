@@ -49,17 +49,3 @@ jobs:
 
       - name: Test
         run: bun run test
-
-      - name: Generate canonical verified-state Markdown snapshot (temporary)
-        if: always()
-        run: |
-          mkdir -p /tmp/dawqly-md
-          cp docs/verified-project-state-2026-12-22-after-pr98.md /tmp/dawqly-md/verified-project-state-2026-12-22-after-pr98.md
-          bunx prettier --write /tmp/dawqly-md/verified-project-state-2026-12-22-after-pr98.md --config .prettierrc
-
-      - name: Upload canonical verified-state Markdown snapshot (temporary)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawqly-verified-state-prettier
-          path: /tmp/dawqly-md/verified-project-state-2026-12-22-after-pr98.md
