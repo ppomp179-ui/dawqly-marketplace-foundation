@@ -496,7 +496,7 @@ export function LiveCartCheckout() {
     if (
       fields.name.trim().length < 1 ||
       fields.name.trim().length > 160 ||
-      !/^[+0-9()\\s-]{5,40}$/.test(fields.phone.trim()) ||
+      !/^[+0-9()\s-]{5,40}$/.test(fields.phone.trim()) ||
       fields.note.length > 1000 ||
       (fulfillmentType === "delivery" &&
         (fields.city.trim().length < 1 ||
