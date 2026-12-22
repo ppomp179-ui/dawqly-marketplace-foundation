@@ -23,7 +23,7 @@ Demo mode remains the default and must not be mistaken for live data. Implemente
 - Platform-admin restaurant moderation, publication-readiness metrics, user/role management with an audit trail, and an aggregate-only operations overview.
 - Tenant-scoped restaurant cover and menu-item image upload/rendering. The public catalogue bucket is only for deliberately public food/catalogue imagery.
 
-The presence of code or a route does not prove a hosted account can use it. Authenticated browser acceptance and owner-approved data are still required. Treat this status as a dated verification snapshot; re-check live release gates before operational use.
+The presence of code or a route does not prove a hosted account can use it. Authenticated browser acceptance and owner-approved data are still required. Treat this status as a dated verification snapshot; re-check live release gates before operational use. Repository Markdown formatting is checked by Prettier in CI.
 
 ## Verified hosted state — 2026-12-22
 
