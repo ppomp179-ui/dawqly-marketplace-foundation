@@ -90,7 +90,7 @@ USING (
   bucket_id = 'dawqly-public-catalog'
   AND name ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/(restaurants|menu-items)/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}[.](jpg|jpeg|png|webp|avif)$'
   AND CASE
-    WHEN split_part(name, '/', 1) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+    WHEN split_part(name, '/', 1) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
       AND split_part(name, '/', 2) = 'restaurants'
     THEN dawqly_private.has_restaurant_role(
       split_part(name, '/', 1)::uuid,
