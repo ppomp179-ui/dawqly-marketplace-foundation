@@ -72,7 +72,7 @@ NEXORA remains untouched.
 - [x] Least-privilege Staging ACL and RLS on every exposed application table.
 - [x] Catalogue image Storage bucket and tenant-scoped upload/delete policies in Staging.
 - [x] Platform-admin role audit, grant/revoke/list RPCs and aggregate operational overview in Staging.
-- [x] SQL tests for PR #95 and #96 passed on hosted Staging; synthetic rows rolled back.
+- [x] SQL tests for PR #95 and #96 plus the full SECURITY DEFINER function-by-function review passed on hosted Staging; synthetic rows rolled back.
 - [ ] Correct the single RLS init-plan performance warning with a new forward-only migration and regression test.
 - [ ] Complete real hosted Auth/JWT/PostgREST acceptance for all roles.
 - [ ] Reconcile Production's two-entry baseline, historical grants and migration mapping; run no Production DDL without approval.
