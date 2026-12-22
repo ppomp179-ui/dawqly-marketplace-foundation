@@ -1,51 +1,46 @@
 # DAWQLY public catalog image storage
 
-This feature adds public restaurant-cover and menu-item images to the live catalogue. It is designed for food photos and other deliberately public catalogue artwork only.
+This feature stores intentionally public restaurant-cover and menu-item food imagery for the live catalogue. It is not a private document store.
 
 ## Storage contract
 
-- Bucket: `dawqly-public-catalog`
-- Visibility: public object URLs; object listing remains unavailable through client-side Storage RLS.
+- Bucket: dawqly-public-catalog
+- Public object URLs: enabled; object listing is not exposed to client roles.
 - Maximum file size: 5 MiB.
-- Accepted MIME types: `image/jpeg`, `image/png`, `image/webp`, `image/avif`.
-- Object key: `{restaurant-uuid}/restaurants/{image-uuid}.{ext}` for restaurant covers and `{restaurant-uuid}/menu-items/{image-uuid}.{ext}` for menu-item images.
-- Both tenant and file identifiers must be UUID v4 values. Uploads use new immutable UUID keys; they never overwrite an existing object.
-- Editors may upload/delete menu-item images. Only owners/managers may upload/delete restaurant-cover images. RLS checks the restaurant ID encoded in the key against the caller's membership.
-- The database validates that each image path belongs to the same restaurant as the row referencing it.
+- Accepted MIME types: image/jpeg, image/png, image/webp, image/avif.
+- Object keys: {restaurant-uuid}/restaurants/{image-uuid}.{ext} and {restaurant-uuid}/menu-items/{image-uuid}.{ext}.
+- Tenant and image identifiers must be UUID v4 values. Uploads use new immutable UUID keys and never overwrite an existing object.
+- Editors may upload/delete menu-item images. Only owners/managers may upload/delete restaurant-cover images. RLS checks the tenant UUID in the object path against the caller's membership.
+- Database constraints ensure an image path belongs to the restaurant row that references it.
 
 ## Client behavior
 
 The browser adapter accepts only a Supabase publishable/anon key and the current matching authenticated user JWT. It rejects service-role/secret keys, non-image MIME types, mismatched file signatures, oversized files, unsafe project origins and cross-tenant paths.
 
-The restaurant workspace uploads a new immutable object, saves the row's image path, then best-effort deletes the previous object. If the save request fails after upload, the new object is retained until the row can be checked: a network error may occur after the database committed the reference but before the browser received its response. Keeping a possible orphan is safer than deleting an object that a live row may already reference. A future maintenance job can identify genuinely unreferenced objects safely.
+The workspace uploads a new immutable object, saves the row image path, then best-effort deletes the previous object. When a save request fails after upload, the new object is retained until the row can be checked. A network error can happen after the database commits but before the browser receives the response; retaining a possible orphan is safer than deleting an object a live row might reference.
 
-Public directory and restaurant detail pages render only image paths validated against the restaurant UUID. Missing images stay missing; the live catalogue never silently falls back to demo artwork.
+Public directory and restaurant detail pages render only validated image paths. Missing images stay missing; live mode never silently falls back to demo artwork.
 
-## Local setup and verification
+## Schema and hosted state — 2026-12-22
 
-The declarative bucket configuration lives in `supabase/config.toml`. The local Supabase stack reads it when started. The disposable plain-PostgreSQL CI bootstrap creates only a minimal Storage schema/table shim and a matching bucket metadata row so the RLS policies can be tested without a hosted Storage service.
+The ordered repository migration is:
 
-The new ordered migration is:
+    db/migrations/20261222100000_catalog_image_storage.sql
 
-`db/migrations/20261222100000_catalog_image_storage.sql`
+The migration is applied to DAWQLY-Staging only. The hosted Staging bucket exists and has the settings above; restaurants.cover_image_path and menu_items.image_path are present. Staging has 20 public application tables with RLS enabled on all 20. There are currently zero Auth users, restaurants, memberships, menu items or Storage objects, so real owner/manager/editor upload acceptance remains outstanding.
 
-The rollback removes database columns, constraints and Storage policies but deliberately does not delete bucket objects. Stored bytes are data and are never removed by a schema rollback.
+DAWQLY-Production has not received this migration, image columns or bucket. Do not apply this schema or import images to Production without the separate release approval.
 
-Run the new SQL suite only on disposable/local Supabase:
+The rollback removes database columns, constraints and Storage policies but deliberately does not delete stored bucket objects. Data bytes are not removed by a schema rollback.
 
-`db/tests/catalog-image-storage.sql`
+## Verification
 
-The suite runs inside a single transaction and ends with `ROLLBACK`. It covers owner/manager cover uploads, editor menu uploads, cross-tenant denials, invalid extensions, no object listing, delete boundaries and tenant-constrained image paths.
+The transactional SQL suite is:
 
-## Release gates
+    db/tests/catalog-image-storage.sql
 
-This migration has not been applied to hosted Staging or Production. Before enabling live uploads:
+It covers owner/manager cover upload/delete boundaries, editor menu-image upload/delete boundaries, cross-tenant denial, invalid extensions, denied object listing and tenant-constrained image paths. Hosted Staging acceptance recorded in docs/staging-acceptance-2026-12-22.md confirmed the suite completed without SQL exceptions and left no test objects. The separate PR #95/#96 tests also ran on Staging after these image controls were installed.
 
-1. Merge the prerequisite order-security PR and this feature PR in dependency order.
-2. Run both disposable PostgreSQL and local Supabase Auth/PostgREST workflows successfully on the exact merge candidate.
-3. Provision the same bucket settings on hosted Staging using the Supabase Storage bucket configuration mechanism.
-4. Apply the migration to Staging and run the Storage API upload/delete acceptance matrix with real authenticated test JWTs for owner, manager, editor, another tenant and a non-member.
-5. Confirm public object URLs work while Storage object listing remains denied.
-6. Only after a separately approved release plan may Production receive the bucket and migration.
+A successful SQL policy test does not prove an authenticated browser upload. Before calling image uploads operational, test the hosted Storage API using separate real Staging JWTs for owner, manager, editor, another tenant and a non-member. Confirm public object retrieval while object listing remains denied.
 
 Never store customer documents, identity records, private menus, financial files or other sensitive material in this public bucket.
