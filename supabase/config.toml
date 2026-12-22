@@ -38,3 +38,9 @@ enable_signup = true
 [auth.email]
 enabled = true
 enable_confirmations = false
+
+# Public catalog imagery only. Private customer documents must use a separate private bucket.
+[storage.buckets.dawqly-public-catalog]
+public = true
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/avif"]
