@@ -50,23 +50,12 @@ jobs:
       - name: Test
         run: bun run test
 
-      - name: Generate canonical Prettier snapshots (temporary)
+
+      - name: Apply canonical Markdown formatting on the PR branch (temporary)
         if: always()
         run: |
-          mkdir -p /tmp/dawqly-formatted
-          cp docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md /tmp/dawqly-formatted/
-          bunx prettier --write /tmp/dawqly-formatted/*.md --config .prettierrc
-
-      - name: Upload canonical formatted documents (temporary)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dawqly-formatted-docs
-          path: /tmp/dawqly-formatted/
-
-      - name: Commit canonical Markdown formatting (temporary)
-        if: always()
-        run: |
+          git fetch origin "${GITHUB_HEAD_REF}"
+          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
           bunx prettier --write docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md --config .prettierrc
           if ! git diff --quiet -- docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md; then
             git config user.name "github-actions[bot]"
