@@ -380,8 +380,8 @@
 - CI: نجاح Build وTypeScript وLint وFormat والاختبارات.
 - Secure checkout SQL staging: نجاح الترحيلات، واختبارات RLS والطلبات، ورفع صور Storage وعزل المستأجر، ومراجعة RPC، ثم التراجع الكامل عن قاعدة الاختبار.
 - Cloudflare Workers compatibility Dry Run: نجاح، دون نشر.
-- Supabase local Auth/PostgREST: ما زال قيد التشغيل عند تحرير هذا الملحق؛ لا يُعلن اكتماله قبل نجاح اختبارات Auth JWT وPostgREST وRLS وStorage وتنظيف الحاويات.
-- لذلك تبقى PR #92 مسودة ولا يُعلن جاهزًا للدمج النهائي قبل نجاح فحص Supabase المحلي على SHA `980d38c`.
+- Supabase local Auth/PostgREST: نجح على SHA `980d38c`، وشمل Auth JWT وPostgREST وRLS وStorage ومراجعة RPC وحد الطلبات، ثم أُوقفت الحاويات بنجاح.
+- اكتملت الفحوص الأربعة على SHA موحد. تبقى PR #92 مسودة للمراجعة النهائية؛ نجاح الاختبارات المحلية لا يعني ترقية Staging أو Production.
 
 ### ما لم يتغير في البيئات المستضافة
 
