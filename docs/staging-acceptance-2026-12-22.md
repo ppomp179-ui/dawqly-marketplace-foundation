@@ -96,3 +96,51 @@ DAWQLY-Production was not changed. It remains `ACTIVE_HEALTHY` on PostgreSQL 17.
 6. Keep Production and live checkout disabled until Staging acceptance, backup/restore rehearsal, ACL review, operational support planning and explicit release approval are complete.
 
 **Decision:** the Staging database schema and the two new controls are installed and passed their transactional SQL/RLS checks. Staging is ready for the next controlled real-Auth/browser acceptance stage, but it is not yet a live pilot or a public customer-ordering environment.
+
+
+---
+
+## Addendum — after PR #95 and PR #96 (2026-12-22)
+
+This addendum supersedes the migration-count and admin-feature snapshot above. The earlier 24-entry ledger count was accurate before the platform-admin role-management and operational-overview migrations were applied.
+
+### Additional Staging migrations
+
+The following repository migrations were then applied successfully to DAWQLY-Staging through the Supabase migration mechanism:
+
+| Repository migration | Hosted ledger version | Result |
+| --- | ---: | --- |
+| 20261222120000_platform_admin_role_management | 20261222194249 | Applied |
+| 20261222130000_platform_admin_operational_overview | 20261222194250 | Applied |
+
+Staging now has **26 migration-ledger entries**. The historical ingredient-customisation split remains preserved; no ledger rows were rewritten manually. Production remains on its original two migration entries and was not changed.
+
+### Hosted SQL acceptance
+
+The following exact repository SQL suites were run on Staging:
+
+1. db/tests/platform-admin-role-management.sql returned: **platform admin user listing, role grant/revoke, audit and ACL tests passed**.
+2. db/tests/platform-admin-operational-overview.sql returned: **platform admin operational overview aggregate and access tests passed**.
+
+Both suites begin a transaction and finish with ROLLBACK. They cover permanent-admin-only access, user search/pagination, guest-account denial, role grant/revoke idempotency, audit trail, self-revocation denial, protection of the last administrator, aggregate-only counters, missing-subject denial and anon denial.
+
+### Post-test state
+
+- Public application tables: **20**.
+- Public application tables with RLS enabled: **20/20**.
+- RLS-disabled public application tables: **0**.
+- platform_role_audit rows after rollback: **0**.
+- Auth users, profiles, restaurants, memberships, branches, menu items, orders and order items: **0**.
+- The dawqly-public-catalog bucket remains public for image retrieval, limited to 5 MiB and JPEG/PNG/WebP/AVIF. It still contains zero objects.
+- All four new admin RPCs have an empty fixed search_path, deny anon execution and grant authenticated execution only; each checks permanent Platform Admin authorization inside the function.
+
+### Advisor state after PR #95/#96
+
+The latest Staging scan reported **no critical issues**. It reported:
+- 11 authenticated-callable SECURITY DEFINER warnings. These are intended authenticated RPC entry points; the reviewed functions enforce platform/tenant authorization and anon is denied. They remain visible rather than being suppressed.
+- One low-severity Auth RLS init-plan performance warning on platform_role_audit_admin_read because auth.jwt() is not yet wrapped in a scalar SELECT. A forward-only correction and regression test remain open.
+- 14 informational unused-index notices. With no representative Staging workload, do not remove these indexes based solely on that notice.
+
+### Updated decision
+
+Staging has the application schema and admin database foundation required for the next controlled acceptance stage, but it still has no Auth identities or restaurant data. The first permanent platform admin must be appointed by a trusted project owner using docs/platform-admin-bootstrap.md. Then complete hosted JWT/browser acceptance for every role, image upload acceptance and a full Delivery/Dine-in customer journey. Production remains unchanged and unavailable for live operations.
