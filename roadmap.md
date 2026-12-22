@@ -12,7 +12,7 @@ Current main at this verification: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0. PRs
 
 - React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 - Marketplace, customer account foundation, restaurant workspace, order flows, admin moderation, role management and operational overview are implemented in code.
-- Main CI 51148225983: success.
+- Main CI after PR #98, run 51162096984: success.
 - Main local Supabase Auth/PostgREST integration after PR #98 (run 51162096787): success on retry after a transient runner port collision.
 - Main Cloudflare Worker compatibility dry run 51148225758: success.
 - Preview deployment run 51148225903: skipped by the safety guard; no deployment occurred.
