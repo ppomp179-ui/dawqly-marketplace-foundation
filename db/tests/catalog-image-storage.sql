@@ -56,6 +56,12 @@ INSERT INTO public.restaurants(id, slug, name_ar, name_en, currency_code, is_pub
  ('f3200000-0000-4000-8000-000000000001', 'image-tenant-one', 'مطعم الصور الأول', 'Image Tenant One', 'ILS', false),
  ('f3200000-0000-4000-8000-000000000002', 'image-tenant-two', 'مطعم الصور الثاني', 'Image Tenant Two', 'ILS', false);
 
+INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
+ ('f3300000-0000-4000-8000-000000000001', 'f3200000-0000-4000-8000-000000000001', 'صور', 'Images', false);
+
+INSERT INTO public.menu_items(id, restaurant_id, category_id, name_ar, name_en, price, is_available, is_published) VALUES
+ ('f3400000-0000-4000-8000-000000000001', 'f3200000-0000-4000-8000-000000000001', 'f3300000-0000-4000-8000-000000000001', 'صنف الصور', 'Image Dish', 10, true, false);
+
 INSERT INTO public.restaurant_memberships(restaurant_id, user_id, role) VALUES
  ('f3200000-0000-4000-8000-000000000001', 'f3100000-0000-4000-8000-000000000001', 'owner'),
  ('f3200000-0000-4000-8000-000000000001', 'f3100000-0000-4000-8000-000000000002', 'manager'),
@@ -210,12 +216,16 @@ BEGIN
   EXCEPTION WHEN check_violation THEN NULL;
   END;
 
+  UPDATE public.menu_items
+  SET image_path = 'f3200000-0000-4000-8000-000000000001/menu-items/f3300000-0000-4000-8000-000000000009.webp'
+  WHERE id = 'f3400000-0000-4000-8000-000000000001';
+
   BEGIN
     UPDATE public.menu_items
-    SET image_path = 'f3200000-0000-4000-8000-000000000001/menu-items/not-a-uuid.svg'
-    WHERE false;
-    -- The statement above is a no-op; the explicit malformed path is checked below
-    -- with an intentionally inserted menu row in focused menu-level integration tests.
+    SET image_path = 'f3200000-0000-4000-8000-000000000002/menu-items/f3300000-0000-4000-8000-000000000009.webp'
+    WHERE id = 'f3400000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'Cross-tenant menu item image path should violate a constraint';
+  EXCEPTION WHEN check_violation THEN NULL;
   END;
 END
 $path_constraints$;
