@@ -967,7 +967,8 @@ export async function fetchRestaurantWorkspace(
     config,
     "restaurants",
     {
-      select: "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
+      select:
+        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
       id: `in.(${restaurantIds.join(",")})`,
       order: "name_ar.asc,id.asc",
       limit: String(WORKSPACE_LIMIT),
@@ -1798,8 +1799,14 @@ export async function updateWorkspaceMenuItem(
   if (patch.is_available !== undefined) body["is_available"] = patch.is_available;
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
   if (patch.image_path !== undefined) {
-    if (patch.image_path !== null && !isCatalogImagePath(patch.image_path, restaurantId, "menu-item")) {
-      throw new RestaurantWorkspaceError("The menu image path does not belong to this restaurant.", "invalid");
+    if (
+      patch.image_path !== null &&
+      !isCatalogImagePath(patch.image_path, restaurantId, "menu-item")
+    ) {
+      throw new RestaurantWorkspaceError(
+        "The menu image path does not belong to this restaurant.",
+        "invalid",
+      );
     }
     body["image_path"] = patch.image_path;
   }
@@ -2377,7 +2384,6 @@ export async function deleteWorkspaceMenuItemIngredient(
   );
 }
 
-
 /** Update a restaurant's cover reference; RLS limits this operation to owners/managers. */
 export async function updateWorkspaceRestaurantCoverImage(
   config: RestaurantWorkspaceConfig,
@@ -2389,7 +2395,10 @@ export async function updateWorkspaceRestaurantCoverImage(
     throw new RestaurantWorkspaceError("Invalid restaurant identifier.", "invalid");
   }
   if (imagePath !== null && !isCatalogImagePath(imagePath, restaurantId, "restaurant-cover")) {
-    throw new RestaurantWorkspaceError("The cover image path does not belong to this restaurant.", "invalid");
+    throw new RestaurantWorkspaceError(
+      "The cover image path does not belong to this restaurant.",
+      "invalid",
+    );
   }
   const payload = await request(
     config,
