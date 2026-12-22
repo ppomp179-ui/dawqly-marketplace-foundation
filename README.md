@@ -125,6 +125,7 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 
 - ARCHITECTURE.md — system architecture and integration boundaries.
 - roadmap.md — project status and remaining release gates.
+- docs/staging-acceptance-2026-12-22.md — hosted Staging migrations, Storage RLS and rollback-safe SQL acceptance results.
 - docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
 - docs/production-readiness-audit-2026-12-20.md — historical read-only Production findings and release blockers.
