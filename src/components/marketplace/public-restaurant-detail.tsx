@@ -1,3 +1,4 @@
+import { getPublicCatalogImageUrl } from "@/lib/catalog-image-storage";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -110,6 +111,13 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       ? data.restaurant.description_ar
       : data.restaurant.description_en
     : "";
+  const coverImageUrl = data
+    ? getPublicCatalogImageUrl(
+        data.restaurant.cover_image_path,
+        data.restaurant.id,
+        "restaurant-cover",
+      )
+    : null;
 
   function toggleOption(menuItemId: string, optionId: string, checked: boolean) {
     setSelectedOptionIds((current) => {
@@ -292,6 +300,15 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       {!loading && !error && data ? (
         <>
           <header className="mt-8 rounded-3xl border border-border bg-card p-6 md:p-10">
+            {coverImageUrl ? (
+              <img
+                src={coverImageUrl}
+                alt={restaurantName}
+                loading="lazy"
+                decoding="async"
+                className="mb-6 aspect-[16/7] w-full rounded-2xl object-cover"
+              />
+            ) : null}
             <p className="eyebrow">{t.liveCatalogRibbon}</p>
             <h1 className="mt-4 text-3xl font-bold leading-tight text-primary md:text-5xl">
               {restaurantName}
@@ -458,157 +475,173 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
               </p>
             ) : (
               <div className="mt-4 grid gap-4 md:grid-cols-2">
-                {data.catalog.menuItems.map((item) => (
-                  <article key={item.id} className="rounded-2xl border border-border bg-card p-5">
-                    <div className="flex items-start justify-between gap-4">
-                      <h3 className="font-bold text-foreground">
-                        {isArabic ? item.name_ar : item.name_en}
-                      </h3>
-                      <b className="shrink-0 text-primary" dir="ltr">
-                        {formatCurrencyAmount(
-                          item.price,
-                          data.catalog.currency.code,
-                          data.catalog.currency.minor_units,
-                          locale,
+                {data.catalog.menuItems.map((item) => {
+                  const imageUrl = getPublicCatalogImageUrl(
+                    item.image_path,
+                    item.restaurant_id,
+                    "menu-item",
+                  );
+                  return (
+                    <article key={item.id} className="rounded-2xl border border-border bg-card p-5">
+                      {imageUrl ? (
+                        <img
+                          src={imageUrl}
+                          alt={isArabic ? item.name_ar : item.name_en}
+                          loading="lazy"
+                          decoding="async"
+                          className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
+                        />
+                      ) : null}
+                      <div className="flex items-start justify-between gap-4">
+                        <h3 className="font-bold text-foreground">
+                          {isArabic ? item.name_ar : item.name_en}
+                        </h3>
+                        <b className="shrink-0 text-primary" dir="ltr">
+                          {formatCurrencyAmount(
+                            item.price,
+                            data.catalog.currency.code,
+                            data.catalog.currency.minor_units,
+                            locale,
+                          )}
+                        </b>
+                      </div>
+                      {(isArabic ? item.description_ar : item.description_en) ? (
+                        <p className="mt-2 text-sm leading-7 text-muted-foreground">
+                          {isArabic ? item.description_ar : item.description_en}
+                        </p>
+                      ) : null}
+                      <p className="mt-3 text-xs font-semibold">
+                        {item.is_available ? (
+                          <span className="text-emerald-700">{t.liveCatalogAvailable}</span>
+                        ) : (
+                          <span className="text-muted-foreground">{t.liveCatalogUnavailable}</span>
                         )}
-                      </b>
-                    </div>
-                    {(isArabic ? item.description_ar : item.description_en) ? (
-                      <p className="mt-2 text-sm leading-7 text-muted-foreground">
-                        {isArabic ? item.description_ar : item.description_en}
                       </p>
-                    ) : null}
-                    <p className="mt-3 text-xs font-semibold">
-                      {item.is_available ? (
-                        <span className="text-emerald-700">{t.liveCatalogAvailable}</span>
-                      ) : (
-                        <span className="text-muted-foreground">{t.liveCatalogUnavailable}</span>
-                      )}
-                    </p>
-                    {item.modifier_groups.length > 0 ? (
-                      <div className="mt-4 border-t border-border pt-4">
-                        <h4 className="text-sm font-bold">{t.liveCatalogModifiers}</h4>
-                        {item.modifier_groups.map((assignment) => (
-                          <div key={assignment.id} className="mt-3">
-                            <p className="text-sm font-semibold">
-                              {isArabic ? assignment.group.name_ar : assignment.group.name_en}
-                            </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
-                              {isArabic
-                                ? `المطلوب: ${assignment.group.min_selections}–${assignment.group.max_selections}`
-                                : `Required: ${assignment.group.min_selections}–${assignment.group.max_selections}`}
-                            </p>
-                            <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
-                              {assignment.group.options.map((option) => (
+                      {item.modifier_groups.length > 0 ? (
+                        <div className="mt-4 border-t border-border pt-4">
+                          <h4 className="text-sm font-bold">{t.liveCatalogModifiers}</h4>
+                          {item.modifier_groups.map((assignment) => (
+                            <div key={assignment.id} className="mt-3">
+                              <p className="text-sm font-semibold">
+                                {isArabic ? assignment.group.name_ar : assignment.group.name_en}
+                              </p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {isArabic
+                                  ? `المطلوب: ${assignment.group.min_selections}–${assignment.group.max_selections}`
+                                  : `Required: ${assignment.group.min_selections}–${assignment.group.max_selections}`}
+                              </p>
+                              <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+                                {assignment.group.options.map((option) => (
+                                  <li
+                                    key={option.id}
+                                    className="flex items-center justify-between gap-3"
+                                  >
+                                    <label className="flex min-w-0 items-center gap-2">
+                                      {LIVE_CHECKOUT_ENABLED ? (
+                                        <input
+                                          type="checkbox"
+                                          className="size-4 shrink-0 accent-primary"
+                                          checked={(selectedOptionIds[item.id] ?? []).includes(
+                                            option.id,
+                                          )}
+                                          disabled={!item.is_available || !option.is_available}
+                                          onChange={(event) =>
+                                            toggleOption(item.id, option.id, event.target.checked)
+                                          }
+                                        />
+                                      ) : null}
+                                      <span>{isArabic ? option.name_ar : option.name_en}</span>
+                                    </label>
+                                    <span className="shrink-0" dir="ltr">
+                                      {formatCurrencyAmount(
+                                        option.price_delta,
+                                        data.catalog.currency.code,
+                                        data.catalog.currency.minor_units,
+                                        locale,
+                                      )}
+                                    </span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      ) : null}
+                      {item.ingredients.length > 0 ? (
+                        <div className="mt-4 border-t border-border pt-4">
+                          <h4 className="text-sm font-bold">
+                            {isArabic ? "المكونات الأساسية" : "Base ingredients"}
+                          </h4>
+                          <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
+                            {item.ingredients.map((assignment) => {
+                              const ingredientId = assignment.ingredient.id;
+                              const isSelected = (
+                                selectedRemovedIngredientIds[item.id] ?? []
+                              ).includes(ingredientId);
+                              return (
                                 <li
-                                  key={option.id}
-                                  className="flex items-center justify-between gap-3"
+                                  key={assignment.id}
+                                  className="flex flex-wrap items-center justify-between gap-3"
                                 >
                                   <label className="flex min-w-0 items-center gap-2">
-                                    {LIVE_CHECKOUT_ENABLED ? (
+                                    {LIVE_CHECKOUT_ENABLED && assignment.is_removable ? (
                                       <input
                                         type="checkbox"
                                         className="size-4 shrink-0 accent-primary"
-                                        checked={(selectedOptionIds[item.id] ?? []).includes(
-                                          option.id,
-                                        )}
-                                        disabled={!item.is_available || !option.is_available}
+                                        checked={isSelected}
+                                        disabled={!item.is_available}
                                         onChange={(event) =>
-                                          toggleOption(item.id, option.id, event.target.checked)
+                                          toggleRemovedIngredient(
+                                            item.id,
+                                            ingredientId,
+                                            event.target.checked,
+                                          )
                                         }
                                       />
                                     ) : null}
-                                    <span>{isArabic ? option.name_ar : option.name_en}</span>
+                                    <span className={isSelected ? "line-through opacity-70" : ""}>
+                                      {isArabic
+                                        ? assignment.ingredient.name_ar
+                                        : assignment.ingredient.name_en}
+                                    </span>
                                   </label>
-                                  <span className="shrink-0" dir="ltr">
-                                    {formatCurrencyAmount(
-                                      option.price_delta,
-                                      data.catalog.currency.code,
-                                      data.catalog.currency.minor_units,
-                                      locale,
-                                    )}
+                                  <span className="text-xs">
+                                    {assignment.is_removable
+                                      ? isArabic
+                                        ? "يمكن إزالته"
+                                        : "Removable"
+                                      : isArabic
+                                        ? "مكوّن أساسي"
+                                        : "Base ingredient"}
                                   </span>
                                 </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                    {item.ingredients.length > 0 ? (
-                      <div className="mt-4 border-t border-border pt-4">
-                        <h4 className="text-sm font-bold">
-                          {isArabic ? "المكونات الأساسية" : "Base ingredients"}
-                        </h4>
-                        <ul className="mt-2 space-y-2 text-sm text-muted-foreground">
-                          {item.ingredients.map((assignment) => {
-                            const ingredientId = assignment.ingredient.id;
-                            const isSelected = (
-                              selectedRemovedIngredientIds[item.id] ?? []
-                            ).includes(ingredientId);
-                            return (
-                              <li
-                                key={assignment.id}
-                                className="flex flex-wrap items-center justify-between gap-3"
-                              >
-                                <label className="flex min-w-0 items-center gap-2">
-                                  {LIVE_CHECKOUT_ENABLED && assignment.is_removable ? (
-                                    <input
-                                      type="checkbox"
-                                      className="size-4 shrink-0 accent-primary"
-                                      checked={isSelected}
-                                      disabled={!item.is_available}
-                                      onChange={(event) =>
-                                        toggleRemovedIngredient(
-                                          item.id,
-                                          ingredientId,
-                                          event.target.checked,
-                                        )
-                                      }
-                                    />
-                                  ) : null}
-                                  <span className={isSelected ? "line-through opacity-70" : ""}>
-                                    {isArabic
-                                      ? assignment.ingredient.name_ar
-                                      : assignment.ingredient.name_en}
-                                  </span>
-                                </label>
-                                <span className="text-xs">
-                                  {assignment.is_removable
-                                    ? isArabic
-                                      ? "يمكن إزالته"
-                                      : "Removable"
-                                    : isArabic
-                                      ? "مكوّن أساسي"
-                                      : "Base ingredient"}
-                                </span>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                        {item.ingredients.some((entry) => entry.ingredient.allergen_code) ? (
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            {isArabic ? "رموز مسببات الحساسية: " : "Allergen codes: "}
-                            {item.ingredients
-                              .filter((entry) => entry.ingredient.allergen_code)
-                              .map((entry) => entry.ingredient.allergen_code)
-                              .join(", ")}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {LIVE_CHECKOUT_ENABLED ? (
-                      <Button
-                        type="button"
-                        className="mt-5 w-full"
-                        disabled={!item.is_available}
-                        onClick={() => onAddLiveCartItem(item.id)}
-                      >
-                        {isArabic ? "إضافة إلى السلة" : "Add to cart"}
-                      </Button>
-                    ) : null}
-                  </article>
-                ))}
+                              );
+                            })}
+                          </ul>
+                          {item.ingredients.some((entry) => entry.ingredient.allergen_code) ? (
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              {isArabic ? "رموز مسببات الحساسية: " : "Allergen codes: "}
+                              {item.ingredients
+                                .filter((entry) => entry.ingredient.allergen_code)
+                                .map((entry) => entry.ingredient.allergen_code)
+                                .join(", ")}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {LIVE_CHECKOUT_ENABLED ? (
+                        <Button
+                          type="button"
+                          className="mt-5 w-full"
+                          disabled={!item.is_available}
+                          onClick={() => onAddLiveCartItem(item.id)}
+                        >
+                          {isArabic ? "إضافة إلى السلة" : "Add to cart"}
+                        </Button>
+                      ) : null}
+                    </article>
+                  );
+                })}
               </div>
             )}
             {hasMoreMenuItems ? (

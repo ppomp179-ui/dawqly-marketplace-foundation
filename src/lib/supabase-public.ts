@@ -1,3 +1,5 @@
+import { isCatalogImagePath } from "@/lib/catalog-image-storage";
+
 /**
  * Minimal, dependency-free Supabase PostgREST reader for public catalog data.
  *
@@ -18,6 +20,7 @@ export type PublicRestaurantRecord = {
   description_ar: string;
   description_en: string;
   currency_code: string;
+  cover_image_path: string | null;
   is_published: true;
 };
 
@@ -102,7 +105,7 @@ export async function fetchPublishedRestaurants(
 ): Promise<PublicRestaurantRecord[]> {
   return fetchPublicRows(
     "restaurants",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
     { is_published: "eq.true" },
     "name_ar.asc,id.asc",
     options,
@@ -122,7 +125,7 @@ export async function fetchPublishedRestaurantBySlug(
   }
   const rows = await fetchPublicRows(
     "restaurants",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
     { slug: "eq." + normalizedSlug, is_published: "eq.true" },
     "name_ar.asc",
     { page: 0, pageSize: 1, ...(options?.signal ? { signal: options.signal } : {}) },
@@ -143,6 +146,8 @@ function isPublicRestaurantRecord(value: unknown): value is PublicRestaurantReco
     typeof record["description_ar"] === "string" &&
     typeof record["description_en"] === "string" &&
     typeof record["currency_code"] === "string" &&
+    (record["cover_image_path"] === null ||
+      isCatalogImagePath(record["cover_image_path"], String(record["id"]), "restaurant-cover")) &&
     record["is_published"] === true
   );
 }
@@ -214,6 +219,7 @@ type PublicMenuItemRow = {
   price: DecimalValue;
   is_available: boolean;
   sort_order: number;
+  image_path: string | null;
   is_published: true;
 };
 
@@ -509,6 +515,8 @@ function isPublicMenuItemRow(value: unknown): value is PublicMenuItemRow {
     parseNonNegativeDecimal(value["price"]) !== null &&
     isBoolean(value["is_available"]) &&
     isInteger(value["sort_order"]) &&
+    (value["image_path"] === null ||
+      isCatalogImagePath(value["image_path"], String(value["restaurant_id"]), "menu-item")) &&
     value["is_published"] === true
   );
 }
@@ -592,9 +600,8 @@ function isPublicMenuItemIngredientRow(value: unknown): value is PublicMenuItemI
  *
  * This is read-only. RLS policies remain the authorization boundary; the
  * restaurant UUID filter only reduces the response and is not a permission.
- * The schema currently has no restaurant/menu image fields, so this adapter
- * deliberately does not invent image URLs. Published service information comes
- * from its own RLS-protected public tables.
+ * Image paths are validated against their restaurant tenant before reaching UI code.
+ * Public bucket URLs expose only deliberately public catalogue imagery.
  */
 export async function fetchPublishedRestaurantCatalog(
   restaurantId: string,
@@ -662,7 +669,7 @@ export async function fetchPublishedRestaurantCatalog(
     ),
     fetchPublicRows(
       "menu_items",
-      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,is_published",
+      "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,image_path,is_published",
       { ...restaurantFilter, is_published: "eq.true" },
       "sort_order.asc,name_ar.asc,id.asc",
       options,

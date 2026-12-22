@@ -12,6 +12,7 @@ import { RestaurantMenuItemModifiers } from "@/components/restaurant/restaurant-
 import { RestaurantMenuItemIngredients } from "@/components/restaurant/restaurant-menu-item-ingredients";
 import { RestaurantOnboardingForm } from "@/components/restaurant/restaurant-onboarding-form";
 import { RestaurantServiceSettings } from "@/components/restaurant/restaurant-service-settings";
+import { RestaurantCatalogImageUploader } from "@/components/restaurant/restaurant-catalog-image-uploader";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
   createWorkspaceBranch,
@@ -22,6 +23,7 @@ import {
   updateWorkspaceBranch,
   updateWorkspaceCategory,
   updateWorkspaceMenuItem,
+  updateWorkspaceRestaurantCoverImage,
   type RestaurantRole,
   type RestaurantWorkspaceConfig,
   type WorkspaceBranch,
@@ -308,6 +310,40 @@ export function RestaurantWorkspaceDashboard() {
   }
 
   const modifierConfig = getConfig();
+
+  async function saveRestaurantCoverImage(path: string) {
+    const config = getConfig();
+    if (!config || !restaurant) throw new Error(copy.saveError);
+    setSaving(true);
+    try {
+      await updateWorkspaceRestaurantCoverImage(config, restaurant.id, path);
+      void reloadAfterMutation().catch(() => {
+        setFeedback({ kind: "error", message: copy.saveError });
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function saveMenuItemImage(item: WorkspaceMenuItem, path: string) {
+    const config = getConfig();
+    if (!config || !restaurant) throw new Error(copy.saveError);
+    setSaving(true);
+    try {
+      await updateWorkspaceMenuItem(
+        config,
+        restaurant.id,
+        item.id,
+        { image_path: path },
+        restaurant.currency_minor_units,
+      );
+      void reloadAfterMutation().catch(() => {
+        setFeedback({ kind: "error", message: copy.saveError });
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function reloadAfterMutation(message = copy.saved) {
     const config = getConfig();
@@ -648,6 +684,18 @@ export function RestaurantWorkspaceDashboard() {
               </Button>
             </div>
           </div>
+
+          {canManageBranches && modifierConfig ? (
+            <RestaurantCatalogImageUploader
+              config={modifierConfig}
+              restaurantId={restaurant.id}
+              kind="restaurant-cover"
+              currentPath={restaurant.cover_image_path}
+              isArabic={isArabic}
+              disabled={saving}
+              onSaved={saveRestaurantCoverImage}
+            />
+          ) : null}
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -1126,6 +1174,17 @@ export function RestaurantWorkspaceDashboard() {
                   );
                   return (
                     <article key={item.id} className="rounded-xl border border-border p-4">
+                      {canManageMenu && modifierConfig ? (
+                        <RestaurantCatalogImageUploader
+                          config={modifierConfig}
+                          restaurantId={restaurant.id}
+                          kind="menu-item"
+                          currentPath={item.image_path}
+                          isArabic={isArabic}
+                          disabled={saving}
+                          onSaved={(path) => saveMenuItemImage(item, path)}
+                        />
+                      ) : null}
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <h3 className="font-bold text-foreground">

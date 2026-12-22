@@ -61,12 +61,16 @@ jobs:
           test -s db/migrations/20261221210000_platform_admin_publication_readiness_metrics.sql
           test -s db/migrations/20261221220000_align_ingredient_snapshot_contract.sql
           test -s db/migrations/20261221230000_order_submission_rate_limit.sql
+          test -s db/migrations/20261222100000_catalog_image_storage.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
 
       - name: Start disposable local Supabase Docker stack
         run: supabase start
+
+      - name: Seed declarative local Storage buckets
+        run: supabase seed buckets
 
       - name: Reset local stack from repository migrations only
         run: supabase db reset --local
@@ -82,7 +86,7 @@ jobs:
           {
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
-            echo "DB_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+            echo "DB_URL=postgresql://postgres:postgres@127.0.0.1:56432/postgres"
           } >> "$GITHUB_ENV"
           echo "Local stack endpoints exported."
 
@@ -103,6 +107,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
+
+      - name: Review SECURITY DEFINER RPC grants and authorization boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/security-definer-rpc-review.sql
 
       - name: Run real Auth JWT, PostgREST RPC, RLS and lifecycle integration tests
         env:
@@ -141,6 +151,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/order-submission-rate-limit.sql
+
+      - name: Verify catalog image Storage tenant isolation and role boundaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/catalog-image-storage.sql
 
       - name: Verify platform-admin moderation permissions, completeness and audit
         shell: bash

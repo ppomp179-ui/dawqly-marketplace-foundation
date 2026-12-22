@@ -7,6 +7,7 @@ on:
       - "db/rollback/**"
       - "db/tests/**"
       - "scripts/verify-checkout-local.sh"
+      - "supabase/config.toml"
       - ".github/workflows/secure-checkout-staging.yml"
   push:
     branches:
@@ -16,6 +17,7 @@ on:
       - "db/rollback/**"
       - "db/tests/**"
       - "scripts/verify-checkout-local.sh"
+      - "supabase/config.toml"
       - ".github/workflows/secure-checkout-staging.yml"
   workflow_dispatch:
 
@@ -171,6 +173,14 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/order-submission-rate-limit.sql
 
+      - name: Apply tenant-scoped catalog image storage migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261222100000_catalog_image_storage.sql
+
+      - name: Verify catalog image Storage tenant isolation and role boundaries
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/catalog-image-storage.sql
+
       - name: Verify platform-admin moderation, audit and non-admin denial
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-moderation.sql
@@ -228,6 +238,10 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back catalog image Storage schema and policies (retain bucket/media)
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261222100000_catalog_image_storage.sql
 
       - name: Roll back platform-admin publication readiness metrics
         run: |

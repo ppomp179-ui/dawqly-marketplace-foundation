@@ -21,6 +21,7 @@ const VALID_RECORD = {
   description_ar: "",
   description_en: "",
   currency_code: "ILS",
+  cover_image_path: null,
   is_published: true,
 };
 
@@ -146,7 +147,7 @@ describe("public catalog client", () => {
       expect(url.origin).toBe("https://example.supabase.co");
       expect(url.pathname).toBe("/rest/v1/restaurants");
       expect(url.searchParams.get("select")).toBe(
-        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,is_published",
+        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
       );
       expect(url.searchParams.get("is_published")).toBe("eq.true");
       expect(url.searchParams.get("order")).toBe("name_ar.asc,id.asc");
@@ -168,7 +169,7 @@ describe("public catalog client", () => {
 
       const url = fetchMock.mock.calls[0]?.[0] as URL;
       expect(url.toString()).toBe(
-        "https://example.supabase.co/rest/v1/restaurants?select=id%2Cslug%2Cname_ar%2Cname_en%2Cdescription_ar%2Cdescription_en%2Ccurrency_code%2Cis_published&is_published=eq.true&order=name_ar.asc%2Cid.asc&limit=20",
+        "https://example.supabase.co/rest/v1/restaurants?select=id%2Cslug%2Cname_ar%2Cname_en%2Cdescription_ar%2Cdescription_en%2Ccurrency_code%2Ccover_image_path%2Cis_published&is_published=eq.true&order=name_ar.asc%2Cid.asc&limit=20",
       );
     });
 
@@ -358,6 +359,7 @@ describe("public catalog client", () => {
           description_ar: "خضار وجبنة",
           description_en: "Vegetables and cheese",
           price: "38.5000",
+          image_path: null,
           is_available: false,
           sort_order: 1,
           is_published: true,
@@ -371,6 +373,7 @@ describe("public catalog client", () => {
           description_ar: "",
           description_en: "",
           price: "10",
+          image_path: null,
           is_available: true,
           sort_order: 2,
           is_published: true,
@@ -724,6 +727,9 @@ describe("public catalog client", () => {
         VALID_RECORD,
       );
       const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("select")).toBe(
+        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
+      );
       expect(url.searchParams.get("slug")).toBe("eq.demo-restaurant");
       expect(url.searchParams.get("is_published")).toBe("eq.true");
       expect(url.searchParams.get("limit")).toBe("1");

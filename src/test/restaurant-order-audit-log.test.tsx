@@ -28,6 +28,7 @@ const RESTAURANT: WorkspaceRestaurant = {
   name_en: "Audit Demo",
   description_ar: "",
   description_en: "",
+  cover_image_path: null,
   currency_code: "ILS",
   currency_minor_units: 2,
   is_published: true,
