@@ -6,9 +6,9 @@
 
 Authoritative evidence and the detailed route/database/hosting inventory: [final engineering report](docs/DAWQLY-FINAL-ENGINEERING-REPORT.md).
 
-The current `main` branch contains the marketplace, secure-order and catalogue-image foundation. PR #89 added function-by-function `SECURITY DEFINER` boundary tests; PR #90 added per-account order-submission limits; PR #92 added tenant-scoped public restaurant/menu image storage and upload UI. All three are merged. The current main HEAD is `d4d9e7830282ca26711759291ce85ae755beb71a`, with 23 ordered migrations. The repository CI, disposable PostgreSQL suite, local Supabase Auth/PostgREST integration and Cloudflare compatibility dry run passed for the PR #92 code before merge. The post-merge main CI, local Supabase Auth/PostgREST integration and Cloudflare dry run all passed. The Preview deployment was skipped by the intentional safety guard.
+The current `main` branch contains the marketplace, secure-order and catalogue-image foundation. PR #89 added function-by-function `SECURITY DEFINER` boundary tests; PR #90 added per-account order-submission limits; PR #92 added tenant-scoped public restaurant/menu image storage and upload UI. All three are merged. The current main HEAD at this verification is `f568fbf49cb8338a186e49b6572e1f366f176c68`, with 23 ordered migrations. The repository CI, disposable PostgreSQL suite, local Supabase Auth/PostgREST integration and Cloudflare compatibility dry run passed for the PR #92 code before merge. The post-merge main CI, local Supabase Auth/PostgREST integration and Cloudflare dry run all passed. The Preview deployment was skipped by the intentional safety guard.
 
-This is a major engineering milestone, not an end-to-end production launch. Staging still has no Auth users or restaurant/catalogue data, and it has not received the order-rate-limit or catalogue-image migrations. Production remains on its original two-migration baseline and has not been modified. The guarded Cloudflare Preview workflow remains skipped until secure credentials and explicit opt-in are configured; no DAWQLY Worker has been published. The blueprint's 3D/AR viewer, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not operational.
+This is a major engineering milestone, not an end-to-end production launch. Staging now has the order-rate-limit and catalogue-image migrations applied and verified. It still has no Auth users or restaurant/catalogue data. Production remains on its original two-migration baseline and has not been modified. The guarded Cloudflare Preview workflow remains skipped until secure credentials and explicit opt-in are configured; no DAWQLY Worker has been published. The blueprint's 3D/AR viewer, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not operational.
 
 ## Verified repository, CI and Staging state
 
@@ -24,27 +24,27 @@ This is a major engineering milestone, not an end-to-end production launch. Stag
 
 Project ref: `mpgutfjcfuaudzddkuhw`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
-Three migrations were applied using Supabase's migration mechanism:
+The three earlier forward migrations (publication_guard_advisory_lock, platform_admin_publication_readiness_metrics, align_ingredient_snapshot_contract) remain in the preserved hosted ledger. On 22 December 2026, two additional migrations were applied through Supabase's migration mechanism:
 
-1. `publication_guard_advisory_lock`.
-2. `platform_admin_publication_readiness_metrics`.
-3. `align_ingredient_snapshot_contract`.
+4. 20261221230000_order_submission_rate_limit.
+5. 20261222100000_catalog_image_storage.
 
-Staging now has 22 migration-ledger entries. The older Staging history contains two ingredient-related entries from an earlier split migration rollout; these were preserved. No rows in `supabase_migrations.schema_migrations` were manually rewritten.
-
-The two newest repository migrations (`20261221230000_order_submission_rate_limit` and `20261222100000_catalog_image_storage`) are **not yet applied** to hosted Staging. The `dawqly-public-catalog` bucket and the `restaurants.cover_image_path` / `menu_items.image_path` columns are absent. Staging has zero restaurants, branches, menu items, profiles, memberships and orders.
+Staging now has 24 migration-ledger entries. The historical two-entry split for ingredient customization was preserved; no migration-ledger rows were rewritten manually. The two newest migrations are present and verified.
 
 Read-only inventory after testing:
 
 - 19 public application tables, RLS enabled on 19/19.
 - 14 currency rows.
 - Zero Auth users, restaurants, memberships, branches, categories, menu items, ingredients, modifier groups, addresses, orders or order items.
+- The dawqly-public-catalog Storage bucket is public for restaurant/menu imagery only, capped at 5 MiB with JPEG/PNG/WebP/AVIF; zero objects are present.
+- restaurants.cover_image_path and menu_items.image_path are present.
+- Storage object RLS is enabled; no Storage object SELECT policies exist. The only DAWQLY catalogue object policies are tenant-scoped INSERT and DELETE.
 - No Edge Functions registered.
-- `anon` has no table-write privileges; client roles have zero `TRUNCATE`, `REFERENCES` or `TRIGGER` privileges on public application tables.
+- anon has no table-write privileges; client roles have zero TRUNCATE, REFERENCES or TRIGGER privileges on public application tables.
 
-Hosted Staging SQL tests passed for: ingredient snapshots/idempotency/price invariance, delivery and dine-in checkout, branch eligibility and order lifecycle, modifier tenant isolation, platform-admin moderation, publication readiness/advisory locking, anonymous Auth limits, Auth profiles, customer addresses, SECURITY DEFINER ACL/search_path, tenant isolation, negative checkout validation, order indexes, read-policy consolidation and schema/RPC smoke checks. Synthetic fixtures were rolled back; Staging remains empty of test customers, restaurants and orders.
+Hosted Staging SQL tests passed for: ingredient snapshots/idempotency/price invariance, delivery and dine-in checkout, branch eligibility and order lifecycle, modifier tenant isolation, platform-admin moderation, publication readiness/advisory locking, anonymous Auth limits, Auth profiles, customer addresses, SECURITY DEFINER ACL/search_path, tenant isolation, negative checkout validation, order indexes, read-policy consolidation and schema/RPC smoke checks. Synthetic fixtures were rolled back; Staging remains empty of test customers, restaurants and orders. The two latest Staging tests also passed: the order-submission rate-limit suite (including rolling windows, retry exemption, cross-account isolation and failed-validation exemption), and catalogue-image Storage RLS tests (owner/manager/editor scopes, cross-tenant denial, and no object listing). The merged SECURITY DEFINER function-by-function review also returned an explicit PASS on hosted Staging; all synthetic records were rolled back.
 
-Staging still reports seven authenticated-callable SECURITY DEFINER RPC warnings (`admin_list_restaurants`, `admin_set_restaurant_publication`, `create_restaurant`, `set_restaurant_member`, `submit_dine_in_order`, `submit_order`, `transition_order_status`). PR #89 added function-by-function inventory and negative SQL authorization tests; later PR #90/#92 workflows run this review as part of the merged test suite. The functions intentionally expose authenticated API entrypoints and must keep internal role/tenant validation. Keep the Advisor warnings in the security register rather than suppressing them or revoking necessary API grants. The current hosted database still needs a controlled real-Auth acceptance pass. Fourteen unused-index notices are informational until a representative workload exists.
+Staging still reports seven authenticated-callable SECURITY DEFINER RPC warnings. The merged function-by-function review passed on Staging and the definitions use fixed search_path, deny anon execution and contain role/tenant checks. Keep the warnings in the formal security register rather than suppressing them or revoking required API execution grants; real hosted Auth/browser acceptance is still open. Fourteen unused-index notices are informational until a representative workload exists.
 
 ### Production
 
@@ -137,7 +137,7 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 - [x] Customer order-history and restaurant-queue readers.
 - [x] Per-account order submission limit (5 per 10 minutes and 20 per 24 hours), shared by Delivery and Dine-in; local tests cover retries, failed validation and rolling windows.
 - [x] Local Auth/PostgREST and disposable SQL regression coverage, including Storage and RPC boundaries.
-- [ ] Apply the order-rate-limit migration to hosted Staging and verify it with real Auth accounts.
+- [ ] Complete hosted Auth/JWT and browser acceptance for the already-migrated order-rate-limit and Storage controls using separate owner/manager/editor/customer identities.
 - [ ] Complete hosted browser tests with real customer and restaurant accounts.
 - [ ] Add table/seat references, table QR/session management and waiter/table assignment.
 - [ ] Select and integrate an approved payment provider: payment authorization, capture, cancellation, refund and reconciliation.
@@ -184,9 +184,9 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 2. The Cloudflare account has no DAWQLY Pages project, no custom domain/zone and no existing DAWQLY Worker. The unrelated `bybit-bridge` Worker was not modified.
 3. A demo-only Preview deployment workflow is prepared. It requires a user-owned Cloudflare API token in the GitHub Actions secret `CLOUDFLARE_API_TOKEN` and the account ID in `CLOUDFLARE_ACCOUNT_ID`. The current Cloudflare OAuth connection cannot manage API tokens; do not paste a token into chat.
 4. Production remains at its original two migrations and has no order tables/RPCs or business data.
-5. Staging is schema-only: it has zero Auth users, restaurants and menu records.
+5. Staging has the migrated schema and catalogue image bucket, but it still has zero Auth users, restaurants and menu records; no real images or orders exist.
 6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
-7. The seven Staging SECURITY DEFINER warnings have a repository-level function-by-function review and disposable negative tests; hosted Staging re-verification and an updated Advisor record remain outstanding.
+7. The seven Staging SECURITY DEFINER warnings have passed the merged function-by-function SQL review on hosted Staging; real Auth/browser acceptance and final documented exception sign-off remain outstanding.
 8. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
 
 ## Release sequence
