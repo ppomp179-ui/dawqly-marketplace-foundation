@@ -103,6 +103,7 @@ BEGIN
   FOREACH v_function IN ARRAY ARRAY[
     'public.admin_list_restaurants(text,text,integer,integer)'::regprocedure::oid,
     'public.admin_list_users(text,integer,integer)'::regprocedure::oid,
+    'public.admin_operational_overview()'::regprocedure::oid,
     'public.admin_grant_platform_admin(uuid)'::regprocedure::oid,
     'public.admin_revoke_platform_admin(uuid)'::regprocedure::oid,
     'public.admin_set_restaurant_publication(uuid,boolean)'::regprocedure::oid,

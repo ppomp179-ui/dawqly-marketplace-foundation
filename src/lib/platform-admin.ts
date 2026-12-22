@@ -45,6 +45,25 @@ export type PlatformAdminUserQuery = {
 
 export type PlatformRoleAuditAction = "GRANT_ADMIN" | "REVOKE_ADMIN";
 
+export type PlatformAdminOperationalOverview = {
+  generated_at: string;
+  registered_users: number;
+  guest_accounts: number;
+  platform_admins: number;
+  restaurants_total: number;
+  restaurants_published: number;
+  restaurants_unpublished: number;
+  restaurants_ready_to_publish: number;
+  orders_total: number;
+  orders_pending: number;
+  orders_in_progress: number;
+  orders_completed: number;
+  orders_cancelled: number;
+  orders_last_24h: number;
+  orders_delivery: number;
+  orders_dine_in: number;
+};
+
 export type PlatformRoleAuditEntry = {
   id: number;
   actor_user_id: string;
@@ -439,4 +458,52 @@ export async function fetchPlatformRoleAudit(
     });
   }
   return entries;
+}
+
+const OVERVIEW_COUNTERS = [
+  "registered_users",
+  "guest_accounts",
+  "platform_admins",
+  "restaurants_total",
+  "restaurants_published",
+  "restaurants_unpublished",
+  "restaurants_ready_to_publish",
+  "orders_total",
+  "orders_pending",
+  "orders_in_progress",
+  "orders_completed",
+  "orders_cancelled",
+  "orders_last_24h",
+  "orders_delivery",
+  "orders_dine_in",
+] as const;
+
+/** Aggregate, non-personal operational counters for the platform-admin dashboard. */
+export async function fetchPlatformAdminOperationalOverview(
+  config: PlatformAdminConfig,
+  fetcher: typeof fetch = fetch,
+): Promise<PlatformAdminOperationalOverview> {
+  const payload = await requestJson(
+    config,
+    "/rest/v1/rpc/admin_operational_overview",
+    { method: "POST", body: {} },
+    fetcher,
+  );
+  const row = Array.isArray(payload) ? payload[0] : payload;
+  if (
+    !isRecord(row) ||
+    typeof row["generated_at"] !== "string" ||
+    !Number.isFinite(Date.parse(row["generated_at"]))
+  ) {
+    throw new PlatformAdminError("The operational overview response is invalid.", "server");
+  }
+  const counters = {} as Record<(typeof OVERVIEW_COUNTERS)[number], number>;
+  for (const key of OVERVIEW_COUNTERS) {
+    const value = row[key];
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+      throw new PlatformAdminError("An operational overview counter is invalid.", "server");
+    }
+    counters[key] = value;
+  }
+  return { generated_at: row["generated_at"], ...counters };
 }

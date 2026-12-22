@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PlatformAdminOverview } from "@/components/admin/platform-admin-overview";
 import { PlatformAdminUsers } from "@/components/admin/platform-admin-users";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
@@ -247,6 +248,10 @@ export function PlatformAdminDashboard() {
 
       {access === "allowed" ? (
         <section className="mt-8 space-y-5">
+          {config ? (
+            <PlatformAdminOverview config={config} isArabic={isArabic} locale={locale} />
+          ) : null}
+
           <Card>
             <CardHeader>
               <CardTitle>{copy.status}</CardTitle>
