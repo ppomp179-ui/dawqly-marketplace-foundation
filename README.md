@@ -31,13 +31,13 @@ The presence of code or a route does not prove a hosted account can use it. Auth
 
 Project ref: mpgutfjcfuaudzddkuhw. Region eu-west-1. PostgreSQL 17.12. Status ACTIVE_HEALTHY.
 
-- Hosted migration ledger: 26 entries. The original historical ingredient-customisation split was preserved. The four recent forward migrations are order-submission rate limit, catalogue image Storage, platform-admin role management, and platform-admin operational overview.
+- Hosted migration ledger: 27 entries. The original historical ingredient-customisation split was preserved. The five recent forward migrations are order-submission rate limit, catalogue image Storage, platform-admin role management, platform-admin operational overview, and platform-role audit RLS init-plan optimization.
 - Public application tables: 20; RLS enabled on 20/20; no public application table without RLS.
 - The catalogue Storage bucket is dawqly-public-catalog, public object URLs enabled, 5 MiB maximum, JPEG/PNG/WebP/AVIF only. The bucket contains no objects.
 - Auth users, profiles, restaurants, memberships, branches, categories, menu items, orders, order items and platform-role audit rows are all zero. No real restaurant content has been imported.
 - SQL tests for platform-admin user listing, role grants/revocations, audit logging, ACLs and the operational overview passed. The full security-definer-rpc-review.sql function-by-function authorization/ACL suite also passed after the migrations were applied. All three suites use explicit transactions and ROLLBACK; post-test counts remained zero.
 - The four new platform-admin RPCs use SECURITY DEFINER with an empty fixed search_path; anon cannot execute them; authenticated execution is rechecked against a permanent Platform Admin inside each function.
-- Latest Supabase issue scan: no critical issues. It reports 11 authenticated-callable SECURITY DEFINER warnings, which are retained in the security register because these are intended API entry points protected by function-level authorization and SQL review. The RLS init-plan performance warning on the platform-role audit read policy was resolved by PR #98 and its hosted regression test passed. Fourteen unused-index notices are informational while Staging has no representative workload.
+- Latest Supabase issue scan: no critical issues. It reports 11 authenticated-callable SECURITY DEFINER warnings, which are retained in the security register because these are intended API entry points protected by function-level authorization and SQL review. The RLS init-plan performance warning on the platform-role audit read policy was resolved by PR #98 and its hosted regression test passed. Sixteen unused-index notices are informational while Staging has no representative workload.
 
 ### DAWQLY-Production
 
@@ -57,12 +57,13 @@ Main HEAD at the verified merge: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0.
 
 - PR #95: platform-admin user/role management and audited role changes, merged.
 - PR #96: aggregate platform-admin operational overview and dashboard UI, merged.
+- PR #98: platform-role audit RLS init-plan optimization with a forward migration, rollback, and regression test, merged and applied to Staging.
 - Main CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225983 — success.
 - Main local Supabase Auth/PostgREST integration: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225731 — success.
 - Main Cloudflare Worker compatibility dry run: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225758 — success.
 - Cloudflare Preview workflow: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225903 — skipped by the safety gate; this is not a deployment.
 
-The final PR #96 candidate passed its CI, SQL and local Supabase HTTP checks after a test-fixture correction. The earlier failed attempt was on a pre-correction commit and is not the final merged result.
+PR #98 passed all three PR workflows: general CI, disposable PostgreSQL migration/rollback verification, and local Supabase Auth/PostgREST integration. After merge, main CI run 51162096984 passed. Main local Supabase HTTP run 51162096787 initially hit a transient host-port collision (56432) while starting Docker; its retry then passed the complete migration-ledger, ACL, RLS, Auth/JWT, PostgREST, Storage, Delivery/Dine-in, concurrency, and cleanup sequence.
 
 ## Hosting and publication
 
@@ -80,7 +81,7 @@ The following remain future work: AI assistant and phone/WhatsApp call center; 3
 1. Create separately controlled Staging Auth identities for a permanent platform admin, restaurant owner, manager, editor, customer and non-member. The first platform-admin appointment is a trusted owner-only bootstrap action documented in docs/platform-admin-bootstrap.md.
 2. Complete hosted JWT/PostgREST/Storage/browser acceptance for all roles, catalogue image upload/delete and cross-tenant isolation.
 3. Add one genuinely approved pilot restaurant and its branches, hours, delivery zones, menu, modifiers, ingredients, prices and photos. Do not substitute fake sample data for real restaurant content.
-4. Fix the outstanding RLS init-plan performance warning through a new forward-only migration and regression test. Do not edit or rewrite migrations already applied.
+4. Keep the RLS init-plan regression test in CI; the warning was resolved by PR #98 and the forward migration is installed on Staging.
 5. Complete Production schema and ACL reconciliation, verify backups and rehearse restore/rollback. Do not run Production migrations as part of this work.
 6. Configure the Cloudflare Preview secret/variable in GitHub secure settings, then deliberately run the guarded Preview deployment and verify public routes, HTTPS, logs and rollback.
 7. Perform Android/mobile, weak-network, accessibility and end-to-end order QA on Staging. Keep live checkout and public launch disabled until owner approval.
@@ -103,7 +104,7 @@ Do not edit src/routeTree.gen.ts; TanStack Router generates it. Never place serv
 
 - ARCHITECTURE.md — architecture and integration boundaries.
 - roadmap.md — current phase status and release sequence.
-- docs/staging-acceptance-2026-12-22.md — hosted Staging evidence, including the post-PR #95/#96 update.
+- docs/staging-acceptance-2026-12-22.md — hosted Staging evidence, including the post-PR #95/#96/#98 update.
 - docs/verified-project-state-2026-12-22-after-pr98.md — detailed current-state audit.
 - docs/catalog-image-storage.md — catalogue image contract and Staging/browser acceptance.
 - docs/platform-admin-bootstrap.md — trusted first-admin bootstrap procedure.
