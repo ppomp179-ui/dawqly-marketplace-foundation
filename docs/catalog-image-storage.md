@@ -17,7 +17,7 @@ This feature adds public restaurant-cover and menu-item images to the live catal
 
 The browser adapter accepts only a Supabase publishable/anon key and the current matching authenticated user JWT. It rejects service-role/secret keys, non-image MIME types, mismatched file signatures, oversized files, unsafe project origins and cross-tenant paths.
 
-The restaurant workspace uploads the new object, updates the row's image path, then best-effort deletes the previous object. If saving the new DB reference fails, it best-effort deletes the newly uploaded object. A leftover object after a failed cleanup is an orphan, not an active database reference; a future maintenance job can identify orphans safely.
+The restaurant workspace uploads a new immutable object, saves the row's image path, then best-effort deletes the previous object. If the save request fails after upload, the new object is retained until the row can be checked: a network error may occur after the database committed the reference but before the browser received its response. Keeping a possible orphan is safer than deleting an object that a live row may already reference. A future maintenance job can identify genuinely unreferenced objects safely.
 
 Public directory and restaurant detail pages render only image paths validated against the restaurant UUID. Missing images stay missing; the live catalogue never silently falls back to demo artwork.
 
