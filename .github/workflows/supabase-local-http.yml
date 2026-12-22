@@ -86,7 +86,7 @@ jobs:
           {
             echo "SUPABASE_URL=$API_URL"
             echo "SUPABASE_ANON_KEY=$ANON_KEY"
-            echo "DB_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres"
+            echo "DB_URL=postgresql://postgres:postgres@127.0.0.1:56432/postgres"
           } >> "$GITHUB_ENV"
           echo "Local stack endpoints exported."
 
