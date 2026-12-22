@@ -186,28 +186,10 @@ END
 $outsider$;
 RESET ROLE;
 
--- Supabase Storage intentionally blocks direct SQL deletion from storage.objects.
--- Disable only that protection trigger inside this disposable, rollback-only transaction
--- so this test can isolate the table's RLS DELETE policy. The production Storage API
--- continues to use the trigger normally; this test restores it immediately afterwards.
-DO $disable_storage_delete_guard$
-DECLARE
-  v_trigger_name text;
-BEGIN
-  FOR v_trigger_name IN
-    SELECT trigger_row.tgname
-    FROM pg_trigger AS trigger_row
-    JOIN pg_proc AS trigger_function ON trigger_function.oid = trigger_row.tgfoid
-    JOIN pg_namespace AS trigger_schema ON trigger_schema.oid = trigger_function.pronamespace
-    WHERE trigger_row.tgrelid = 'storage.objects'::regclass
-      AND trigger_schema.nspname = 'storage'
-      AND trigger_function.proname = 'protect_delete'
-      AND trigger_row.tgenabled <> 'D'
-  LOOP
-    EXECUTE format('ALTER TABLE storage.objects DISABLE TRIGGER %I', v_trigger_name);
-  END LOOP;
-END
-$disable_storage_delete_guard$;
+-- Supabase Storage's protect_delete() guard supports this transaction-local test setting.
+-- It permits these direct metadata deletes for the disposable RLS test without disabling
+-- Storage's trigger. The setting is rolled back with the test transaction.
+SET LOCAL storage.allow_delete_query = 'true';
 
 -- The editor can delete menu images in the editor's own restaurant, but not covers.
 SET LOCAL ROLE authenticated;
@@ -235,24 +217,6 @@ END
 $delete_denials$;
 RESET ROLE;
 
-DO $enable_storage_delete_guard$
-DECLARE
-  v_trigger_name text;
-BEGIN
-  FOR v_trigger_name IN
-    SELECT trigger_row.tgname
-    FROM pg_trigger AS trigger_row
-    JOIN pg_proc AS trigger_function ON trigger_function.oid = trigger_row.tgfoid
-    JOIN pg_namespace AS trigger_schema ON trigger_schema.oid = trigger_function.pronamespace
-    WHERE trigger_row.tgrelid = 'storage.objects'::regclass
-      AND trigger_schema.nspname = 'storage'
-      AND trigger_function.proname = 'protect_delete'
-      AND trigger_row.tgenabled = 'D'
-  LOOP
-    EXECUTE format('ALTER TABLE storage.objects ENABLE TRIGGER %I', v_trigger_name);
-  END LOOP;
-END
-$enable_storage_delete_guard$;
 
 -- Public images can be fetched by their public Storage URL, but the Storage
 -- object listing remains closed to client roles through the table API.
