@@ -29,6 +29,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - Table/seat assignment and table QR/session management are not implemented. Payment gateway/capture/refund, courier assignment/location tracking, automated restaurant/customer notifications, AI phone/WhatsApp agent and 3D/AR menu viewer are not implemented as operational services.
 - The PWA provides a cached static shell and offline fallback only. It does not persist private records or support offline ordering/synchronization.
 - Public deployment and production publication have not been verified.
+- Catalogue image Storage is not enabled on hosted projects until its migration and bucket are applied and accepted on Staging.
 - Catalogue image upload is not operational on hosted projects until the image migration and public bucket are applied and verified on Staging.
 
 ## Verified backend state (2026-12-22 after PR #92)
