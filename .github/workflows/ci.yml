@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   validate:
@@ -49,17 +49,3 @@ jobs:
 
       - name: Test
         run: bun run test
-
-      - name: Apply canonical Markdown formatting on the PR branch (temporary)
-        if: always()
-        run: |
-          git fetch origin "${GITHUB_HEAD_REF}"
-          git checkout -B "${GITHUB_HEAD_REF}" "origin/${GITHUB_HEAD_REF}"
-          bunx prettier --write README.md roadmap.md docs/staging-acceptance-2026-12-22.md docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/catalog-image-storage.md docs/verified-project-state-2026-12-22-after-pr98.md --config .prettierrc
-          if ! git diff --quiet -- README.md roadmap.md docs/staging-acceptance-2026-12-22.md docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/catalog-image-storage.md docs/verified-project-state-2026-12-22-after-pr98.md; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add README.md roadmap.md docs/staging-acceptance-2026-12-22.md docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/catalog-image-storage.md docs/verified-project-state-2026-12-22-after-pr98.md
-            git commit -m "docs: apply canonical Prettier formatting"
-            git push origin "HEAD:${GITHUB_HEAD_REF}"
-          fi
