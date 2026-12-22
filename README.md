@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-22 after PR #98 and hosted Staging rollout.** Current main at the start of this verification: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0. PRs #89, #90, #92, #94, #95, #96 and #98 are merged. The repository contains 26 ordered migration files. DAWQLY-Staging now has 27 migration-ledger entries (the additional historical entry is preserved) and all 26 repository migrations are represented. Platform-admin role/operations and RLS init-plan optimization migrations were applied to Staging and their SQL regression tests passed. Production remains on its original two migration entries and was not changed. The application is **not ready for public launch or live customer orders**.
+> **Verified 2026-12-22 after PR #98 and hosted Staging rollout.** Current main at this update: 91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a. PRs #89, #90, #92, #94, #95, #96, #98 and #101 are merged. The repository contains 26 ordered migration files. DAWQLY-Staging now has 27 migration-ledger entries (the additional historical entry is preserved) and all 26 repository migrations are represented. Platform-admin role/operations and RLS init-plan optimization migrations were applied to Staging and their SQL regression tests passed. Production remains on its original two migration entries and was not changed. The application is **not ready for public launch or live customer orders**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. It uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4, with Supabase PostgreSQL/Auth/Storage for hosted data and identity.
 
@@ -18,7 +18,7 @@ Demo mode remains the default and must not be mistaken for live data. Implemente
 - CAPTCHA-protected Supabase Anonymous Auth foundation for guest checkout, gated by default-off flags and a public Turnstile site key.
 - Customer profile and private saved-address CRUD with ownership policies.
 - Read-only customer order history and order/item snapshots.
-- Live cart UI with separate delivery and dine-in secure RPC paths. The server derives prices and totals; the client does not set the authoritative amount. Live order submission remains disabled until every release gate is accepted.
+- Live cart UI with separate delivery and dine-in secure RPC paths. The server derives prices and totals; the client does not set the authoritative amount. Client-side phone validation accepts spaced international formats and is covered by PR #101. Live order submission remains disabled until every release gate is accepted.
 - Restaurant workspace for branches, menu categories/items, ingredients, modifier groups/options, business hours, delivery zones, dine-in settings, role-gated order queue and status audit.
 - Platform-admin restaurant moderation, publication-readiness metrics, user/role management with an audit trail, and an aggregate-only operations overview.
 - Tenant-scoped restaurant cover and menu-item image upload/rendering. The public catalogue bucket is only for deliberately public food/catalogue imagery.
@@ -57,6 +57,7 @@ Main HEAD at the verified merge: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0.
 
 - PR #95: platform-admin user/role management and audited role changes, merged.
 - PR #96: aggregate platform-admin operational overview and dashboard UI, merged.
+- PR #101: corrected checkout phone validation for international numbers containing spaces, merged with a component regression test.
 - PR #98: platform-role audit RLS init-plan optimization with a forward migration, rollback, and regression test, merged and applied to Staging.
 - Main CI: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225983 — success.
 - Main local Supabase Auth/PostgREST integration: https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51148225731 — success.
@@ -104,7 +105,7 @@ Do not edit src/routeTree.gen.ts; TanStack Router generates it. Never place serv
 
 - ARCHITECTURE.md — architecture and integration boundaries.
 - roadmap.md — current phase status and release sequence.
-- docs/staging-acceptance-2026-12-22.md — hosted Staging evidence, including the post-PR #95/#96/#98 update.
+- docs/staging-acceptance-2026-12-22.md — hosted Staging evidence, including the post-PR #95/#96/#98/#101 update.
 - docs/verified-project-state-2026-12-22-after-pr98.md — detailed current-state audit.
 - docs/catalog-image-storage.md — catalogue image contract and Staging/browser acceptance.
 - docs/platform-admin-bootstrap.md — trusted first-admin bootstrap procedure.
