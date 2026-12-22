@@ -213,6 +213,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-definer-rpc.sql
 
+      - name: Review all SECURITY DEFINER RPCs and accepted exceptions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/security-definer-rpc-review.sql
+
       - name: Verify simultaneous retries create exactly one order
         run: |
           set -euo pipefail
