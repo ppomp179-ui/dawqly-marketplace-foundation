@@ -848,9 +848,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
 
   it("saves a tenant-owned menu image path and rejects cross-tenant paths", async () => {
     const imagePath = `${RESTAURANT_ID}/menu-items/a1000000-0000-4000-8000-000000000009.webp`;
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ ...ITEM, image_path: imagePath }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ ...ITEM, image_path: imagePath }]));
     const updated = await updateWorkspaceMenuItem(
       CONFIG,
       RESTAURANT_ID,
@@ -870,7 +870,10 @@ describe("restaurant workspace feature gate and data adapter", () => {
         CONFIG,
         RESTAURANT_ID,
         ITEM_ID,
-        { image_path: "a1990000-0000-4000-8000-000000000099/menu-items/a1000000-0000-4000-8000-000000000009.webp" },
+        {
+          image_path:
+            "a1990000-0000-4000-8000-000000000099/menu-items/a1000000-0000-4000-8000-000000000009.webp",
+        },
         2,
         invalid,
       ),
@@ -880,9 +883,9 @@ describe("restaurant workspace feature gate and data adapter", () => {
 
   it("updates only the current restaurant cover reference and rejects another tenant path", async () => {
     const imagePath = `${RESTAURANT_ID}/restaurants/a1000000-0000-4000-8000-000000000009.webp`;
-    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(
-      jsonResponse([{ id: RESTAURANT_ID, cover_image_path: imagePath }]),
-    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse([{ id: RESTAURANT_ID, cover_image_path: imagePath }]));
     await expect(
       updateWorkspaceRestaurantCoverImage(CONFIG, RESTAURANT_ID, imagePath, fetcher),
     ).resolves.toBe(imagePath);
