@@ -1,27 +1,21 @@
 -- Public restaurant/menu imagery with tenant-scoped Storage policies.
--- Bucket settings are declared in supabase/config.toml and seeded by Supabase CLI.
--- Never create/delete Storage objects by editing storage.objects through SQL.
+-- Bucket settings are also declared in supabase/config.toml for reproducible local setup.
+-- This migration idempotently provisions the bucket metadata; it never edits Storage object bytes.
 BEGIN;
 
-DO $bucket$
-BEGIN
-  IF NOT EXISTS (
-    SELECT 1
-    FROM storage.buckets
-    WHERE id = 'dawqly-public-catalog'
-      AND name = 'dawqly-public-catalog'
-      AND public IS TRUE
-      AND file_size_limit = 5242880
-      AND allowed_mime_types @> ARRAY[
-        'image/jpeg', 'image/png', 'image/webp', 'image/avif'
-      ]::text[]
-      AND cardinality(allowed_mime_types) = 4
-  ) THEN
-    RAISE EXCEPTION
-      'Storage bucket dawqly-public-catalog is missing or has unsafe settings; seed the bucket declared in supabase/config.toml before applying this migration';
-  END IF;
-END
-$bucket$;
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+  'dawqly-public-catalog',
+  'dawqly-public-catalog',
+  true,
+  5242880,
+  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/avif']::text[]
+)
+ON CONFLICT (id) DO UPDATE
+SET name = EXCLUDED.name,
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 ALTER TABLE public.restaurants
   ADD COLUMN cover_image_path text;
