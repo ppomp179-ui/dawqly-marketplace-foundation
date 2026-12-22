@@ -20,6 +20,7 @@ DECLARE
     'dawqly_private.is_platform_admin()',
     'public.admin_grant_platform_admin(p_user_id uuid)',
     'public.admin_list_restaurants(p_status text, p_search text, p_limit integer, p_offset integer)',
+    'public.admin_operational_overview()',
     'public.admin_list_users(p_search text, p_limit integer, p_offset integer)',
     'public.admin_revoke_platform_admin(p_user_id uuid)',
     'public.admin_set_restaurant_publication(p_restaurant_id uuid, p_is_published boolean)',
@@ -80,8 +81,8 @@ BEGIN
   FROM pg_catalog.pg_proc AS p
   JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
   WHERE p.prosecdef AND n.nspname IN ('public', 'dawqly_private');
-  IF v_definer_count <> 19 THEN
-    RAISE EXCEPTION 'Expected 19 reviewed SECURITY DEFINER functions, found %', v_definer_count;
+  IF v_definer_count <> 20 THEN
+    RAISE EXCEPTION 'Expected 20 reviewed SECURITY DEFINER functions, found %', v_definer_count;
   END IF;
 
   SELECT count(*) INTO v_authenticated_count
@@ -245,6 +246,12 @@ BEGIN
 
   v_rejected := false;
   BEGIN
+    PERFORM * FROM public.admin_operational_overview();
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'admin_operational_overview accepted a missing subject'; END IF;
+
+  v_rejected := false;
+  BEGIN
     PERFORM public.admin_grant_platform_admin('c1000000-0000-4000-8000-000000000002');
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'admin_grant_platform_admin accepted a missing subject'; END IF;
@@ -373,6 +380,12 @@ BEGIN
     PERFORM * FROM public.admin_list_users(null, 10, 0);
   EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
   IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer listed platform users'; END IF;
+
+  v_rejected := false;
+  BEGIN
+    PERFORM * FROM public.admin_operational_overview();
+  EXCEPTION WHEN SQLSTATE '42501' THEN v_rejected := true; END;
+  IF NOT v_rejected THEN RAISE EXCEPTION 'Non-admin customer read the operational overview'; END IF;
 
   v_rejected := false;
   BEGIN

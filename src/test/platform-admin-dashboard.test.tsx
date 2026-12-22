@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+  fetchPlatformAdminOperationalOverview: vi.fn(),
   fetchPlatformAdminRestaurants: vi.fn(),
   fetchPlatformAdminUsers: vi.fn(),
   fetchPlatformRoleAudit: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/contexts/auth-context", () => ({ useAuth: mocks.useAuth }));
 vi.mock("@/contexts/locale-context", () => ({ useLocale: mocks.useLocale }));
 vi.mock("@/lib/platform-admin", () => ({
+  fetchPlatformAdminOperationalOverview: mocks.fetchPlatformAdminOperationalOverview,
   fetchPlatformAdminRestaurants: mocks.fetchPlatformAdminRestaurants,
   fetchPlatformAdminUsers: mocks.fetchPlatformAdminUsers,
   fetchPlatformRoleAudit: mocks.fetchPlatformRoleAudit,
@@ -75,6 +77,24 @@ describe("PlatformAdminDashboard publication readiness", () => {
     mocks.isCurrentUserPlatformAdmin.mockReset().mockResolvedValue(true);
     mocks.fetchPlatformAdminRestaurants.mockReset().mockResolvedValue(RESTAURANTS);
     mocks.setPlatformRestaurantPublication.mockReset().mockResolvedValue(undefined);
+    mocks.fetchPlatformAdminOperationalOverview.mockReset().mockResolvedValue({
+      generated_at: "2026-12-22T10:00:00Z",
+      registered_users: 12,
+      guest_accounts: 3,
+      platform_admins: 2,
+      restaurants_total: 5,
+      restaurants_published: 2,
+      restaurants_unpublished: 3,
+      restaurants_ready_to_publish: 1,
+      orders_total: 40,
+      orders_pending: 4,
+      orders_in_progress: 6,
+      orders_completed: 25,
+      orders_cancelled: 5,
+      orders_last_24h: 9,
+      orders_delivery: 31,
+      orders_dine_in: 7,
+    });
     mocks.fetchPlatformAdminUsers.mockReset().mockResolvedValue([]);
     mocks.fetchPlatformRoleAudit.mockReset().mockResolvedValue([]);
     mocks.setPlatformAdminRole.mockReset().mockResolvedValue(true);
@@ -115,6 +135,21 @@ describe("PlatformAdminDashboard publication readiness", () => {
     expect(mocks.fetchPlatformAdminRestaurants).toHaveBeenCalledWith(
       expect.objectContaining({ userId: USER_ID }),
       expect.objectContaining({ limit: 51, offset: 0 }),
+    );
+  });
+
+  it("shows aggregate operational counters for platform administrators", async () => {
+    render(<PlatformAdminDashboard />);
+
+    expect(await screen.findByText("Operational reports")).toBeInTheDocument();
+    expect(await screen.findByText("Registered accounts")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("Total orders")).toBeInTheDocument();
+    expect(screen.getByText("40")).toBeInTheDocument();
+    expect(screen.getByText("Orders in last 24h")).toBeInTheDocument();
+    expect(screen.getByText("9")).toBeInTheDocument();
+    expect(mocks.fetchPlatformAdminOperationalOverview).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: USER_ID }),
     );
   });
 

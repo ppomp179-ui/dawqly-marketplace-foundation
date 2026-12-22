@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   PlatformAdminError,
+  fetchPlatformAdminOperationalOverview,
   fetchPlatformAdminRestaurants,
   fetchPlatformAdminUsers,
   fetchPlatformRoleAudit,
@@ -293,5 +294,61 @@ describe("platform admin user and role management", () => {
     await expect(fetchPlatformRoleAudit(CONFIG, 10, malformed)).rejects.toMatchObject({
       code: "server",
     });
+  });
+});
+
+const OVERVIEW_ROW = {
+  generated_at: "2026-12-22T10:00:00Z",
+  registered_users: 12,
+  guest_accounts: 3,
+  platform_admins: 2,
+  restaurants_total: 5,
+  restaurants_published: 2,
+  restaurants_unpublished: 3,
+  restaurants_ready_to_publish: 1,
+  orders_total: 40,
+  orders_pending: 4,
+  orders_in_progress: 6,
+  orders_completed: 25,
+  orders_cancelled: 5,
+  orders_last_24h: 9,
+  orders_delivery: 31,
+  orders_dine_in: 9,
+};
+
+describe("platform admin operational overview", () => {
+  it("reads aggregate operational counters through the admin-only RPC", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([OVERVIEW_ROW]));
+    await expect(fetchPlatformAdminOperationalOverview(CONFIG, fetcher)).resolves.toEqual(
+      OVERVIEW_ROW,
+    );
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(new URL(String(url)).pathname).toBe("/rest/v1/rpc/admin_operational_overview");
+    expect(init?.method).toBe("POST");
+  });
+
+  it("rejects malformed, negative or incomplete overview counters", async () => {
+    for (const payload of [
+      null,
+      [],
+      { ...OVERVIEW_ROW, generated_at: "not-a-date" },
+      { ...OVERVIEW_ROW, orders_total: -1 },
+      { ...OVERVIEW_ROW, orders_total: 1.5 },
+      { ...OVERVIEW_ROW, orders_total: "40" },
+      { ...OVERVIEW_ROW, guest_accounts: undefined },
+    ]) {
+      const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse(payload));
+      await expect(fetchPlatformAdminOperationalOverview(CONFIG, fetcher)).rejects.toMatchObject({
+        code: "server",
+      });
+    }
+  });
+
+  it("surfaces backend denial without retrying as a public request", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse({}, 403));
+    await expect(fetchPlatformAdminOperationalOverview(CONFIG, fetcher)).rejects.toMatchObject({
+      code: "auth",
+    });
+    expect(fetcher).toHaveBeenCalledTimes(1);
   });
 });
