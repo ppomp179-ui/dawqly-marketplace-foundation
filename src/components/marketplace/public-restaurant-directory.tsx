@@ -197,34 +197,34 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
                 "restaurant-cover",
               );
               return (
-              <Link
-                key={restaurant.id}
-                to="/restaurants/$slug"
-                params={{ slug: restaurant.slug }}
-                className="rounded-2xl border border-border bg-card p-6 transition hover:border-primary/40 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              >
-                {coverImageUrl ? (
-                  <img
-                    src={coverImageUrl}
-                    alt={locale === "ar" ? restaurant.name_ar : restaurant.name_en}
-                    loading="lazy"
-                    decoding="async"
-                    className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
-                  />
-                ) : null}
-                <h2 className="text-xl font-bold text-primary">
-                  {locale === "ar" ? restaurant.name_ar : restaurant.name_en}
-                </h2>
-                {(locale === "ar" ? restaurant.description_ar : restaurant.description_en) ? (
-                  <p className="mt-3 line-clamp-3 text-sm leading-7 text-muted-foreground">
-                    {locale === "ar" ? restaurant.description_ar : restaurant.description_en}
+                <Link
+                  key={restaurant.id}
+                  to="/restaurants/$slug"
+                  params={{ slug: restaurant.slug }}
+                  className="rounded-2xl border border-border bg-card p-6 transition hover:border-primary/40 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+                >
+                  {coverImageUrl ? (
+                    <img
+                      src={coverImageUrl}
+                      alt={locale === "ar" ? restaurant.name_ar : restaurant.name_en}
+                      loading="lazy"
+                      decoding="async"
+                      className="mb-4 aspect-[16/10] w-full rounded-xl object-cover"
+                    />
+                  ) : null}
+                  <h2 className="text-xl font-bold text-primary">
+                    {locale === "ar" ? restaurant.name_ar : restaurant.name_en}
+                  </h2>
+                  {(locale === "ar" ? restaurant.description_ar : restaurant.description_en) ? (
+                    <p className="mt-3 line-clamp-3 text-sm leading-7 text-muted-foreground">
+                      {locale === "ar" ? restaurant.description_ar : restaurant.description_en}
+                    </p>
+                  ) : null}
+                  <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
+                    <span>{t.liveCatalogCurrency}: </span>
+                    <b dir="ltr">{restaurant.currency_code}</b>
                   </p>
-                ) : null}
-                <p className="mt-5 border-t border-border pt-4 text-xs text-muted-foreground">
-                  <span>{t.liveCatalogCurrency}: </span>
-                  <b dir="ltr">{restaurant.currency_code}</b>
-                </p>
-              </Link>
+                </Link>
               );
             })}
           </div>
