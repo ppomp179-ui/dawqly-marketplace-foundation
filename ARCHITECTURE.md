@@ -25,7 +25,7 @@ Required browser-safe build variables:
 - VITE_SUPABASE_PUBLISHABLE_KEY
 - VITE_DAWQLY_CATALOG_MODE=live
 
-The adapter uses bounded, explicit, read-only PostgREST queries. It selects published restaurant, branch, category, menu-item and modifier data only. The database RLS policy is the security boundary; client filters are not authorization. Missing configuration, request failures and empty results are shown as explicit states. Live mode never falls back to fictional records.
+The adapter uses bounded, explicit, read-only PostgREST queries. It selects published restaurant, branch, category, menu-item and modifier data. Optional restaurant covers and menu-item images are delivered from the dedicated public catalogue Storage bucket; only deliberately public restaurant/menu imagery belongs there. The database RLS policy is the security boundary; client filters are not authorization. Missing configuration, request failures and empty results are shown as explicit states. Live mode never falls back to fictional records.
 
 The live catalogue remains read-only for browsing. The /cart route exposes a separately gated live cart and authenticated checkout form when the relevant build-time flags are enabled; order submission must remain disabled until the order migrations are staged and deployed.
 
@@ -46,16 +46,9 @@ TanStack Router owns route generation. Do not edit `src/routeTree.gen.ts` by han
 
 The Supabase foundation schema provides the catalogue and tenant model: restaurants, branches, categories, menu items, ingredients, modifier groups/options, business hours, delivery zones, profiles, memberships, roles, audit events and currencies.
 
-The repository also contains reviewed future migrations for:
+The repository now contains 23 ordered migrations. In addition to the foundation schema, they provide secure order/order-item storage, server-authoritative delivery and dine-in checkout, order lifecycle/audit, currency and checkout hardening, function/table ACL restrictions, restaurant-creation and per-account order rate limits, Auth profiles/addresses, tenant-scoped catalogue image paths and Storage RLS. The image bucket is configured as public only for approved restaurant/menu imagery; private customer files must use a separate private bucket. The order limiter is applied by a database trigger and shares the account quota across delivery and dine-in submissions.
 
-1. Secure order/order-item storage plus server-authoritative submit_order and role-checked status transitions.
-2. Checkout/currency hardening.
-3. Fixed search_path and function ACL hardening.
-4. Least-privilege public table/sequence/function grants and future default privileges.
-5. A per-account limit of three self-service restaurant creations per rolling 24 hours.
-6. Restaurant-managed delivery handoff and actor-bound order-status audit records with previous/next states.
-
-Those later migrations are code-reviewed and exercised in disposable PostgreSQL/local Supabase CI, but are **not deployed to the connected Production database**. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, and no Auth users or restaurant records. The repository now also contains a restaurant delivery lifecycle migration adding an explicit out_for_delivery handoff before completion; it too is not deployed to Production.
+The full migration/test sequence is exercised in disposable PostgreSQL and local Supabase Auth/PostgREST CI. This is not a hosted rollout: DAWQLY-Staging still records 22 historical migrations, has no restaurant/customer/order data, and has not received the order-rate-limit or catalogue-image migrations. Production still records only the two foundation migrations. It has no orders tables or checkout RPCs, no catalogue image bucket/columns and no Auth users or restaurant records.
 
 The Production privilege state is also not yet at the repository's intended least-privilege state: direct catalog inspection found broad anon and authenticated table ACLs, including TRUNCATE. RLS does not cover TRUNCATE. The least-privilege migration must be validated against a dedicated staging schema before any Production rollout. See docs/production-release-gates-2026-12-19.md.
 
@@ -85,6 +78,7 @@ The master product direction includes capabilities that are not operational toda
 - Platform administration for onboarding, moderation, users, roles, plans and reporting.
 - Staff invitations and membership-management workflows.
 - Payment gateway integration, payment capture/refund and settlement.
+- A 3D/AR menu viewer and its approved 3D asset pipeline.
 - Automated notifications and operational monitoring.
 - Courier assignment, courier workflows and GPS tracking.
 - AI-assisted phone and WhatsApp call centre with verified provider webhooks and human escalation.
@@ -94,20 +88,21 @@ The restaurant dashboard and manual delivery-status handoff already exist in cod
 ## 7. Delivery phases and release gates
 
 - **Phase 0–1 — foundation and visual marketplace:** complete as a demo.
-- **Phase 2A — public catalogue:** implemented in code; needs verified least-privilege Production ACLs, approved records and deployment configuration.
+- **Phase 2A — public catalogue:** reader, bilingual directory/detail and tenant-scoped catalogue image upload/display code are implemented; approved Staging data, hosted Storage acceptance and deployment configuration remain outstanding.
 - **Phase 2B — Auth, customer profile, addresses and gated restaurant onboarding:** implemented in code; hosted Staging and Production enablement remain blocked.
-- **Phase 3 — cart, secure checkout, order queue and tracking:** gated cart/checkout, order queue and lifecycle UI exist; required migrations are absent from Production.
+- **Phase 3 — cart, secure checkout and restaurant order operations:** gated cart/checkout, delivery and dine-in RPCs, order queue/lifecycle, idempotency and per-account rate limits exist in code; the required migrations are absent from hosted Production.
 - **Phase 4 — platform administration and operations:** core restaurant workspace exists; platform administration, notifications and operational tooling remain incomplete.
 - **Phase 5 — phone/WhatsApp AI workflow:** not implemented.
+- **3D/AR menus:** not implemented; requires a separate specification, 3D assets, device-performance testing and an accessible non-3D fallback.
 
 Production release requires, at minimum:
 
 1. A dedicated hosted staging environment or an explicitly approved alternative with real Supabase Auth/PostgREST.
 2. Reconcile the exact Production migration ledger and apply the reviewed migration chain in order.
 3. Resolve the broad Production table ACLs using the tested least-privilege migration; verify effective grants and future defaults.
-4. Apply the restaurant creation quota and re-test the RPC against real Auth identities.
+4. Apply the restaurant-creation and order-submission rate-limit migrations and re-test them against real Auth identities.
 5. Re-run Supabase Security Advisor and tenant authorization tests.
 6. Seed approved restaurant data using an authorized process.
-7. Verify customer/restaurant authentication and dashboard flows on hosted Staging; UI code exists but is not production-enabled.
+7. Verify customer/restaurant authentication, restaurant/menu image upload, public catalogue reads and dashboard flows on hosted Staging; UI code exists but is not production-enabled.
 8. Enable checkout only after order schema/RPC and hosted HTTP tests pass.
 9. Confirm hosting, environment variables, monitoring, backup, rollback and operational support.
