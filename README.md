@@ -62,6 +62,7 @@ The current `main` HEAD is `d4d9e7830282ca26711759291ce85ae755beb71a`. PRs #89, 
 - PR #92's exact merged source SHA `980d38caf5204cc8b7674435be520accaf66ae20` passed all four checks: 36 test files / 267 unit tests, PostgreSQL migration/RLS/rollback, local Supabase Auth/PostgREST/Storage, and Cloudflare dry run.
 
 Hosted Supabase state remains read-only and unchanged after the merge:
+
 - Staging: `ACTIVE_HEALTHY`, PostgreSQL 17.12, 22 migration-ledger entries, zero restaurants/branches/menu items/profiles/memberships/orders/order items. The order rate-limit and catalogue-image migrations are not applied.
 - Production: `ACTIVE_HEALTHY`, PostgreSQL 17.12, only the original two migration entries, no business data and no order schema.
 - Both hosted projects lack `cover_image_path`, `image_path` and the `dawqly-public-catalog` bucket.
@@ -70,7 +71,7 @@ Hosted Supabase state remains read-only and unchanged after the merge:
 Cloudflare's Worker inventory contains only the unrelated `bybit-bridge`; no DAWQLY Worker has been deployed. The Preview workflow needs `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and explicit opt-in. The token must be stored only in GitHub's secure settings, never in chat or source control.
 
 **Release decision:** code foundations for marketplace browsing, secure delivery/dine-in orders, account-level order caps and catalogue-image uploads are merged. The platform is still not ready for live customer orders: hosted schema migrations, Auth/browser acceptance, real restaurant data, public preview deployment and operational payments/notifications remain outstanding. AI phone/WhatsApp and 3D/AR services are not implemented.
- 
+
 ## Historical verification — 2026-12-21 after PR #83
 
 The current main HEAD is `805b070e586b94c206162d5aa4c51dc93cb8a8d5`, a documentation-only verification update after PR #83. The latest application/hosting merge is PR #83 at `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. PRs #79–#83 are merged.
