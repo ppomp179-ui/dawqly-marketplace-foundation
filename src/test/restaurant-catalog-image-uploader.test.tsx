@@ -55,9 +55,7 @@ describe("RestaurantCatalogImageUploader", () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(NEW_PATH));
 
     expect(deleteCatalogImage).not.toHaveBeenCalled();
-    await waitFor(() =>
-      expect(screen.getByRole("alert")).toHaveTextContent("حدّث الصفحة للتحقق"),
-    );
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("حدّث الصفحة للتحقق"));
   });
 
   it("removes the previous object only after the new catalog reference is saved", async () => {
@@ -80,12 +78,7 @@ describe("RestaurantCatalogImageUploader", () => {
     });
 
     await waitFor(() =>
-      expect(deleteCatalogImage).toHaveBeenCalledWith(
-        CONFIG,
-        RESTAURANT_ID,
-        OLD_PATH,
-        "menu-item",
-      ),
+      expect(deleteCatalogImage).toHaveBeenCalledWith(CONFIG, RESTAURANT_ID, OLD_PATH, "menu-item"),
     );
     expect(onSaved).toHaveBeenCalledWith(NEW_PATH);
     await waitFor(() => expect(screen.getByText("تم رفع الصورة وحفظها.")).toBeInTheDocument());
