@@ -23,6 +23,7 @@ import {
   updateWorkspaceBranch,
   updateWorkspaceCategory,
   updateWorkspaceMenuItem,
+  updateWorkspaceRestaurantCoverImage,
   type RestaurantRole,
   type RestaurantWorkspaceConfig,
   type WorkspaceBranch,
