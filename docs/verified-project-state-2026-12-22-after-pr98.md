@@ -1,14 +1,10 @@
 # DAWQLY — تقرير التحقق الهندسي بعد PR #98
 
-**تاريخ التحقق:** 22 ديسمبر 2026
-
-**المستودع:** ppomp179-ui/dawqly-marketplace-foundation
-
-**main HEAD:** 20eefb2792edbb84a2e5d9d428c22f5c27617bc0
-
-**بيئة Staging:** DAWQLY-Staging / mpgutfjcfuaudzddkuhw
-
-**بيئة Production:** DAWQLY-Production / ryilcsjaeykbtkcdmncr
+**تاريخ التحقق:** 22 ديسمبر 2026  
+**المستودع:** ppomp179-ui/dawqly-marketplace-foundation  
+**main HEAD:** 20eefb2792edbb84a2e5d9d428c22f5c27617bc0  
+**Staging:** DAWQLY-Staging / mpgutfjcfuaudzddkuhw  
+**Production:** DAWQLY-Production / ryilcsjaeykbtkcdmncr
 
 ## الحكم التنفيذي
 
