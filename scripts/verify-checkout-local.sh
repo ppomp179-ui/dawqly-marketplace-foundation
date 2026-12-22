@@ -93,7 +93,8 @@ for migration in \
   20261221200000_publication_guard_advisory_lock.sql \
   20261221210000_platform_admin_publication_readiness_metrics.sql \
   20261221220000_align_ingredient_snapshot_contract.sql \
-  20261221230000_order_submission_rate_limit.sql; do
+  20261221230000_order_submission_rate_limit.sql \
+  20261222100000_catalog_image_storage.sql; do
   echo "  -> $migration"
   "${PSQL[@]}" -f "$ROOT_DIR/db/migrations/$migration" >/dev/null
 done
@@ -117,6 +118,7 @@ echo "Running ACL, schema, tenant, checkout, lifecycle and function-boundary tes
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/platform-admin-moderation.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/restaurant-publication-readiness.sql"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/order-submission-rate-limit.sql"
+"${PSQL[@]}" -f "$ROOT_DIR/db/tests/catalog-image-storage.sql"
 
 echo "Running two parallel retry submissions with one request key"
 "${PSQL[@]}" -f "$ROOT_DIR/db/tests/secure-checkout-ci-concurrency-seed.sql" >/dev/null
@@ -138,6 +140,7 @@ ORDER_COUNT=$("${PSQL[@]}" -qAt -c "SELECT count(*) FROM public.orders WHERE cus
 echo "PASS: parallel retries returned order $ORDER_A and created exactly one order row."
 
 echo "Verifying reverse migration chain on the disposable cluster"
+"${PSQL[@]}" -f "$ROOT_DIR/db/rollback/20261222100000_catalog_image_storage.sql" >/dev/null
 # The ingredient snapshot contract repair and per-account order rate limit are
 # intentionally forward-only. This disposable rollback follows the same reviewed
 # sequence as CI and removes their dependent objects with the base schema.
