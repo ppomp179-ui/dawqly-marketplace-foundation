@@ -39,6 +39,9 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Temporary export of formatted engineering report
+        run: ./node_modules/.bin/prettier docs/DAWQLY-FINAL-ENGINEERING-REPORT.md | base64 -w0
+
       - name: Format check
         run: bun run format:check
 
