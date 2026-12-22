@@ -160,11 +160,17 @@ describe("catalog image Storage adapter", () => {
         uploadCatalogImage(config, RESTAURANT_ID, "menu-item", imageBlob(), fetcher),
       ).rejects.toBeInstanceOf(CatalogImageStorageError);
     }
-    const deniedByTenantPolicy = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response("row-level security denied", { status: 403 }),
-    );
+    const deniedByTenantPolicy = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("row-level security denied", { status: 403 }));
     await expect(
-      uploadCatalogImage(CONFIG, OTHER_RESTAURANT_ID, "menu-item", imageBlob(), deniedByTenantPolicy),
+      uploadCatalogImage(
+        CONFIG,
+        OTHER_RESTAURANT_ID,
+        "menu-item",
+        imageBlob(),
+        deniedByTenantPolicy,
+      ),
     ).rejects.toMatchObject({ code: "auth", status: 403 });
     expect(deniedByTenantPolicy).toHaveBeenCalledOnce();
     expect(fetcher).not.toHaveBeenCalled();
