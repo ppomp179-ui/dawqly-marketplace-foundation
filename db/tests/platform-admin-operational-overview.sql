@@ -3,13 +3,27 @@
 BEGIN;
 
 INSERT INTO auth.users(id, email, is_anonymous) VALUES
-  ('b2100000-0000-4000-8000-000000000001', 'ops-admin@example.invalid', false),
-  ('b2100000-0000-4000-8000-000000000002', 'ops-customer@example.invalid', false),
-  ('b2100000-0000-4000-8000-000000000003', 'ops-customer-2@example.invalid', false),
-  ('b2100000-0000-4000-8000-000000000004', NULL, true);
+  ('b2100000-0000-4000-8000-000000000001', 'ops-admin@example.invalid', false);
 
 INSERT INTO public.user_roles(user_id, role)
 VALUES ('b2100000-0000-4000-8000-000000000001', 'admin');
+
+-- Capture any pre-existing rows (for example, rows left by earlier integration
+-- tests on the local Supabase stack) so assertions check exact deltas.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'b2100000-0000-4000-8000-000000000001', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"b2100000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',
+  true
+);
+CREATE TEMP TABLE ops_baseline AS SELECT * FROM public.admin_operational_overview();
+RESET ROLE;
+
+INSERT INTO auth.users(id, email, is_anonymous) VALUES
+  ('b2100000-0000-4000-8000-000000000002', 'ops-customer@example.invalid', false),
+  ('b2100000-0000-4000-8000-000000000003', 'ops-customer-2@example.invalid', false),
+  ('b2100000-0000-4000-8000-000000000004', NULL, true);
 
 INSERT INTO public.restaurants(id, slug, name_ar, name_en, currency_code, is_published) VALUES
   ('b2200000-0000-4000-8000-000000000001', 'ops-published', 'منشور', 'Published', 'ILS', true),
@@ -77,36 +91,43 @@ SELECT set_config(
 DO $admin$
 DECLARE
   v_row record;
+  v_base record;
 BEGIN
+  SELECT * INTO v_base FROM ops_baseline;
   SELECT * INTO v_row FROM public.admin_operational_overview();
   IF v_row.generated_at IS NULL OR v_row.generated_at > now() THEN
     RAISE EXCEPTION 'Operational overview must expose a valid generation time';
   END IF;
-  IF v_row.registered_users <> 3 OR v_row.guest_accounts <> 1
-     OR v_row.platform_admins <> 1 THEN
-    RAISE EXCEPTION 'Unexpected user counters: % / % / %',
-      v_row.registered_users, v_row.guest_accounts, v_row.platform_admins;
+  IF v_row.registered_users <> v_base.registered_users + 2
+     OR v_row.guest_accounts <> v_base.guest_accounts + 1
+     OR v_row.platform_admins <> v_base.platform_admins THEN
+    RAISE EXCEPTION 'Unexpected user counters: % (base %) / % (base %) / % (base %)',
+      v_row.registered_users, v_base.registered_users,
+      v_row.guest_accounts, v_base.guest_accounts,
+      v_row.platform_admins, v_base.platform_admins;
   END IF;
-  IF v_row.restaurants_total <> 3
-     OR v_row.restaurants_published <> 1
-     OR v_row.restaurants_unpublished <> 2
-     OR v_row.restaurants_ready_to_publish <> 1 THEN
-    RAISE EXCEPTION 'Unexpected restaurant counters: % / % / % / %',
-      v_row.restaurants_total, v_row.restaurants_published,
-      v_row.restaurants_unpublished, v_row.restaurants_ready_to_publish;
+  IF v_row.restaurants_total <> v_base.restaurants_total + 3
+     OR v_row.restaurants_published <> v_base.restaurants_published + 1
+     OR v_row.restaurants_unpublished <> v_base.restaurants_unpublished + 2
+     OR v_row.restaurants_ready_to_publish <> v_base.restaurants_ready_to_publish + 1 THEN
+    RAISE EXCEPTION 'Unexpected restaurant counters: % (base %) / % (base %) / % (base %) / % (base %)',
+      v_row.restaurants_total, v_base.restaurants_total,
+      v_row.restaurants_published, v_base.restaurants_published,
+      v_row.restaurants_unpublished, v_base.restaurants_unpublished,
+      v_row.restaurants_ready_to_publish, v_base.restaurants_ready_to_publish;
   END IF;
-  IF v_row.orders_total <> 5
-     OR v_row.orders_pending <> 1
-     OR v_row.orders_in_progress <> 2
-     OR v_row.orders_completed <> 1
-     OR v_row.orders_cancelled <> 1
-     OR v_row.orders_last_24h <> 4
-     OR v_row.orders_delivery <> 3
-     OR v_row.orders_dine_in <> 2 THEN
-    RAISE EXCEPTION 'Unexpected order counters: % / % / % / % / % / % / % / %',
+  IF v_row.orders_total <> v_base.orders_total + 5
+     OR v_row.orders_pending <> v_base.orders_pending + 1
+     OR v_row.orders_in_progress <> v_base.orders_in_progress + 2
+     OR v_row.orders_completed <> v_base.orders_completed + 1
+     OR v_row.orders_cancelled <> v_base.orders_cancelled + 1
+     OR v_row.orders_last_24h <> v_base.orders_last_24h + 4
+     OR v_row.orders_delivery <> v_base.orders_delivery + 3
+     OR v_row.orders_dine_in <> v_base.orders_dine_in + 2 THEN
+    RAISE EXCEPTION 'Unexpected order counters: % / % / % / % / % / % / % / % (base %)',
       v_row.orders_total, v_row.orders_pending, v_row.orders_in_progress,
       v_row.orders_completed, v_row.orders_cancelled, v_row.orders_last_24h,
-      v_row.orders_delivery, v_row.orders_dine_in;
+      v_row.orders_delivery, v_row.orders_dine_in, v_base.orders_total;
   END IF;
 END
 $admin$;
