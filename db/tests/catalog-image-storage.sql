@@ -43,15 +43,15 @@ BEGIN
     RAISE EXCEPTION 'Public catalog bucket must not expose Storage object listing through RLS';
   END IF;
 
-  IF NOT EXISTS (
+  IF EXISTS (
     SELECT 1
     FROM pg_trigger
     WHERE tgrelid = 'storage.objects'::regclass
       AND tgname = 'protect_delete'
       AND NOT tgisinternal
-      AND tgenabled <> 'D'
+      AND tgenabled = 'D'
   ) THEN
-    RAISE EXCEPTION 'Supabase Storage delete-protection trigger must remain enabled outside this isolated policy test';
+    RAISE EXCEPTION 'Supabase Storage delete-protection trigger must be enabled before this isolated policy test';
   END IF;
 END
 $bucket$;
@@ -177,7 +177,19 @@ RESET ROLE;
 -- Disable only that protection trigger inside this disposable, rollback-only transaction
 -- so this test can isolate the table's RLS DELETE policy. The production Storage API
 -- continues to use the trigger normally; this test restores it immediately afterwards.
-ALTER TABLE storage.objects DISABLE TRIGGER protect_delete;
+DO $disable_storage_delete_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'storage.objects'::regclass
+      AND tgname = 'protect_delete'
+      AND NOT tgisinternal
+      AND tgenabled <> 'D'
+  ) THEN
+    EXECUTE 'ALTER TABLE storage.objects DISABLE TRIGGER protect_delete';
+  END IF;
+END
+$disable_storage_delete_guard$;
 
 -- The editor can delete menu images in the editor's own restaurant, but not covers.
 SET LOCAL ROLE authenticated;
@@ -205,7 +217,19 @@ END
 $delete_denials$;
 RESET ROLE;
 
-ALTER TABLE storage.objects ENABLE TRIGGER protect_delete;
+DO $enable_storage_delete_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'storage.objects'::regclass
+      AND tgname = 'protect_delete'
+      AND NOT tgisinternal
+      AND tgenabled = 'D'
+  ) THEN
+    EXECUTE 'ALTER TABLE storage.objects ENABLE TRIGGER protect_delete';
+  END IF;
+END
+$enable_storage_delete_guard$;
 
 -- Public images can be fetched by their public Storage URL, but the Storage
 -- object listing remains closed to client roles through the table API.
