@@ -22,6 +22,7 @@ The uploaded video shows Freebuff finishing platform-admin role management (PR #
 Main HEAD: bb3b3dad40fcc94fa101033fd2ed4378932d78d9.
 
 PRs merged into main include:
+
 - #89 — SECURITY DEFINER function-by-function review.
 - #90 — per-account order-submission rate limit.
 - #92 — catalogue image Storage and workspace upload UI.
@@ -32,6 +33,7 @@ PRs merged into main include:
 The main branch contains 25 ordered SQL migration files. The recursive repository tree returned 324 entries, including five GitHub Actions workflows, migration/rollback/test directories, marketplace/customer/restaurant/admin routes and components, and project documentation.
 
 Main checks on the PR #96 merge:
+
 - CI run 51148225983 — success.
 - Local Supabase Auth/PostgREST HTTP run 51148225731 — success.
 - Cloudflare Worker compatibility dry run 51148225758 — success.
@@ -47,10 +49,10 @@ Supabase project: DAWQLY-Staging, ref mpgutfjcfuaudzddkuhw, eu-west-1, PostgreSQ
 
 The Staging ledger had 24 entries before this session. Two migrations were applied from the exact merged main files, in dependency order:
 
-| Migration | Staging ledger version | Result |
-| --- | ---: | --- |
-| 20261222120000_platform_admin_role_management | 20261222194249 | Applied |
-| 20261222130000_platform_admin_operational_overview | 20261222194250 | Applied |
+| Migration                                          | Staging ledger version | Result  |
+| -------------------------------------------------- | ---------------------: | ------- |
+| 20261222120000_platform_admin_role_management      |         20261222194249 | Applied |
+| 20261222130000_platform_admin_operational_overview |         20261222194250 | Applied |
 
 The Staging ledger now has 26 entries. This differs from the 25 repository migration files because the pre-existing historical ingredient-customisation split is preserved in the hosted ledger. No migration history was edited manually.
 
@@ -81,6 +83,7 @@ The bucket is for intentionally public catalogue artwork only. It is not appropr
 ### Staging security and performance findings
 
 The latest Supabase issue scan completed all security/performance/health checks and returned no critical issues. It still reported:
+
 - 11 authenticated-callable SECURITY DEFINER warnings. These RPCs need authenticated execution by design; the new role RPCs have fixed empty search_path, anon is denied, and each function checks permanent Platform Admin authorization. The checkout/admin RPCs retain their reviewed tenant/role checks. The warning remains visible and should be tracked, not hidden by revoking required API execution.
 - One low-severity Auth RLS init-plan warning on platform_role_audit_admin_read because auth.jwt() is evaluated without a scalar SELECT wrapper. This is a performance optimization, not a current critical security issue. A forward-only migration and regression test should correct it; do not edit migrations already applied.
 - 14 informational unused-index notices. With zero restaurant/order workload, do not delete indexes solely because they have not yet been used.
@@ -90,6 +93,7 @@ The latest Supabase issue scan completed all security/performance/health checks 
 Supabase project: DAWQLY-Production, ref ryilcsjaeykbtkcdmncr, eu-west-1, PostgreSQL 17.12, ACTIVE_HEALTHY.
 
 The Production migration ledger still contains only:
+
 - 20261217130527_dawqly_phase2_initial_schema
 - 20261217130942_dawqly_currency_fk_index
 
@@ -110,24 +114,24 @@ Therefore there is no verified public DAWQLY URL or public production deployment
 
 ## 6. Product readiness
 
-| Capability | Code state | Hosted operational state |
-| --- | --- | --- |
-| Demo marketplace and public UI | Implemented | Preview/demo only |
-| Live public catalogue adapter | Implemented | Empty Staging/Production data |
-| Customer Auth and saved addresses | Implemented behind gates | No Staging users / browser acceptance |
-| Restaurant workspace | Implemented | No restaurant/member identities |
-| Menu ingredients/modifiers | Implemented | No real catalogue data |
-| Delivery and dine-in order RPCs | Implemented and SQL-tested | Staging schema present; no Auth/browser order acceptance; absent in Production |
-| Platform-admin moderation | Implemented | Needs first admin bootstrap and browser acceptance |
-| Platform-admin user/role management | PR #95 merged; migration applied/tested Staging | No real admin identity |
-| Platform-admin operations overview | PR #96 merged; migration applied/tested Staging | No real admin identity/data |
-| Catalogue images | Implemented; Staging bucket/migration present | No authenticated upload acceptance and no objects |
-| PWA | Shell/offline fallback only | No offline ordering or sync |
-| AI phone/WhatsApp | Not operational | Not available |
-| 3D/AR menus | Not implemented | Not available |
-| Payments/subscriptions/notifications | Not operational | Not available |
-| Courier tracking and QR/table sessions | Not implemented | Not available |
-| Native Android/iOS | Not published | Not available |
+| Capability                             | Code state                                      | Hosted operational state                                                       |
+| -------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Demo marketplace and public UI         | Implemented                                     | Preview/demo only                                                              |
+| Live public catalogue adapter          | Implemented                                     | Empty Staging/Production data                                                  |
+| Customer Auth and saved addresses      | Implemented behind gates                        | No Staging users / browser acceptance                                          |
+| Restaurant workspace                   | Implemented                                     | No restaurant/member identities                                                |
+| Menu ingredients/modifiers             | Implemented                                     | No real catalogue data                                                         |
+| Delivery and dine-in order RPCs        | Implemented and SQL-tested                      | Staging schema present; no Auth/browser order acceptance; absent in Production |
+| Platform-admin moderation              | Implemented                                     | Needs first admin bootstrap and browser acceptance                             |
+| Platform-admin user/role management    | PR #95 merged; migration applied/tested Staging | No real admin identity                                                         |
+| Platform-admin operations overview     | PR #96 merged; migration applied/tested Staging | No real admin identity/data                                                    |
+| Catalogue images                       | Implemented; Staging bucket/migration present   | No authenticated upload acceptance and no objects                              |
+| PWA                                    | Shell/offline fallback only                     | No offline ordering or sync                                                    |
+| AI phone/WhatsApp                      | Not operational                                 | Not available                                                                  |
+| 3D/AR menus                            | Not implemented                                 | Not available                                                                  |
+| Payments/subscriptions/notifications   | Not operational                                 | Not available                                                                  |
+| Courier tracking and QR/table sessions | Not implemented                                 | Not available                                                                  |
+| Native Android/iOS                     | Not published                                   | Not available                                                                  |
 
 ## 7. Next actions, in order
 
