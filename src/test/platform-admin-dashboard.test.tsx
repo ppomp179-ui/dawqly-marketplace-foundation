@@ -1,9 +1,12 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   fetchPlatformAdminRestaurants: vi.fn(),
+  fetchPlatformAdminUsers: vi.fn(),
+  fetchPlatformRoleAudit: vi.fn(),
   isCurrentUserPlatformAdmin: vi.fn(),
+  setPlatformAdminRole: vi.fn(),
   setPlatformRestaurantPublication: vi.fn(),
   useAuth: vi.fn(),
   useLocale: vi.fn(),
@@ -13,7 +16,10 @@ vi.mock("@/contexts/auth-context", () => ({ useAuth: mocks.useAuth }));
 vi.mock("@/contexts/locale-context", () => ({ useLocale: mocks.useLocale }));
 vi.mock("@/lib/platform-admin", () => ({
   fetchPlatformAdminRestaurants: mocks.fetchPlatformAdminRestaurants,
+  fetchPlatformAdminUsers: mocks.fetchPlatformAdminUsers,
+  fetchPlatformRoleAudit: mocks.fetchPlatformRoleAudit,
   isCurrentUserPlatformAdmin: mocks.isCurrentUserPlatformAdmin,
+  setPlatformAdminRole: mocks.setPlatformAdminRole,
   setPlatformRestaurantPublication: mocks.setPlatformRestaurantPublication,
 }));
 
@@ -69,6 +75,9 @@ describe("PlatformAdminDashboard publication readiness", () => {
     mocks.isCurrentUserPlatformAdmin.mockReset().mockResolvedValue(true);
     mocks.fetchPlatformAdminRestaurants.mockReset().mockResolvedValue(RESTAURANTS);
     mocks.setPlatformRestaurantPublication.mockReset().mockResolvedValue(undefined);
+    mocks.fetchPlatformAdminUsers.mockReset().mockResolvedValue([]);
+    mocks.fetchPlatformRoleAudit.mockReset().mockResolvedValue([]);
+    mocks.setPlatformAdminRole.mockReset().mockResolvedValue(true);
   });
 
   afterEach(() => {
@@ -119,5 +128,64 @@ describe("PlatformAdminDashboard publication readiness", () => {
     const cardTitle = await screen.findByText("Incomplete Restaurant");
     const card = cardTitle.closest("div.rounded-xl.border");
     expect(within(card as HTMLElement).getByRole("button", { name: "Unpublish" })).toBeEnabled();
+  });
+
+  it("lists platform users and grants the admin role for an eligible account", async () => {
+    const CUSTOMER_ID = "a2100000-0000-4000-8000-000000000003";
+    const GUEST_ID = "a2100000-0000-4000-8000-000000000004";
+    mocks.fetchPlatformAdminUsers.mockResolvedValueOnce([
+      {
+        user_id: USER_ID,
+        email: "admin@example.test",
+        display_name: "Admin",
+        preferred_locale: "en",
+        is_anonymous: false,
+        is_platform_admin: true,
+        created_at: "2026-12-20T10:00:00Z",
+      },
+      {
+        user_id: CUSTOMER_ID,
+        email: "customer@example.test",
+        display_name: "Customer",
+        preferred_locale: "ar",
+        is_anonymous: false,
+        is_platform_admin: false,
+        created_at: "2026-12-21T10:00:00Z",
+      },
+      {
+        user_id: GUEST_ID,
+        email: "",
+        display_name: "",
+        preferred_locale: "ar",
+        is_anonymous: true,
+        is_platform_admin: false,
+        created_at: "2026-12-22T10:00:00Z",
+      },
+    ]);
+
+    render(<PlatformAdminDashboard />);
+
+    const customerRow = (await screen.findByText("customer@example.test")).closest("li");
+    const guestRow = screen.getByText("Guest account").closest("li");
+    expect(customerRow).not.toBeNull();
+    expect(guestRow).not.toBeNull();
+
+    const grantButton = within(customerRow as HTMLElement).getByRole("button", {
+      name: "Grant platform admin",
+    });
+    expect(grantButton).toBeEnabled();
+    expect(
+      within(guestRow as HTMLElement).getByRole("button", { name: "Grant platform admin" }),
+    ).toBeDisabled();
+
+    fireEvent.click(grantButton);
+    await waitFor(() =>
+      expect(mocks.setPlatformAdminRole).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: USER_ID }),
+        CUSTOMER_ID,
+        true,
+      ),
+    );
+    expect(await screen.findByText("The user role was updated.")).toBeInTheDocument();
   });
 });
