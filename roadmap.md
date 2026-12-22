@@ -4,7 +4,7 @@
 
 **Not ready for public production launch or live customer orders.** The code and Staging schema are materially advanced, but there are no hosted Auth identities, restaurant/catalogue records or accepted browser journeys. Production remains on its original two-migration baseline.
 
-Current main at this verification: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0. PRs #89, #90, #92, #94, #95, #96 and #98 are merged. Main contains 26 ordered migration files. DAWQLY-Staging has 27 hosted migration-ledger entries because its historical ingredient-customisation split was preserved.
+Current main at this update: 91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a. PRs #89, #90, #92, #94, #95, #96, #98 and #101 are merged. Main contains 26 ordered migration files. DAWQLY-Staging has 27 hosted migration-ledger entries because its historical ingredient-customisation split was preserved.
 
 ## Verified baseline
 
