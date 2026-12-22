@@ -270,6 +270,25 @@ describe("LiveCartCheckout", () => {
     expect(window.localStorage.getItem("dawqly-live-cart-v1")).toBeNull();
   });
 
+  it("accepts international phone numbers containing spaces", async () => {
+    const addressWithSpacedPhone = { ...address, phone: "+970 59 900 0000" };
+    mocks.fetchCustomerAddresses.mockResolvedValue([addressWithSpacedPhone]);
+
+    render(<LiveCartCheckout />);
+
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(1));
+    const [, payload] = (
+      mocks.submitCheckout.mock.calls as unknown as Array<
+        [Record<string, unknown>, Record<string, unknown>]
+      >
+    )[0]!;
+    expect(payload["p_customer_phone"]).toBe("+970 59 900 0000");
+  });
+
   it("shows ingredient exclusions and sends their IDs to the secure checkout RPC", async () => {
     window.localStorage.setItem(
       "dawqly-live-cart-v1",
