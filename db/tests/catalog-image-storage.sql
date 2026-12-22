@@ -43,6 +43,17 @@ BEGIN
     RAISE EXCEPTION 'Public catalog bucket must not expose Storage object listing through RLS';
   END IF;
 
+  IF to_regprocedure('storage.protect_delete()') IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1
+       FROM pg_trigger AS trigger_row
+       WHERE trigger_row.tgrelid = 'storage.objects'::regclass
+         AND trigger_row.tgfoid = 'storage.protect_delete()'::regprocedure
+         AND trigger_row.tgenabled <> 'D'
+     ) THEN
+    RAISE EXCEPTION 'Supabase Storage delete-protection trigger must be enabled before this isolated policy test';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_trigger AS trigger_row
