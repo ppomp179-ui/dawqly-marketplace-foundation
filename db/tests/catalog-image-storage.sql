@@ -42,6 +42,17 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Public catalog bucket must not expose Storage object listing through RLS';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'storage.objects'::regclass
+      AND tgname = 'protect_delete'
+      AND NOT tgisinternal
+      AND tgenabled <> 'D'
+  ) THEN
+    RAISE EXCEPTION 'Supabase Storage delete-protection trigger must remain enabled outside this isolated policy test';
+  END IF;
 END
 $bucket$;
 
@@ -162,6 +173,12 @@ END
 $outsider$;
 RESET ROLE;
 
+-- Supabase Storage intentionally blocks direct SQL deletion from storage.objects.
+-- Disable only that protection trigger inside this disposable, rollback-only transaction
+-- so this test can isolate the table's RLS DELETE policy. The production Storage API
+-- continues to use the trigger normally; this test restores it immediately afterwards.
+ALTER TABLE storage.objects DISABLE TRIGGER protect_delete;
+
 -- The editor can delete menu images in the editor's own restaurant, but not covers.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'f3100000-0000-4000-8000-000000000003', true);
@@ -187,6 +204,8 @@ BEGIN
 END
 $delete_denials$;
 RESET ROLE;
+
+ALTER TABLE storage.objects ENABLE TRIGGER protect_delete;
 
 -- Public images can be fetched by their public Storage URL, but the Storage
 -- object listing remains closed to client roles through the table API.
