@@ -263,6 +263,10 @@ jobs:
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
 
+      - name: Roll back platform-role audit RLS init-plan optimization
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261222140000_optimize_platform_role_audit_rls.sql
+
       - name: Roll back platform-admin operational overview
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261222130000_platform_admin_operational_overview.sql
