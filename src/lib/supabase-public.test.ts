@@ -727,6 +727,9 @@ describe("public catalog client", () => {
         VALID_RECORD,
       );
       const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("select")).toBe(
+        "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
+      );
       expect(url.searchParams.get("slug")).toBe("eq.demo-restaurant");
       expect(url.searchParams.get("is_published")).toBe("eq.true");
       expect(url.searchParams.get("limit")).toBe("1");
