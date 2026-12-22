@@ -397,7 +397,6 @@
 4. إدخال بيانات مطعم تجريبي بموافقة مالكه، ثم اختبار رحلة العميل ولوحة المطعم على جهاز ومتصفح فعليين.
 5. إبقاء Production وميزات Checkout الحية مغلقة إلى حين إكمال Staging وSecurity/Advisor review والبيانات الحقيقية والموافقة على الإصدار.
 
-
 ---
 
 ## ي. الحالة المعتمدة بعد دمج PR #92 — 22 ديسمبر 2026
@@ -432,6 +431,7 @@
 - **Cloudflare Workers compatibility dry run:** نجاح بناء وتوافق Worker، دون نشر.
 
 وبعد الدمج، نجحت فحوص `main` أيضًا:
+
 - CI: [51114129414](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129414).
 - Supabase local Auth/PostgREST: [51114129247](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129247).
 - Cloudflare compatibility dry run: [51114129138](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129138).
@@ -442,6 +442,7 @@
 المشاريع المستضافة ما زالت سليمة من ناحية الحالة العامة، لكن مخططها متأخر عن المستودع:
 
 **DAWQLY-Staging**
+
 - الحالة `ACTIVE_HEALTHY`، PostgreSQL 17.12، المنطقة `eu-west-1`.
 - سجل الترحيلات يحتوي 22 سجلًا تاريخيًا. لا يحتوي ترحيل حد الطلبات `20261221230000_order_submission_rate_limit` ولا ترحيل الصور `20261222100000_catalog_image_storage`.
 - عدد المطاعم والفروع والأصناف والملفات الشخصية وعضويات المطاعم والطلبات وعناصر الطلبات يساوي صفرًا.
@@ -449,6 +450,7 @@
 - Advisor يعرض سبعة تحذيرات authenticated-callable SECURITY DEFINER: `admin_list_restaurants`، `admin_set_restaurant_publication`، `create_restaurant`، `set_restaurant_member`، `submit_dine_in_order`، `submit_order`، `transition_order_status`. هذه نقاط دخول RPC مقصودة للمستخدم المسجل؛ اختبارات المستودع تفحص ACL/role/tenant boundaries، لكن يلزم قبول مستضاف بهويات Auth حقيقية وتوثيق الاستثناءات المقبولة. لم يتم إخفاء التحذيرات.
 
 **DAWQLY-Production**
+
 - الحالة `ACTIVE_HEALTHY`، PostgreSQL 17.12، المنطقة `eu-west-1`.
 - لديه ترحيلان فقط: `20261217130527` و`20261217130942`.
 - لا توجد بيانات مطاعم أو فروع أو أصناف أو ملفات شخصية أو عضويات، ومخطط الطلبات وRPCs غير موجود في Production.
@@ -480,4 +482,3 @@
 ### 8) حدود التحديث
 
 كل عمليات Supabase المستضافة في هذا التحديث كانت للقراءة فقط. لم يتم تطبيق Migration أو إنشاء Bucket أو إدخال بيانات أو تغيير Auth/ACL على Staging أو Production. لم يتم نشر Worker ولم يتم استهلاك خدمة مدفوعة. تم دمج تغييرات الكود والاختبارات إلى `main` عبر PR #89 و#90 و#92.
-
