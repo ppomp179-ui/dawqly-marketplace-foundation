@@ -7,6 +7,7 @@ DECLARE
   v_public boolean;
   v_limit bigint;
   v_mimes text[];
+  v_protect_delete_oid oid;
 BEGIN
   SELECT public, file_size_limit, allowed_mime_types
     INTO v_public, v_limit, v_mimes
@@ -43,12 +44,15 @@ BEGIN
     RAISE EXCEPTION 'Public catalog bucket must not expose Storage object listing through RLS';
   END IF;
 
-  IF to_regprocedure('storage.protect_delete()') IS NOT NULL
+  SELECT to_regprocedure('storage.protect_delete()')::oid
+    INTO v_protect_delete_oid;
+
+  IF v_protect_delete_oid IS NOT NULL
      AND NOT EXISTS (
        SELECT 1
        FROM pg_trigger AS trigger_row
        WHERE trigger_row.tgrelid = 'storage.objects'::regclass
-         AND trigger_row.tgfoid = 'storage.protect_delete()'::regprocedure
+         AND trigger_row.tgfoid = v_protect_delete_oid
          AND trigger_row.tgenabled <> 'D'
      ) THEN
     RAISE EXCEPTION 'Supabase Storage delete-protection trigger must be enabled before this isolated policy test';
