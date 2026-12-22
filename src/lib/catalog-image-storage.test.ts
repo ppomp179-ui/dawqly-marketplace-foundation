@@ -29,7 +29,7 @@ const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 function imageBlob(signature = PNG_SIGNATURE, size = 24, type = "image/png"): Blob {
   const bytes = new Uint8Array(size);
   bytes.set(signature.slice(0, size));
-  return new NodeBlob([bytes], { type });
+  return new NodeBlob([bytes], { type }) as unknown as Blob;
 }
 
 function okResponse(): Response {
