@@ -13,6 +13,7 @@ const restaurant: WorkspaceRestaurant = {
   name_en: "Sample Restaurant",
   description_ar: "",
   description_en: "",
+  cover_image_path: null,
   currency_code: "ILS",
   currency_minor_units: 2,
   is_published: false,
