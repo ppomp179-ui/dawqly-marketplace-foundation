@@ -51,13 +51,19 @@ export function isCatalogImagePath(
 }
 
 function encodeObjectPath(path: string): string {
-  return path.split("/").map((part) => encodeURIComponent(part)).join("/");
+  return path
+    .split("/")
+    .map((part) => encodeURIComponent(part))
+    .join("/");
 }
 
 function getClientOrigin(url: string, allowLoopback = false): URL {
   const origin = getTrustedSupabaseOrigin(url, { allowLoopback });
   if (!origin) {
-    throw new CatalogImageStorageError("A trusted Supabase HTTPS origin is required.", "configuration");
+    throw new CatalogImageStorageError(
+      "A trusted Supabase HTTPS origin is required.",
+      "configuration",
+    );
   }
   return origin;
 }
@@ -126,7 +132,10 @@ async function validateImageFile(file: Blob & { name?: string; type: string }): 
     throw new CatalogImageStorageError("The selected image could not be read.", "invalid");
   }
   if (!isAllowedImageSignature(file.type, signature)) {
-    throw new CatalogImageStorageError("The image contents do not match the selected file type.", "invalid");
+    throw new CatalogImageStorageError(
+      "The image contents do not match the selected file type.",
+      "invalid",
+    );
   }
   return extension;
 }
@@ -139,10 +148,9 @@ export function getPublicCatalogImageUrl(
 ): string | null {
   if (!path || !isCatalogImagePath(path, restaurantId, kind)) return null;
   const rawUrl = import.meta.env["VITE_SUPABASE_URL"]?.trim();
-  const publicKey = (
+  const publicKey =
     import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"]?.trim() ||
-    import.meta.env["VITE_SUPABASE_ANON_KEY"]?.trim()
-  );
+    import.meta.env["VITE_SUPABASE_ANON_KEY"]?.trim();
   if (!rawUrl || !publicKey || !isSupabasePublishableKey(publicKey)) return null;
   const origin = getTrustedSupabaseOrigin(rawUrl);
   if (!origin) return null;
@@ -196,9 +204,17 @@ export async function uploadCatalogImage(
   }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new CatalogImageStorageError("Your account cannot upload this catalog image.", "auth", response.status);
+      throw new CatalogImageStorageError(
+        "Your account cannot upload this catalog image.",
+        "auth",
+        response.status,
+      );
     }
-    throw new CatalogImageStorageError("The image storage service rejected the upload.", "server", response.status);
+    throw new CatalogImageStorageError(
+      "The image storage service rejected the upload.",
+      "server",
+      response.status,
+    );
   }
   return path;
 }
@@ -213,7 +229,10 @@ export async function deleteCatalogImage(
 ): Promise<void> {
   const origin = validateAuthenticatedConfig(config);
   if (!isCatalogImagePath(path, restaurantId, kind)) {
-    throw new CatalogImageStorageError("The image path does not belong to this restaurant.", "invalid");
+    throw new CatalogImageStorageError(
+      "The image path does not belong to this restaurant.",
+      "invalid",
+    );
   }
   const endpoint = new URL(`/storage/v1/object/${CATALOG_IMAGE_BUCKET}`, origin);
   let response: Response;
@@ -233,8 +252,16 @@ export async function deleteCatalogImage(
   }
   if (!response.ok) {
     if (response.status === 401 || response.status === 403) {
-      throw new CatalogImageStorageError("Your account cannot delete this catalog image.", "auth", response.status);
+      throw new CatalogImageStorageError(
+        "Your account cannot delete this catalog image.",
+        "auth",
+        response.status,
+      );
     }
-    throw new CatalogImageStorageError("The image storage service rejected the deletion.", "server", response.status);
+    throw new CatalogImageStorageError(
+      "The image storage service rejected the deletion.",
+      "server",
+      response.status,
+    );
   }
 }
