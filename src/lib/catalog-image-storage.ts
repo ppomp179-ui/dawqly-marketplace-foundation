@@ -108,11 +108,24 @@ function isAllowedImageSignature(mimeType: string, bytes: Uint8Array): boolean {
     );
   }
   if (mimeType === "image/avif") {
-    return (
-      bytes.length >= 12 &&
-      String.fromCharCode(...bytes.slice(4, 8)) === "ftyp" &&
-      ["avif", "avis"].includes(String.fromCharCode(...bytes.slice(8, 12)))
-    );
+    if (bytes.length < 16 || String.fromCharCode(...bytes.slice(4, 8)) !== "ftyp") {
+      return false;
+    }
+    const boxSize =
+      ((bytes[0] ?? 0) << 24) |
+      ((bytes[1] ?? 0) << 16) |
+      ((bytes[2] ?? 0) << 8) |
+      (bytes[3] ?? 0);
+    if (boxSize < 16) return false;
+
+    // ISO-BMFF stores the major brand at byte 8, a four-byte minor version at
+    // byte 12, then zero or more compatible brands beginning at byte 16.
+    const brandLimit = Math.min(bytes.length, boxSize);
+    for (let offset = 8; offset + 4 <= brandLimit; offset += offset === 8 ? 8 : 4) {
+      const brand = String.fromCharCode(...bytes.slice(offset, offset + 4));
+      if (brand === "avif" || brand === "avis") return true;
+    }
+    return false;
   }
   return false;
 }
@@ -127,7 +140,7 @@ async function validateImageFile(file: Blob & { name?: string; type: string }): 
   }
   let signature: Uint8Array;
   try {
-    signature = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    signature = new Uint8Array(await file.slice(0, 64).arrayBuffer());
   } catch {
     throw new CatalogImageStorageError("The selected image could not be read.", "invalid");
   }
