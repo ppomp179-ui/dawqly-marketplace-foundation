@@ -13,20 +13,21 @@ Current main at this verification: 20eefb2792edbb84a2e5d9d428c22f5c27617bc0. PRs
 - React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 - Marketplace, customer account foundation, restaurant workspace, order flows, admin moderation, role management and operational overview are implemented in code.
 - Main CI 51148225983: success.
-- Main local Supabase Auth/PostgREST integration 51148225731: success.
+- Main local Supabase Auth/PostgREST integration after PR #98 (run 51162096787): success on retry after a transient runner port collision.
 - Main Cloudflare Worker compatibility dry run 51148225758: success.
 - Preview deployment run 51148225903: skipped by the safety guard; no deployment occurred.
 
 ### DAWQLY-Staging
 
 - Project ref mpgutfjcfuaudzddkuhw; ACTIVE_HEALTHY; PostgreSQL 17.12.
-- 26 migration-ledger entries, including platform_admin_role_management and platform_admin_operational_overview.
+- 27 migration-ledger entries, including platform_admin_role_management, platform_admin_operational_overview and optimize_platform_role_audit_rls.
 - 20 public application tables; RLS enabled on 20/20.
 - The dawqly-public-catalog bucket exists with public object URLs, a 5 MiB cap and JPEG/PNG/WebP/AVIF types.
 - Zero Auth users, profiles, restaurants, memberships, branches, categories, menu items, orders, order items, role-audit rows and Storage objects.
 - PR #95 role-management SQL suite passed on hosted Staging and rolled back all synthetic records.
 - PR #96 operational-overview SQL suite passed on hosted Staging and rolled back all synthetic records.
-- No critical Supabase issues. The current Advisor scan reports 11 authenticated-callable SECURITY DEFINER warnings covered by the function-level authorization design and SQL review, The RLS init-plan performance warning on platform_role_audit was resolved by PR #98 and its hosted regression test passed. Fourteen unused-index notices are informational until a representative workload exists.
+- PR #98 RLS init-plan optimization regression test passed on hosted Staging; the migration was applied as hosted ledger version 20261222202920.
+- No critical Supabase issues. The current Advisor scan reports 11 authenticated-callable SECURITY DEFINER warnings covered by the function-level authorization design and SQL review, The RLS init-plan performance warning on platform_role_audit was resolved by PR #98 and its hosted regression test passed. Sixteen unused-index notices are informational until a representative workload exists.
 
 ### DAWQLY-Production
 
@@ -72,7 +73,7 @@ NEXORA remains untouched.
 - [x] Least-privilege Staging ACL and RLS on every exposed application table.
 - [x] Catalogue image Storage bucket and tenant-scoped upload/delete policies in Staging.
 - [x] Platform-admin role audit, grant/revoke/list RPCs and aggregate operational overview in Staging.
-- [x] SQL tests for PR #95 and #96 plus the full SECURITY DEFINER function-by-function review passed on hosted Staging; synthetic rows rolled back.
+- [x] SQL tests for PR #95 and #96, the full SECURITY DEFINER function-by-function review, and the PR #98 RLS init-plan regression passed on hosted Staging; synthetic rows rolled back.
 - [x] Correct the RLS init-plan performance warning with a forward-only migration and regression test (PR #98; applied and rechecked on Staging).
 - [ ] Complete real hosted Auth/JWT/PostgREST acceptance for all roles.
 - [ ] Reconcile Production's two-entry baseline, historical grants and migration mapping; run no Production DDL without approval.
@@ -166,9 +167,9 @@ NEXORA remains untouched.
 ## Immediate next sequence
 
 1. Complete Staging Auth setup and trusted first-admin bootstrap.
-2. Fix the platform-role audit RLS init-plan warning through a forward-only migration, then rerun SQL and Supabase Advisor.
-3. Create separate Staging identities and finish owner/manager/editor/customer/non-member acceptance.
-4. Complete catalogue Storage and end-to-end Delivery/Dine-in browser tests with an approved sample restaurant.
+2. Create separate Staging identities for owner, manager, editor, customer and non-member; complete real JWT/PostgREST/Storage/browser permission tests.
+3. Complete hosted catalogue image upload/replace/delete and cross-tenant isolation acceptance with those identities.
+4. Complete the end-to-end Delivery/Dine-in browser journey with one owner-approved pilot restaurant.
 5. Deploy guarded Cloudflare Preview only after the token/account ID are stored in GitHub secure settings.
 6. Complete Production mapping, privilege reconciliation and backup/restore rehearsal; request explicit owner approval before any Production change.
 7. Run a limited pilot; only then plan advanced AI, payments, notifications, 3D/AR and native applications.
