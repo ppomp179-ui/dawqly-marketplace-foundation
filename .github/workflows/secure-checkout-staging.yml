@@ -6,6 +6,7 @@ on:
       - "db/migrations/**"
       - "db/rollback/**"
       - "db/tests/**"
+      - "scripts/verify-checkout-local.sh"
       - ".github/workflows/secure-checkout-staging.yml"
   push:
     branches:
@@ -14,6 +15,7 @@ on:
       - "db/migrations/**"
       - "db/rollback/**"
       - "db/tests/**"
+      - "scripts/verify-checkout-local.sh"
       - ".github/workflows/secure-checkout-staging.yml"
   workflow_dispatch:
 
@@ -27,6 +29,9 @@ jobs:
     steps:
       - name: Checkout exact PR commit
         uses: actions/checkout@v4
+
+      - name: Validate developer local verification script syntax
+        run: bash -n scripts/verify-checkout-local.sh
 
       - name: Start isolated PostgreSQL 17 container on non-default port
         run: |
@@ -158,6 +163,14 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/menu-item-ingredient-checkout.sql
 
+      - name: Apply per-account order submission rate limit migration
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261221230000_order_submission_rate_limit.sql
+
+      - name: Verify order submission rate limit, retry exemption and rolling windows
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/order-submission-rate-limit.sql
+
       - name: Verify platform-admin moderation, audit and non-admin denial
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-moderation.sql
@@ -189,6 +202,10 @@ jobs:
       - name: Verify definer RPC privilege boundaries and tenant isolation
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-definer-rpc.sql
+
+      - name: Review all SECURITY DEFINER RPCs and accepted exceptions
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/security-definer-rpc-review.sql
 
       - name: Verify simultaneous retries create exactly one order
         run: |
