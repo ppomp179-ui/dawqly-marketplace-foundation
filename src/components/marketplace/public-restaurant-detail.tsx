@@ -341,8 +341,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                       </p>
                     ) : null}
                   </article>
-                  );
-                })}
+                ))}
               </div>
             )}
           </section>
@@ -633,7 +632,8 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                       </Button>
                     ) : null}
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
             {hasMoreMenuItems ? (
