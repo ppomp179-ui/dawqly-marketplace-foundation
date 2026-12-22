@@ -1,3 +1,4 @@
+import { isCatalogImagePath } from "@/lib/catalog-image-storage";
 import type { AuthConfig } from "@/lib/auth-client";
 import {
   getTrustedSupabaseOrigin,
