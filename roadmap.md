@@ -1,18 +1,18 @@
-# DAWQLY execution roadmap — verified 2026-12-21 after PR #87
+# DAWQLY execution roadmap — verified 2026-12-22 after PR #92
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.**
 
-Authoritative evidence and the detailed route/database/hosting inventory: [verified project state after PR #87](docs/verified-project-state-2026-12-21-after-pr87.md).
+Authoritative evidence and the detailed route/database/hosting inventory: [final engineering report](docs/DAWQLY-FINAL-ENGINEERING-REPORT.md).
 
-The current `main` branch contains a substantial marketplace and secure-order foundation. PRs #79–#87 fixed the hosted ingredient snapshot contract, refreshed the phase roadmap, closed Auth session races, aligned the browser/PWA branding and merged the guarded Cloudflare Workers Preview deployment path, and live-directory request cancellation/query-state regression fixes (PRs #86–#87). The current main HEAD `805b070e586b94c206162d5aa4c51dc93cb8a8d5` is a documentation-only verification update after the PR #83 code/infra merge `d3ae54b740a53b2663114f9471e7d9ec6d597c54`. The hosted Staging schema and SQL regression suite remain verified.
+The current `main` branch contains the marketplace, secure-order and catalogue-image foundation. PR #89 added function-by-function `SECURITY DEFINER` boundary tests; PR #90 added per-account order-submission limits; PR #92 added tenant-scoped public restaurant/menu image storage and upload UI. All three are merged. The current main HEAD is `d4d9e7830282ca26711759291ce85ae755beb71a`, with 23 ordered migrations. The repository CI, disposable PostgreSQL suite, local Supabase Auth/PostgREST integration and Cloudflare compatibility dry run passed for the PR #92 code before merge. The post-merge main CI and Cloudflare dry run also passed; the post-merge local Supabase integration was still completing at the time of this refresh.
 
-That is a major engineering milestone, not an end-to-end production launch. Staging has no Auth users or restaurant/catalogue data. The Cloudflare Workers bundle passes dry-run validation, and a gated demo Preview deployment workflow is prepared, but no DAWQLY Worker has been published yet. PR #86 fixed stale pagination responses and route-query synchronization in the live public directory; PR #87 added regression tests. Main CI and Cloudflare dry-run passed after these changes. Production remains on its original two-migration baseline and has not been modified. The blueprint's 3D/AR, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not implemented.
+This is a major engineering milestone, not an end-to-end production launch. Staging still has no Auth users or restaurant/catalogue data, and it has not received the order-rate-limit or catalogue-image migrations. Production remains on its original two-migration baseline and has not been modified. The guarded Cloudflare Preview workflow remains skipped until secure credentials and explicit opt-in are configured; no DAWQLY Worker has been published. The blueprint's 3D/AR viewer, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not operational.
 
 ## Verified repository, CI and Staging state
 
-- Main commit: `805b070e586b94c206162d5aa4c51dc93cb8a8d5`.
+- Main commit: `d4d9e7830282ca26711759291ce85ae755beb71a` (23 migrations).
 - Main CI push run [50858180333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50858180333): success.
 - PR #79 app CI [50857343676](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857343676): success.
 - PR #79 disposable PostgreSQL SQL suite [50857344891](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/50857344891): success, including migration 22, ingredient regression and full reverse-migration cleanup.
@@ -85,7 +85,8 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 - [x] Publication-readiness guard with transaction advisory locking.
 - [x] Platform-admin moderation RPC and readiness metrics.
 - [x] Staging SQL acceptance and disposable rollback tests passed.
-- [ ] Complete a formal function-by-function review of the seven Staging SECURITY DEFINER warnings.
+- [x] Complete the repository function-by-function SECURITY DEFINER review and disposable negative-authorization tests (PR #89).
+- [ ] Re-run the review against hosted Staging and refresh the Security Advisor register after the next approved staging migration rollout.
 - [ ] Run hosted Staging Auth/PostgREST acceptance with disposable real Auth identities and actual JWTs.
 - [ ] Rehearse backup/restore and the full forward/rollback sequence for Production.
 - [ ] Reconcile Production's two-entry baseline and broad historical ACLs; deploy no schema until explicit release approval.
@@ -97,6 +98,8 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 - [x] Public PostgREST catalogue reader with response validation and pagination.
 - [x] Published restaurant listing and slug-based restaurant detail.
 - [x] Public data is read-only and does not silently fall back to demo content on errors.
+- [x] Tenant-scoped cover/menu image paths, Storage RLS and restaurant-workspace image upload UI are implemented in main.
+- [ ] Apply the catalogue-image migration and bucket configuration to Staging through the approved release process; test hosted upload/delete/read policies.
 - [ ] Add a small approved Staging catalogue: restaurants, branches, categories, items, modifiers, ingredients, hours and delivery zones.
 - [ ] Test anonymous public reads and published/unpublished visibility through browser/mobile views.
 - [ ] Collect and approve production restaurant content, photos, terms and operating hours before importing it.
@@ -125,7 +128,9 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 - [x] Delivery and dine-in snapshots include selected options and removed ingredient name/allergen metadata.
 - [x] Restaurant-managed delivery handoff and dine-in served/completed lifecycle.
 - [x] Customer order-history and restaurant-queue readers.
-- [x] Hosted Staging and local Auth/PostgREST SQL regression coverage.
+- [x] Per-account order submission limit (5 per 10 minutes and 20 per 24 hours), shared by Delivery and Dine-in; local tests cover retries, failed validation and rolling windows.
+- [x] Local Auth/PostgREST and disposable SQL regression coverage, including Storage and RPC boundaries.
+- [ ] Apply the order-rate-limit migration to hosted Staging and verify it with real Auth accounts.
 - [ ] Complete hosted browser tests with real customer and restaurant accounts.
 - [ ] Add table/seat references, table QR/session management and waiter/table assignment.
 - [ ] Select and integrate an approved payment provider: payment authorization, capture, cancellation, refund and reconciliation.
@@ -174,13 +179,13 @@ The connected `DAWQLY-Production` project remains unchanged on its original two 
 4. Production remains at its original two migrations and has no order tables/RPCs or business data.
 5. Staging is schema-only: it has zero Auth users, restaurants and menu records.
 6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
-7. Seven Staging SECURITY DEFINER warnings require explicit review.
+7. The seven Staging SECURITY DEFINER warnings have a repository-level function-by-function review and disposable negative tests; hosted Staging re-verification and an updated Advisor record remain outstanding.
 8. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
 
 ## Release sequence
 
 1. Complete hosted Staging Auth/JWT/browser tests and a controlled synthetic catalogue acceptance.
-2. Review privileged RPC findings and document accepted exceptions.
+2. Re-run the merged privileged-RPC review against hosted Staging and document the resulting Advisor state.
 3. Store the narrowly scoped Cloudflare API token and account ID in GitHub Actions secure settings, then manually deploy the demo Preview Worker and verify its public routes, HTTPS, PWA, logs and rollback.
 4. Rehearse Production backup/restore, migration and least-privilege ACL rollout; obtain explicit owner approval.
 5. Build the remaining Phase 6–7 and 3D/AR/dispatch services as separate milestones.
