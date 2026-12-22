@@ -21,6 +21,7 @@ const VALID_RECORD = {
   description_ar: "",
   description_en: "",
   currency_code: "ILS",
+  cover_image_path: null,
   is_published: true,
 };
 
@@ -358,6 +359,7 @@ describe("public catalog client", () => {
           description_ar: "خضار وجبنة",
           description_en: "Vegetables and cheese",
           price: "38.5000",
+          image_path: null,
           is_available: false,
           sort_order: 1,
           is_published: true,
@@ -371,6 +373,7 @@ describe("public catalog client", () => {
           description_ar: "",
           description_en: "",
           price: "10",
+          image_path: null,
           is_available: true,
           sort_order: 2,
           is_published: true,
