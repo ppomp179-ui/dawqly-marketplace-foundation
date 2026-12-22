@@ -1709,7 +1709,7 @@ export async function createWorkspaceMenuItem(
     "menu_items",
     {
       select:
-        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,image_path,is_published",
     },
     {
       method: "POST",
@@ -1812,7 +1812,7 @@ export async function updateWorkspaceMenuItem(
       id: `eq.${itemId}`,
       restaurant_id: `eq.${restaurantId}`,
       select:
-        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,is_published",
+        "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,sort_order,is_available,image_path,is_published",
     },
     { method: "PATCH", body },
     fetcher,
