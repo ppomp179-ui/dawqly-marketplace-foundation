@@ -50,7 +50,6 @@ This migration has not been applied to hosted Staging or Production. Before enab
 
 Never store customer documents, identity records, private menus, financial files or other sensitive material in this public bucket.
 
-
 ## Latest hosted verification — after PR #98 (2026-12-22)
 
 The catalogue image migration remains installed on DAWQLY-Staging only. The most recent Staging inventory has 27 hosted migration-ledger entries and 20 public application tables with RLS enabled on all 20. The bucket still contains zero objects. PR #98's RLS audit-policy optimization and its regression test also passed on this Staging database. No Production image migration or bucket was applied.

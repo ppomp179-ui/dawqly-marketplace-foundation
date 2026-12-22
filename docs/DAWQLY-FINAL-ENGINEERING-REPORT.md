@@ -524,7 +524,6 @@
 
 تقرير القبول التفصيلي: [DAWQLY-Staging acceptance report — 2026-12-22](staging-acceptance-2026-12-22.md).
 
-
 ---
 
 ## م. حالة المشروع بعد PR #98 — 22 ديسمبر 2026
@@ -541,11 +540,13 @@
 ### 2) نتائج التحقق
 
 على رأس PR #98 النهائي 1838299436eef2ef0d2d9fd0c9db7498284597c3 اجتازت الفحوص الثلاثة:
+
 - CI العام: نجاح build وtypecheck وlint وPrettier وVitest وdependency audit.
 - Secure checkout SQL staging: نجاح بناء سلسلة الهجرات على PostgreSQL 17 معزول، اختبار forward/rollback الجديد، واختبارات العزل وcheckout والتزامن، ثم rollback كامل وتنظيف قاعدة الاختبار.
 - Supabase local Auth/PostgREST: نجاح إعادة بناء Supabase محلية من الصفر، محاذاة سجل الهجرات، ACL/RLS، دوال SECURITY DEFINER، Auth/JWT، PostgREST، Storage، Delivery/Dine-in، الاختبارات السلبية والتزامن، ثم إيقاف البيئة وتنظيفها.
 
 بعد الدمج:
+
 - Main CI run 51162096984: نجاح.
 - Main local Supabase/Auth/PostgREST run 51162096787: المحاولة الأولى اصطدمت مؤقتًا بالمنفذ المحلي 56432 أثناء بدء Docker؛ إعادة المحاولة على نفس التشغيل اكتملت بنجاح بعد ذلك، بما فيها كل خطوات البناء والاختبارات والتنظيف.
 
@@ -572,6 +573,7 @@
 ### 5) النشر والجاهزية الفعلية
 
 لا يوجد نشر عام مؤكد لذوقلي حتى هذا التحقق:
+
 - Cloudflare لا يحتوي Worker أو Pages project باسم DAWQLY؛ الموجود Worker غير متعلق بالمشروع bybit-bridge.
 - Vercel لا يحتوي مشروعًا مربوطًا بهذا المستودع.
 - مشروع Lovable متزامن مع main لكنه غير منشور، وحالة العمل متوقفة بسبب نفاد الرصيد.

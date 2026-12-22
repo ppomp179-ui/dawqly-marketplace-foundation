@@ -97,7 +97,6 @@ DAWQLY-Production was not changed. It remains `ACTIVE_HEALTHY` on PostgreSQL 17.
 
 **Decision:** the Staging database schema and the two new controls are installed and passed their transactional SQL/RLS checks. Staging is ready for the next controlled real-Auth/browser acceptance stage, but it is not yet a live pilot or a public customer-ordering environment.
 
-
 ---
 
 ## Addendum — after PR #98 (2026-12-22)
@@ -106,9 +105,9 @@ This addendum supersedes the earlier 24-entry/19-table snapshot above. It record
 
 ### Additional migration applied to Staging
 
-| Repository migration | Hosted ledger version | Result |
-| --- | ---: | --- |
-| 20261222140000_optimize_platform_role_audit_rls | 20261222202920 | Applied |
+| Repository migration                            | Hosted ledger version | Result  |
+| ----------------------------------------------- | --------------------: | ------- |
+| 20261222140000_optimize_platform_role_audit_rls |        20261222202920 | Applied |
 
 The migration changes the platform_role_audit_admin_read policy to evaluate auth.jwt() through a scalar SELECT. PostgreSQL can place this stable request value in an init plan instead of re-evaluating it for every candidate row. The permanent Platform Admin predicate and anonymous-session denial are preserved.
 
