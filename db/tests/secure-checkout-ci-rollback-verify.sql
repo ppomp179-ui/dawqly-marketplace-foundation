@@ -5,6 +5,7 @@
 --   - the exact synthetic auth shim: auth.users, its two expected indexes/constraints,
 --     the users composite/array types, and auth.uid(), auth.jwt();
 --   - the auth roles anon/authenticated/service_role/supabase_admin;
+--   - the disposable Storage shim schema created only by local-auth-bootstrap.sql;
 --   - service_role-only default ACLs retained by the F22 hardening migration.
 DO $verify$
 DECLARE
@@ -21,7 +22,7 @@ BEGIN
     SELECT 'schema ' || n.nspname AS item
     FROM pg_namespace n
     WHERE n.nspname NOT LIKE 'pg\_%'
-      AND n.nspname NOT IN ('information_schema', 'public', 'auth')
+      AND n.nspname NOT IN ('information_schema', 'public', 'auth', 'storage')
 
     UNION ALL
     SELECT 'relation ' || n.nspname || '.' || c.relname || ' (' || c.relkind::text || ')'
