@@ -49,3 +49,17 @@ jobs:
 
       - name: Test
         run: bun run test
+
+      - name: Generate canonical Prettier snapshots (temporary)
+        if: always()
+        run: |
+          mkdir -p /tmp/dawqly-formatted
+          cp docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md /tmp/dawqly-formatted/
+          bunx prettier --write /tmp/dawqly-formatted/*.md --config .prettierrc
+
+      - name: Upload canonical formatted documents (temporary)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawqly-formatted-docs
+          path: /tmp/dawqly-formatted/
