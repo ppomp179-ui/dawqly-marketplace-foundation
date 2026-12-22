@@ -96,3 +96,41 @@ DAWQLY-Production was not changed. It remains `ACTIVE_HEALTHY` on PostgreSQL 17.
 6. Keep Production and live checkout disabled until Staging acceptance, backup/restore rehearsal, ACL review, operational support planning and explicit release approval are complete.
 
 **Decision:** the Staging database schema and the two new controls are installed and passed their transactional SQL/RLS checks. Staging is ready for the next controlled real-Auth/browser acceptance stage, but it is not yet a live pilot or a public customer-ordering environment.
+
+
+---
+
+## Addendum — after PR #98 (2026-12-22)
+
+This addendum supersedes the earlier 24-entry/19-table snapshot above. It records the follow-on platform-admin changes and the RLS init-plan performance correction.
+
+### Additional migration applied to Staging
+
+| Repository migration | Hosted ledger version | Result |
+| --- | ---: | --- |
+| 20261222140000_optimize_platform_role_audit_rls | 20261222202920 | Applied |
+
+The migration changes the platform_role_audit_admin_read policy to evaluate auth.jwt() through a scalar SELECT. PostgreSQL can place this stable request value in an init plan instead of re-evaluating it for every candidate row. The permanent Platform Admin predicate and anonymous-session denial are preserved.
+
+Staging now has **27 migration-ledger entries**. The repository has **26 ordered migration files**; the one-entry difference is the preserved historic ingredient-customisation split. No ledger row was rewritten manually.
+
+### Hosted regression and final Staging state
+
+- db/tests/platform-role-audit-rls-performance.sql returned **platform role audit RLS init-plan optimization regression tests passed**.
+- The stored policy expression uses (SELECT auth.jwt()) and preserves (SELECT dawqly_private.is_platform_admin()).
+- Supabase Advisor no longer reports the previous RLS init-plan performance warning.
+- The latest critical-issue scan returned **zero critical issues**.
+- The latest Advisor scan still reports 11 authenticated-callable SECURITY DEFINER RPC warnings. They remain visible; authorization is enforced by reviewed function bodies and role/tenant checks.
+- The latest information scan reports 16 unused-index notices. With zero representative workload, do not remove these indexes based only on the Advisor notices.
+- Public application tables: **20**, with RLS enabled on **20/20** and zero RLS-disabled public application tables.
+- Auth users, restaurants, memberships, orders, order items, platform-role audit rows and catalogue Storage objects all remain zero.
+
+The transactional preview was first executed on Staging with the forward migration, regression assertions, and rollback all inside one transaction; it passed. The migration was then applied through Supabase's migration mechanism, and the regression SQL suite passed against the installed policy.
+
+### Production isolation
+
+DAWQLY-Production remains on its original two migration entries. PR #98 was not applied to Production. No Production DDL, migration, seed, privilege, Auth setting or feature flag was changed. NEXORA was not modified.
+
+### Updated release decision
+
+The Staging schema and the RLS performance correction are in place and their SQL/Advisor checks are passing. This does **not** complete real-user acceptance: Staging still has no Auth identities or restaurant content. Complete hosted owner/manager/editor/customer/non-member JWT and browser acceptance, add one owner-approved pilot restaurant, and test image storage plus full Delivery/Dine-in flows before any live pilot. Keep Production and customer-facing live checkout disabled.
