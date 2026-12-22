@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PlatformAdminUsers } from "@/components/admin/platform-admin-users";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import {
@@ -406,6 +407,10 @@ export function PlatformAdminDashboard() {
               {copy.next}
             </Button>
           </div>
+
+          {config ? (
+            <PlatformAdminUsers config={config} isArabic={isArabic} locale={locale} />
+          ) : null}
         </section>
       ) : null}
     </main>
