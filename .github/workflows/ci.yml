@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   validate:
@@ -63,3 +63,15 @@ jobs:
         with:
           name: dawqly-formatted-docs
           path: /tmp/dawqly-formatted/
+
+      - name: Commit canonical Markdown formatting (temporary)
+        if: always()
+        run: |
+          bunx prettier --write docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md --config .prettierrc
+          if ! git diff --quiet -- docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/DAWQLY-FINAL-ENGINEERING-REPORT.md docs/staging-acceptance-2026-12-22.md docs/verified-project-state-2026-12-22-after-pr96.md
+            git commit -m "docs: apply canonical Prettier formatting"
+            git push origin "HEAD:${GITHUB_HEAD_REF}"
+          fi
