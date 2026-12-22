@@ -121,8 +121,9 @@ The following exact repository SQL suites were run on Staging:
 
 1. db/tests/platform-admin-role-management.sql returned: **platform admin user listing, role grant/revoke, audit and ACL tests passed**.
 2. db/tests/platform-admin-operational-overview.sql returned: **platform admin operational overview aggregate and access tests passed**.
+3. db/tests/security-definer-rpc-review.sql returned: **SECURITY DEFINER function-by-function review checks passed** after migrations #24 and #25 were applied. It verified the complete expected function list, fixed empty search_path, no PUBLIC/anon execution, authenticated grants and negative authorization boundaries.
 
-Both suites begin a transaction and finish with ROLLBACK. They cover permanent-admin-only access, user search/pagination, guest-account denial, role grant/revoke idempotency, audit trail, self-revocation denial, protection of the last administrator, aggregate-only counters, missing-subject denial and anon denial.
+All three suites begin a transaction and finish with ROLLBACK. They cover permanent-admin-only access, user search/pagination, guest-account denial, role grant/revoke idempotency, audit trail, self-revocation denial, protection of the last administrator, aggregate-only counters, missing-subject denial and anon denial.
 
 ### Post-test state
 
