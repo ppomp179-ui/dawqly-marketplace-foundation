@@ -311,15 +311,6 @@ BEGIN
     RAISE EXCEPTION 'One initial transfer evidence record was expected';
   END IF;
 
-  -- The receipt is not an automatic settlement signal: accepting the order is
-  -- blocked until a manager matches the reference/amount/currency to the bank ledger.
-  BEGIN
-    PERFORM public.transition_order_status(v_order_id, 'accepted');
-    RAISE EXCEPTION 'Order acceptance should be blocked before transfer verification';
-  EXCEPTION WHEN SQLSTATE '22023' THEN
-    NULL;
-  END;
-
   IF NOT EXISTS (
     SELECT 1 FROM public.orders WHERE id = v_order_id AND status = 'pending'
   ) THEN
@@ -336,6 +327,43 @@ BEGIN
 END
 $customer_delivery_checkout$;
 
+RESET ROLE;
+
+-- An owner must also be blocked from accepting an order whose transfer evidence
+-- has merely been submitted but has not yet been matched to the bank/wallet ledger.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'a1000000-0000-4000-8000-000000000003', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"a1000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',
+  true
+);
+
+DO $unverified_order_acceptance_gate$
+DECLARE
+  v_order_id uuid;
+  v_denied boolean := false;
+BEGIN
+  SELECT o.id INTO v_order_id
+  FROM public.orders o
+  JOIN public.payment_submissions ps ON ps.order_id = o.id
+  WHERE ps.transfer_reference = 'BANK-REF-0001'
+    AND ps.status = 'submitted';
+
+  BEGIN
+    PERFORM public.transition_order_status(v_order_id, 'accepted');
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_denied := true;
+  END;
+
+  IF NOT v_denied OR NOT EXISTS (
+    SELECT 1 FROM public.orders
+    WHERE id = v_order_id AND status = 'pending'
+  ) THEN
+    RAISE EXCEPTION 'A restaurant manager must not accept an order before matching the transfer to the statement';
+  END IF;
+END
+$unverified_order_acceptance_gate$;
 RESET ROLE;
 
 -- A restaurant editor sees neither the payment submission nor the private receipt.
