@@ -93,18 +93,6 @@ USING (
   )
 );
 
-CREATE POLICY restaurant_payment_methods_selected_order_read
-ON public.restaurant_payment_methods
-FOR SELECT TO authenticated
-USING (
-  EXISTS (
-    SELECT 1 FROM public.orders o
-    WHERE o.restaurant_id = restaurant_payment_methods.restaurant_id
-      AND o.payment_method_id = restaurant_payment_methods.id
-      AND o.customer_id = (SELECT auth.uid())
-  )
-);
-
 CREATE POLICY restaurant_payment_methods_staff_read
 ON public.restaurant_payment_methods
 FOR SELECT TO authenticated
@@ -276,6 +264,20 @@ ALTER TABLE public.orders
 CREATE INDEX orders_payment_method_lookup
   ON public.orders(payment_method_id)
   WHERE payment_method_id IS NOT NULL;
+
+-- This policy is defined only after payment_method_id exists on orders.
+CREATE POLICY restaurant_payment_methods_selected_order_read
+ON public.restaurant_payment_methods
+FOR SELECT TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.orders o
+    WHERE o.restaurant_id = restaurant_payment_methods.restaurant_id
+      AND o.payment_method_id = restaurant_payment_methods.id
+      AND o.customer_id = (SELECT auth.uid())
+  )
+);
+
 
 -- The customer may attach exactly one active, verified destination to their own
 -- pending order. Prices, order ownership, tenant and currency remain server-owned.
