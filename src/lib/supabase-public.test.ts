@@ -595,8 +595,10 @@ describe("public catalog client", () => {
       ).rejects.toMatchObject({ name: "PublicCatalogError" });
       await expect(
         fetchPublishedRestaurantCatalog(restaurantId, "ILS", {
-          menuItemIds: Array.from({ length: 51 }, (_, index) =>
-            `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+          menuItemIds: Array.from(
+            { length: 51 },
+            (_, index) =>
+              `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
           ),
         }),
       ).rejects.toMatchObject({ name: "PublicCatalogError" });
