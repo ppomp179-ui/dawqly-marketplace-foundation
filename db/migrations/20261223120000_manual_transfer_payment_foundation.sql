@@ -53,7 +53,8 @@ ALTER TABLE public.restaurant_payment_methods ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.restaurant_payment_methods FROM PUBLIC, anon, authenticated;
 GRANT SELECT (
   id, restaurant_id, branch_id, method_type, provider_name, display_label,
-  account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en
+  account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en,
+  is_active, is_verified
 ) ON public.restaurant_payment_methods TO anon;
 GRANT SELECT (
   id, restaurant_id, branch_id, method_type, provider_name, display_label,
@@ -123,10 +124,7 @@ CREATE POLICY restaurant_payment_methods_staff_insert
 ON public.restaurant_payment_methods
 FOR INSERT TO authenticated
 WITH CHECK (
-  created_by = (SELECT auth.uid())
-  AND NOT is_verified
-  AND verified_by IS NULL
-  AND verified_at IS NULL
+  NOT is_verified
   AND dawqly_private.has_restaurant_role(
     restaurant_id,
     ARRAY['owner', 'manager']::public.restaurant_role[]
@@ -605,8 +603,6 @@ FOR INSERT TO authenticated
 WITH CHECK (
   customer_id = (SELECT auth.uid())
   AND status = 'submitted'
-  AND reviewed_by IS NULL
-  AND reviewed_at IS NULL
 );
 
 CREATE POLICY payment_submissions_restaurant_manager_update
