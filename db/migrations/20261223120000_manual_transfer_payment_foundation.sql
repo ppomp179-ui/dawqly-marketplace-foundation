@@ -304,7 +304,7 @@ SECURITY INVOKER
 SET search_path = ''
 AS $function$
 DECLARE
-  v_method public.restaurant_payment_methods%ROWTYPE;
+  v_method record;
 BEGIN
   IF NEW.payment_method_id IS NOT DISTINCT FROM OLD.payment_method_id THEN
     RETURN NEW;
@@ -326,8 +326,7 @@ BEGIN
   INTO v_method
   FROM public.restaurant_payment_methods m
   WHERE m.id = NEW.payment_method_id
-    AND m.restaurant_id = NEW.restaurant_id
-  FOR SHARE;
+    AND m.restaurant_id = NEW.restaurant_id;
 
   IF NOT FOUND
      OR NOT v_method.is_active
@@ -633,7 +632,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_order public.orders%ROWTYPE;
-  v_method public.restaurant_payment_methods%ROWTYPE;
+  v_method record;
   v_attempt_count integer;
 BEGIN
   IF auth.uid() IS NULL THEN
