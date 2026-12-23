@@ -557,21 +557,21 @@ describe("public catalog client", () => {
       const filterByPath = new Map<string, string | null>();
       for (const [input] of fetchMock.mock.calls) {
         const url = input instanceof URL ? input : new URL(String(input));
-        filterByPath.set(url.pathname, url.searchParams.get(
-          url.pathname === "/rest/v1/menu_items" ? "id" :
-          url.pathname === "/rest/v1/menu_item_modifier_groups" ||
-          url.pathname === "/rest/v1/menu_item_ingredients" ? "menu_item_id" :
-          url.pathname === "/rest/v1/modifier_options" ? "modifier_group_id" : "id",
-        ));
+        const filterColumn =
+          url.pathname === "/rest/v1/menu_items"
+            ? "id"
+            : url.pathname === "/rest/v1/menu_item_modifier_groups" ||
+                url.pathname === "/rest/v1/menu_item_ingredients"
+              ? "menu_item_id"
+              : url.pathname === "/rest/v1/modifier_options"
+                ? "modifier_group_id"
+                : "id";
+        filterByPath.set(url.pathname, url.searchParams.get(filterColumn));
       }
 
       expect(filterByPath.get("/rest/v1/menu_items")).toBe(`in.(${menuItemId})`);
-      expect(filterByPath.get("/rest/v1/menu_item_modifier_groups")).toBe(
-        `in.(${menuItemId})`,
-      );
-      expect(filterByPath.get("/rest/v1/menu_item_ingredients")).toBe(
-        `in.(${menuItemId})`,
-      );
+      expect(filterByPath.get("/rest/v1/menu_item_modifier_groups")).toBe(`in.(${menuItemId})`);
+      expect(filterByPath.get("/rest/v1/menu_item_ingredients")).toBe(`in.(${menuItemId})`);
       expect(filterByPath.get("/rest/v1/categories")).toBe(
         "in.(30000000-0000-4000-8000-000000000001,30000000-0000-4000-8000-000000000099)",
       );
@@ -595,10 +595,8 @@ describe("public catalog client", () => {
       ).rejects.toMatchObject({ name: "PublicCatalogError" });
       await expect(
         fetchPublishedRestaurantCatalog(restaurantId, "ILS", {
-          menuItemIds: Array.from(
-            { length: 51 },
-            (_, index) =>
-              `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+          menuItemIds: Array.from({ length: 51 }, (_, index) =>
+            `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
           ),
         }),
       ).rejects.toMatchObject({ name: "PublicCatalogError" });
