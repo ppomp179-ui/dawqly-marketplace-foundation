@@ -2,13 +2,13 @@
 
 **Audit date:** 2026-12-23
 
-**Audit base:** payment UI draft branch head `6e1d62dc95d7cbbcb4091c738b8e25b7174e1d26`
+**Audit base:** `main` after PR #106 — `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`
 
 **Purpose:** distinguish working prototype interactions, guarded live integrations, and remaining launch blockers. This is an engineering audit and test plan, not proof of hosted end-to-end acceptance.
 
 ## Executive result
 
-DAWQLY currently has a multi-route React/TanStack frontend, Arabic-first RTL and English LTR support, local demo browsing/cart behavior, a public Supabase catalog adapter, restaurant workspace/onboarding UI, customer order-history UI, restaurant order-management UI, platform-admin UI, a PWA service worker/offline shell, and the staged manual-transfer payment feature across draft PRs #104–#106.
+DAWQLY currently has a multi-route React/TanStack frontend, Arabic-first RTL and English LTR support, local demo browsing/cart behavior, a public Supabase catalog adapter, restaurant workspace/onboarding UI, customer order-history UI, restaurant order-management UI, platform-admin UI, a PWA service worker/offline shell, and a manual-transfer payment stack merged into `main` through PRs #104–#106. PR #108's receipt upload cap is included in the foundation merge.
 
 The public demo dataset is explicitly fictional. Live catalog, restaurant onboarding, order history, restaurant order operations, and transfer checkout are opt-in via environment flags. Guarded screens explain when the corresponding backend/schema is not enabled. This prevents a demo button from silently creating a real order, but it also means the website is not yet a live marketplace.
 
@@ -133,7 +133,7 @@ After these suites, a direct row-count audit returned zero Auth users, restauran
 
 ## Current verified blockers
 
-1. PRs #104 (database foundation), #105 (typed API), #106 (customer/restaurant/admin UI), and #107 (this audit) remain open Draft PRs. Their code is not in `main`. PR #108 has been merged into the #104 foundation branch; it is not a merge into `main`.
+1. PRs #104–#106 are merged into `main`: database foundation, typed transfer API and customer/restaurant/platform-admin UI. PR #108 was merged into the #104 foundation branch before #104 was merged to `main`. PR #107 is this documentation/audit PR and remains open; it does not add runtime code.
 2. All three payment migrations were applied to hosted DAWQLY-Staging on 23 December 2026: the transfer foundation (ledger version `20261223155957`), FK/RLS optimization (`20261223160905`), and receipt-upload cap (`20261223184228`). Read-only verification confirmed both payment tables with RLS, `orders.payment_method_id`, ten FK covering indexes, consolidated authenticated policies, a separate anonymous public-read policy, the private 5 MiB evidence bucket, and the Storage upload-limit trigger. The trigger requires customer/order/restaurant identity to match, uses the payment advisory lock, rejects new files after a submitted or verified transfer, and allows a maximum of five evidence files per order. The payment fraud/RLS, index/policy, and file-cap assertions passed directly against Staging inside transactions ending in `ROLLBACK`; neither client API role can execute the internal trigger function, and no test rows or evidence objects remained. Authenticated browser flows, signed-URL expiry and cross-tenant browser/Storage acceptance remain to be tested.
 3. Both hosted environments currently contain zero restaurant rows; there are no genuine merchant profiles, branches, menus, service zones, payment destinations, or pilot orders.
 4. No DAWQLY Vercel project/deployment or Cloudflare Worker/domain was found in the connected accounts during the 23 December read-only check. Cloudflare's Workers Build Token inventory is empty, so Git-connected Preview builds are not configured.
@@ -144,15 +144,15 @@ After these suites, a direct row-count audit returned zero Auth users, restauran
 
 ## Release sequence
 
-1. Review and merge the tested code chain in dependency order #104 → #105 → #106 only after exact-head review and owner acceptance; PR #108 is already incorporated into #104's foundation branch. Review #107's audit alongside the chain.
-2. Recheck the Staging migration ledger and schema after all three verified payment migrations; do not apply these migrations to Production.
-3. Run the acceptance matrix above with synthetic identities and a test merchant; fix every failing interaction and rerun CI plus affected staging workflows.
-4. Reconcile Production migration history; prepare backup/restore and rollback; conduct security and privacy review.
-5. Load realistic but non-sensitive seed data, confirm restaurant ownership/onboarding process, then run controlled concurrency/load tests in a separate test environment.
-6. Create/link the deployment project and publish a preview first; verify domain, environment variables, CSP/security headers, runtime logs, mobile behavior and feature flags.
+1. PRs #104–#106 are merged into `main`. Review this audit and keep live checkout/payment flags OFF until the hosted browser acceptance matrix passes.
+2. Recheck the Staging ledger and schema after all three verified payment migrations; do not apply these migrations to Production.
+3. Configure the Cloudflare Preview deployment using the repository runbook, then verify every route, interactive control, Auth state, Storage upload/download, signed-URL expiry and mobile layout with synthetic identities and a test merchant.
+4. Fix every failing browser interaction and rerun CI plus affected Staging workflows. Record the exact tested commit and retain a rollback target.
+5. Reconcile Production migration history; prepare backup/restore and rollback; complete security/privacy review and review the 11 Advisor warnings.
+6. Load realistic but non-sensitive seed data, confirm restaurant ownership/onboarding, then run controlled concurrency/load tests in a separate test environment.
 7. Enable a limited merchant pilot only after a written launch checklist and explicit Production rollout approval.
-8. Add 3D menu and AI call-center phases after core browse, onboarding, menu, order, status and payment workflows are stable.
+8. Add 3D menu and AI call-center phases after the core marketplace is stable; these capabilities are not currently implemented.
 
 ## No-change boundary
 
-This audit document does not apply migrations, create merchant data, enable live checkout, merge PRs, or deploy the site. Production remains unchanged; the payment migration was applied to Staging only.
+This audit document does not apply migrations, create merchant data, enable live checkout, merge code, or deploy the site. All three payment migrations were applied to Staging only. Production remains unchanged.
