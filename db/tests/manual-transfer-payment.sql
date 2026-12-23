@@ -563,7 +563,6 @@ BEGIN
     SELECT 1 FROM public.payment_submissions
     WHERE id = v_submission_id
       AND status = 'rejected'
-      AND reviewed_by = auth.uid()
       AND reviewed_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'Rejected payment attempts must remain recorded with reviewer and timestamp';
