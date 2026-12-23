@@ -324,6 +324,59 @@ BEGIN
     || v_order_id::text || '/e1000000-0000-4000-8000-000000000002/'
     || 'e8000000-0000-4000-8000-000000000001.webp';
 
+  -- A destination may be deactivated after checkout. The customer must not
+  -- submit fresh evidence against an account that is no longer active.
+  PERFORM set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000003', true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',
+    true
+  );
+  UPDATE public.restaurant_payment_methods
+  SET is_active = false
+  WHERE id = 'e4500000-0000-4000-8000-000000000001';
+
+  PERFORM set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000002', true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"sub":"e1000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',
+    true
+  );
+  v_denied := false;
+  BEGIN
+    INSERT INTO public.payment_submissions(
+      order_id, transfer_reference, payer_name, transferred_at, proof_path
+    ) VALUES (
+      v_order_id, 'BANK-REF-INACTIVE', 'Transfer Customer', pg_catalog.now(), NULL
+    );
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied OR EXISTS (
+    SELECT 1 FROM public.payment_submissions
+    WHERE order_id = v_order_id
+      AND transfer_reference = 'BANK-REF-INACTIVE'
+  ) THEN
+    RAISE EXCEPTION 'A customer must not submit payment evidence after the selected destination is deactivated';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000003', true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',
+    true
+  );
+  UPDATE public.restaurant_payment_methods
+  SET is_active = true
+  WHERE id = 'e4500000-0000-4000-8000-000000000001';
+
+  PERFORM set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000002', true);
+  PERFORM set_config(
+    'request.jwt.claims',
+    '{"sub":"e1000000-0000-4000-8000-000000000002","role":"authenticated","is_anonymous":false}',
+    true
+  );
+
   -- Receipt evidence is private and scoped to the customer/order/restaurant path.
   INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
   VALUES (
