@@ -156,6 +156,8 @@ export type PublicCatalogPageOptions = {
   page?: number;
   pageSize?: number;
   signal?: AbortSignal;
+  /** Restrict a restaurant catalogue read to the selected cart item IDs. */
+  menuItemIds?: readonly string[];
 };
 
 export type PublicBranchRecord = {
@@ -305,7 +307,24 @@ export type PublicRestaurantCatalog = {
 };
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_CART_MENU_ITEM_IDS = 50;
 const DEFAULT_CATALOG_PAGE_SIZE = 100;
+
+function normalizeCartMenuItemIds(value: readonly string[]): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.length === 0 ||
+    value.length > MAX_CART_MENU_ITEM_IDS ||
+    value.some((id) => typeof id !== "string" || !UUID_PATTERN.test(id))
+  ) {
+    throw new PublicCatalogError("A valid list of up to 50 cart menu item IDs is required.");
+  }
+  return [...new Set(value)];
+}
+
+function inFilter(ids: readonly string[]): string {
+  return `in.(${ids.join(",")})`;
+}
 const MAX_CATALOG_PAGE_SIZE = 200;
 
 function normalizePage(
@@ -617,6 +636,18 @@ export async function fetchPublishedRestaurantCatalog(
   }
 
   const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
+  const selectedMenuItemIds =
+    options?.menuItemIds === undefined ? null : normalizeCartMenuItemIds(options.menuItemIds);
+  const menuItemFilters = {
+    ...restaurantFilter,
+    is_published: "eq.true",
+    ...(selectedMenuItemIds ? { id: inFilter(selectedMenuItemIds) } : {}),
+  };
+  const menuItemChildFilters = {
+    ...restaurantFilter,
+    is_published: "eq.true",
+    ...(selectedMenuItemIds ? { menu_item_id: inFilter(selectedMenuItemIds) } : {}),
+  };
   const currencyOptions: PublicCatalogPageOptions = {
     page: 0,
     pageSize: 1,
@@ -632,14 +663,10 @@ export async function fetchPublishedRestaurantCatalog(
   const [
     currencyRows,
     branches,
-    categories,
     menuRows,
     assignments,
-    groups,
-    optionsRows,
     businessHourRows,
     deliveryZoneRows,
-    ingredientRows,
     menuItemIngredientRows,
   ] = await Promise.all([
     fetchPublicRows(
@@ -660,17 +687,9 @@ export async function fetchPublishedRestaurantCatalog(
       isPublicBranchRecord,
     ),
     fetchPublicRows(
-      "categories",
-      "id,restaurant_id,name_ar,name_en,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "sort_order.asc,name_ar.asc,id.asc",
-      relatedDataOptions,
-      isPublicCategoryRecord,
-    ),
-    fetchPublicRows(
       "menu_items",
       "id,restaurant_id,category_id,name_ar,name_en,description_ar,description_en,price::text,is_available,sort_order,image_path,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
+      menuItemFilters,
       "sort_order.asc,name_ar.asc,id.asc",
       options,
       isPublicMenuItemRow,
@@ -678,26 +697,10 @@ export async function fetchPublishedRestaurantCatalog(
     fetchPublicRows(
       "menu_item_modifier_groups",
       "id,restaurant_id,menu_item_id,modifier_group_id,sort_order,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
+      menuItemChildFilters,
       "sort_order.asc,id.asc",
       relatedDataOptions,
       isPublicMenuItemModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_groups",
-      "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc,id.asc",
-      relatedDataOptions,
-      isPublicModifierGroupRow,
-    ),
-    fetchPublicRows(
-      "modifier_options",
-      "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc,id.asc",
-      relatedDataOptions,
-      isPublicModifierOptionRow,
     ),
     fetchPublicRows(
       "business_hours",
@@ -716,21 +719,111 @@ export async function fetchPublishedRestaurantCatalog(
       isPublicDeliveryZoneRecord,
     ),
     fetchPublicRows(
-      "ingredients",
-      "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
-      "name_ar.asc,id.asc",
-      relatedDataOptions,
-      isPublicIngredient,
-    ),
-    fetchPublicRows(
       "menu_item_ingredients",
       "id,restaurant_id,menu_item_id,ingredient_id,is_removable,is_published",
-      { ...restaurantFilter, is_published: "eq.true" },
+      menuItemChildFilters,
       "menu_item_id.asc,id.asc",
       relatedDataOptions,
       isPublicMenuItemIngredientRow,
     ),
+  ]);
+
+  const scopedCategoryIds =
+    selectedMenuItemIds === null
+      ? null
+      : [...new Set(menuRows.map((item) => item.category_id))];
+  const scopedModifierGroupIds =
+    selectedMenuItemIds === null
+      ? null
+      : [...new Set(assignments.map((assignment) => assignment.modifier_group_id))];
+  const scopedIngredientIds =
+    selectedMenuItemIds === null
+      ? null
+      : [...new Set(menuItemIngredientRows.map((assignment) => assignment.ingredient_id))];
+
+  // For cart revalidation, fetch the exact dependency records referenced by
+  // the selected menu items instead of an unrelated first page of tenant data.
+  const [categories, groups, optionsRows, ingredientRows] = await Promise.all([
+    scopedCategoryIds === null
+      ? fetchPublicRows(
+          "categories",
+          "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+          { ...restaurantFilter, is_published: "eq.true" },
+          "sort_order.asc,name_ar.asc,id.asc",
+          relatedDataOptions,
+          isPublicCategoryRecord,
+        )
+      : scopedCategoryIds.length === 0
+        ? Promise.resolve([] as PublicCategoryRecord[])
+        : fetchPublicRows(
+            "categories",
+            "id,restaurant_id,name_ar,name_en,sort_order,is_published",
+            { ...restaurantFilter, is_published: "eq.true", id: inFilter(scopedCategoryIds) },
+            "sort_order.asc,name_ar.asc,id.asc",
+            relatedDataOptions,
+            isPublicCategoryRecord,
+          ),
+    scopedModifierGroupIds === null
+      ? fetchPublicRows(
+          "modifier_groups",
+          "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+          { ...restaurantFilter, is_published: "eq.true" },
+          "name_ar.asc,id.asc",
+          relatedDataOptions,
+          isPublicModifierGroupRow,
+        )
+      : scopedModifierGroupIds.length === 0
+        ? Promise.resolve([] as PublicModifierGroupRow[])
+        : fetchPublicRows(
+            "modifier_groups",
+            "id,restaurant_id,name_ar,name_en,min_selections,max_selections,is_published",
+            { ...restaurantFilter, is_published: "eq.true", id: inFilter(scopedModifierGroupIds) },
+            "name_ar.asc,id.asc",
+            relatedDataOptions,
+            isPublicModifierGroupRow,
+          ),
+    scopedModifierGroupIds === null
+      ? fetchPublicRows(
+          "modifier_options",
+          "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
+          { ...restaurantFilter, is_published: "eq.true" },
+          "name_ar.asc,id.asc",
+          relatedDataOptions,
+          isPublicModifierOptionRow,
+        )
+      : scopedModifierGroupIds.length === 0
+        ? Promise.resolve([] as PublicModifierOptionRow[])
+        : fetchPublicRows(
+            "modifier_options",
+            "id,restaurant_id,modifier_group_id,name_ar,name_en,price_delta::text,is_available,is_published",
+            {
+              ...restaurantFilter,
+              is_published: "eq.true",
+              modifier_group_id: inFilter(scopedModifierGroupIds),
+            },
+            "name_ar.asc,id.asc",
+            relatedDataOptions,
+            isPublicModifierOptionRow,
+          ),
+    scopedIngredientIds === null
+      ? fetchPublicRows(
+          "ingredients",
+          "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+          { ...restaurantFilter, is_published: "eq.true" },
+          "name_ar.asc,id.asc",
+          relatedDataOptions,
+          isPublicIngredient,
+        )
+      : scopedIngredientIds.length === 0
+        ? Promise.resolve([] as PublicIngredient[])
+        : fetchPublicRows(
+            "ingredients",
+            "id,restaurant_id,name_ar,name_en,allergen_code,is_published",
+            { ...restaurantFilter, is_published: "eq.true", id: inFilter(scopedIngredientIds) },
+            "name_ar.asc,id.asc",
+            relatedDataOptions,
+            isPublicIngredient,
+          ),
   ]);
 
   const currency = currencyRows[0];
