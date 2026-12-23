@@ -270,6 +270,53 @@ describe("LiveCartCheckout", () => {
     expect(window.localStorage.getItem("dawqly-live-cart-v1")).toBeNull();
   });
 
+  it("loads a cart item from a later menu page by its selected item ID", async () => {
+    const secondPageItemId = "a4000000-0000-4000-8000-000000000002";
+    const secondPageItem = {
+      ...catalog.menuItems[0]!,
+      id: secondPageItemId,
+      name_ar: "صنف من الصفحة التالية",
+      name_en: "Page two meal",
+    };
+
+    mocks.fetchPublishedRestaurantCatalog.mockImplementation(
+      async (_restaurantId, _currencyCode, options) => ({
+        ...catalog,
+        menuItems: options?.menuItemIds?.includes(secondPageItemId) ? [secondPageItem] : [],
+      }),
+    );
+    window.localStorage.setItem(
+      "dawqly-live-cart-v1",
+      JSON.stringify({
+        restaurantId,
+        restaurantSlug: "demo-restaurant",
+        lines: [
+          {
+            menuItemId: secondPageItemId,
+            quantity: 1,
+            selectedOptionIds: [],
+            removedIngredientIds: [],
+          },
+        ],
+      }),
+    );
+
+    render(<LiveCartCheckout />);
+
+    expect(await screen.findByText("Page two meal")).toBeInTheDocument();
+    const submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    expect(mocks.fetchPublishedRestaurantCatalog).toHaveBeenCalledWith(
+      restaurantId,
+      "ILS",
+      expect.objectContaining({
+        page: 0,
+        pageSize: 200,
+        menuItemIds: [secondPageItemId],
+      }),
+    );
+  });
+
   it("accepts international phone numbers containing spaces", async () => {
     const addressWithSpacedPhone = { ...address, phone: "+970 59 900 0000" };
     mocks.fetchCustomerAddresses.mockResolvedValue([addressWithSpacedPhone]);
