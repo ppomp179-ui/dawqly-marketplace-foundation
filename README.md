@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-22 after Staging acceptance.** Current main: `f568fbf49cb8338a186e49b6572e1f366f176c68`. PRs #89, #90 and #92 are merged; the repository contains 23 ordered migrations. DAWQLY-Staging now has 24 migration-ledger entries, including the per-account order limit and catalogue-image Storage migrations. Staging SQL/RLS tests passed and left no synthetic records or Storage objects. Production remains on its original two-migration baseline. No DAWQLY Worker is deployed and the project is **not production-ready**: there are still no Auth users or real restaurants/catalogue data, and hosted browser acceptance is outstanding.
+> **Verified 2026-12-23 against GitHub and the connected Cloudflare account.** Current `main`: `91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`. PRs #104–#106 form a new manual bank/wallet transfer stack and remain draft/unmerged in dependency order: #104 database foundation, #105 typed API, #106 customer/restaurant/platform-admin UI. Latest #104 passed disposable PostgreSQL, local Supabase Auth/PostgREST and CI; latest #105 passed full CI and Cloudflare dry-run. The final #106 CI/dry-run must still complete on its current head. Checkout fixes #102/#103 also remain draft. No PR in this stack is part of `main`; no DAWQLY migration was applied to Staging or Production for manual transfers; no merchant bank/wallet account or real transfer was configured; no DAWQLY Worker exists in the inspected Cloudflare account. The project remains **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -21,6 +21,8 @@ Demo mode remains the default. The application has several implemented features 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
 ## What is not operational yet
+
+- **Manual bank/wallet transfer:** database, API and UI code is in draft PRs #104–#106 only. The feature is not in `main`, not applied to Staging/Production, and its live flag must remain off. The local database/HTTP workflows and #105 API CI have passed; the final #106 UI CI on its current head remains a release gate.
 
 - The connected Production database has no Auth users, restaurants, memberships, branches, categories, menu items or order records. The live catalogue therefore has no restaurant data to display.
 - The order schema and submit_order/transition_order_status RPCs, including the out_for_delivery state, are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
