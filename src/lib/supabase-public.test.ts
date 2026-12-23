@@ -539,6 +539,72 @@ describe("public catalog client", () => {
       expect(sawModifierPriceCast).toBe(true);
     });
 
+    it("loads the exact cart menu items and their related records by ID", async () => {
+      mockCatalogRows();
+
+      const menuItemId = "40000000-0000-4000-8000-000000000001";
+      const catalog = await fetchPublishedRestaurantCatalog(restaurantId, "ILS", {
+        page: 0,
+        pageSize: 200,
+        menuItemIds: [menuItemId],
+      });
+
+      expect(catalog.menuItems).toHaveLength(1);
+      expect(catalog.menuItems[0]?.name_en).toBe("Garden pizza");
+      expect(catalog.menuItems[0]?.modifier_groups).toHaveLength(1);
+      expect(catalog.menuItems[0]?.ingredients).toHaveLength(1);
+
+      const filterByPath = new Map<string, string | null>();
+      for (const [input] of fetchMock.mock.calls) {
+        const url = input instanceof URL ? input : new URL(String(input));
+        filterByPath.set(url.pathname, url.searchParams.get(
+          url.pathname === "/rest/v1/menu_items" ? "id" :
+          url.pathname === "/rest/v1/menu_item_modifier_groups" ||
+          url.pathname === "/rest/v1/menu_item_ingredients" ? "menu_item_id" :
+          url.pathname === "/rest/v1/modifier_options" ? "modifier_group_id" : "id",
+        ));
+      }
+
+      expect(filterByPath.get("/rest/v1/menu_items")).toBe(`in.(${menuItemId})`);
+      expect(filterByPath.get("/rest/v1/menu_item_modifier_groups")).toBe(
+        `in.(${menuItemId})`,
+      );
+      expect(filterByPath.get("/rest/v1/menu_item_ingredients")).toBe(
+        `in.(${menuItemId})`,
+      );
+      expect(filterByPath.get("/rest/v1/categories")).toBe(
+        "in.(30000000-0000-4000-8000-000000000001,30000000-0000-4000-8000-000000000099)",
+      );
+      expect(filterByPath.get("/rest/v1/modifier_groups")).toBe(
+        "in.(60000000-0000-4000-8000-000000000001)",
+      );
+      expect(filterByPath.get("/rest/v1/modifier_options")).toBe(
+        "in.(60000000-0000-4000-8000-000000000001)",
+      );
+      expect(filterByPath.get("/rest/v1/ingredients")).toBe(
+        "in.(71000000-0000-4000-8000-000000000001)",
+      );
+    });
+
+    it("rejects empty, malformed or oversized cart item filters before network access", async () => {
+      await expect(
+        fetchPublishedRestaurantCatalog(restaurantId, "ILS", { menuItemIds: [] }),
+      ).rejects.toMatchObject({ name: "PublicCatalogError" });
+      await expect(
+        fetchPublishedRestaurantCatalog(restaurantId, "ILS", { menuItemIds: ["not-a-uuid"] }),
+      ).rejects.toMatchObject({ name: "PublicCatalogError" });
+      await expect(
+        fetchPublishedRestaurantCatalog(restaurantId, "ILS", {
+          menuItemIds: Array.from(
+            { length: 51 },
+            (_, index) =>
+              `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+          ),
+        }),
+      ).rejects.toMatchObject({ name: "PublicCatalogError" });
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
     it("rejects invalid restaurant identifiers before making network requests", async () => {
       await expect(fetchPublishedRestaurantCatalog("not-a-uuid", "ILS")).rejects.toMatchObject({
         name: "PublicCatalogError",
