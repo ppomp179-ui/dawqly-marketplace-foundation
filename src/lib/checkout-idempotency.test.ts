@@ -33,11 +33,7 @@ describe("checkout idempotency persistence", () => {
     });
 
     const firstKey = await getOrCreateCheckoutRequestKey(userId, fingerprint, sessionStorage);
-    const keyAfterReload = await getOrCreateCheckoutRequestKey(
-      userId,
-      fingerprint,
-      sessionStorage,
-    );
+    const keyAfterReload = await getOrCreateCheckoutRequestKey(userId, fingerprint, sessionStorage);
 
     expect(firstKey).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
@@ -77,9 +73,9 @@ describe("checkout idempotency persistence", () => {
     expect(sessionStorage.values.has(`${CHECKOUT_IDEMPOTENCY_STORAGE_PREFIX}:${userId}`)).toBe(
       true,
     );
-    expect(
-      sessionStorage.values.has(`${CHECKOUT_IDEMPOTENCY_STORAGE_PREFIX}:${otherUserId}`),
-    ).toBe(true);
+    expect(sessionStorage.values.has(`${CHECKOUT_IDEMPOTENCY_STORAGE_PREFIX}:${otherUserId}`)).toBe(
+      true,
+    );
   });
 
   it("persists only a digest and a random key, never customer details", async () => {
