@@ -44,3 +44,10 @@ enable_confirmations = false
 public = true
 file_size_limit = "5MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/avif"]
+
+
+# Private customer transfer evidence. Access is scoped by Storage object RLS.
+[storage.buckets.dawqly-payment-evidence]
+public = false
+file_size_limit = "5MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "application/pdf"]
