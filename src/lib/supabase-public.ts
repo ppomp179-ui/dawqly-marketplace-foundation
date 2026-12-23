@@ -729,9 +729,7 @@ export async function fetchPublishedRestaurantCatalog(
   ]);
 
   const scopedCategoryIds =
-    selectedMenuItemIds === null
-      ? null
-      : [...new Set(menuRows.map((item) => item.category_id))];
+    selectedMenuItemIds === null ? null : [...new Set(menuRows.map((item) => item.category_id))];
   const scopedModifierGroupIds =
     selectedMenuItemIds === null
       ? null
