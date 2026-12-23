@@ -1,14 +1,15 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Main implementation baseline after PR #106: `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`.
+> Current `main` after PR #110: `e87666d67ac60384ecc6b1a1ec9da2b7f0425700`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
-> updated route and launch-readiness audit. All three payment migrations are applied to
-> DAWQLY-Staging only. Production remains untouched. The merged code passed its CI and Cloudflare
-> Workers dry-run checks; hosted SQL, PostgreSQL and Supabase Local payment suites passed. No real
-> merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker is
-> deployed, and the project is **not production-ready**.
+> route and launch-readiness audit. PRs #109 and #110 add route smoke coverage for all eight
+> application pages and the unknown-route 404 fallback. All three payment migrations are applied
+> to DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks
+> passed on the current main head; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
+> No real merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker
+> is deployed, and the project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
