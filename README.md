@@ -1,13 +1,14 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Current `main` after PR #110: `e87666d67ac60384ecc6b1a1ec9da2b7f0425700`.
+> Current `main` after PR #112: `ab31b3786c6415929a8bc143d7c6e7ffee89fda6`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
-> route and launch-readiness audit. PRs #109 and #110 add route smoke coverage for all eight
-> application pages and the unknown-route 404 fallback. All three payment migrations are applied
-> to DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks
-> passed on the current main head; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
+> route and launch-readiness audit. PRs #109 and #110 cover all eight application routes and the
+> unknown-route 404 fallback. PR #112 tests the footer's four navigation targets and confirms that
+> contact information is not presented as a dead link. All three payment migrations are applied to
+> DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks have
+> passed on verified main heads; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
 > No real merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker
 > is deployed, and the project is **not production-ready**.
 
