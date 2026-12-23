@@ -35,6 +35,7 @@ DROP POLICY IF EXISTS payment_submissions_customer_insert ON public.payment_subm
 DROP POLICY IF EXISTS payment_submissions_restaurant_manager_read ON public.payment_submissions;
 DROP POLICY IF EXISTS payment_submissions_customer_read ON public.payment_submissions;
 
+DROP POLICY IF EXISTS restaurant_payment_methods_selected_order_read ON public.restaurant_payment_methods;
 DROP POLICY IF EXISTS orders_customer_attach_payment_method ON public.orders;
 REVOKE UPDATE (payment_method_id) ON public.orders FROM authenticated;
 ALTER TABLE public.orders
