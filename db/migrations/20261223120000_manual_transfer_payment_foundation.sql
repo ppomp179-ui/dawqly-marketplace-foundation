@@ -677,11 +677,12 @@ BEGIN
   FROM public.restaurant_payment_methods m
   WHERE m.id = v_order.payment_method_id
     AND m.restaurant_id = v_order.restaurant_id
+    AND m.is_active
     AND m.is_verified
     AND m.currency_code = v_order.currency_code;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'The selected payment destination is no longer verified'
+    RAISE EXCEPTION 'The selected payment destination is no longer active or verified'
       USING ERRCODE = '22023';
   END IF;
 
