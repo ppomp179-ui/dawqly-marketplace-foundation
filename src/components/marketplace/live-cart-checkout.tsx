@@ -329,6 +329,10 @@ export function LiveCartCheckout() {
 
   const cartRestaurantId = draft?.restaurantId ?? null;
   const cartRestaurantSlug = draft?.restaurantSlug ?? null;
+  const cartMenuItemIds = useMemo(
+    () => [...new Set(draft?.lines.map((line) => line.menuItemId) ?? [])].sort(),
+    [draft],
+  );
 
   useEffect(() => {
     if (!cartRestaurantId || !cartRestaurantSlug) {
@@ -349,7 +353,12 @@ export function LiveCartCheckout() {
         const catalogData = await fetchPublishedRestaurantCatalog(
           restaurant.id,
           restaurant.currency_code,
-          { page: 0, pageSize: 200, signal: controller.signal },
+          {
+            page: 0,
+            pageSize: 200,
+            menuItemIds: cartMenuItemIds,
+            signal: controller.signal,
+          },
         );
         return { restaurant, catalog: catalogData };
       })
@@ -372,7 +381,7 @@ export function LiveCartCheckout() {
       active = false;
       controller.abort();
     };
-  }, [cartRestaurantId, cartRestaurantSlug]);
+  }, [cartMenuItemIds, cartRestaurantId, cartRestaurantSlug]);
 
   useEffect(() => {
     if (!accountConfig || status !== "signed-in") {
