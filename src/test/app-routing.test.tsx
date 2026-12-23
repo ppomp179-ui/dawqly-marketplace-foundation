@@ -24,6 +24,10 @@ describe("DAWQLY routing", () => {
     expect(leafRoute(path)).not.toBe(rootRouteId);
   });
 
+  it("keeps unknown URLs on the root 404 boundary instead of returning an empty match", () => {
+    expect(leafRoute("/this-page-does-not-exist")).toBe(rootRouteId);
+  });
+
   it("ignores an invalid category filter instead of breaking the restaurant list", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const match = router
