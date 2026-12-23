@@ -26,6 +26,10 @@ import {
 } from "@/lib/live-cart";
 import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
 import { isGuestCheckoutEnabled } from "@/lib/auth-client";
+import {
+  clearPendingCheckoutRequestKey,
+  getOrCreateCheckoutRequestKey,
+} from "@/lib/checkout-idempotency";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { formatCurrencyAmount } from "@/lib/money";
 import {
@@ -534,16 +538,28 @@ export function LiveCartCheckout() {
     };
     const fingerprint = JSON.stringify(requestBody);
     if (!requestRef.current || requestRef.current.fingerprint !== fingerprint) {
-      requestRef.current = { fingerprint, key: crypto.randomUUID() };
+      requestRef.current = { fingerprint, key: "" };
     }
-    const payload: CheckoutPayload = {
-      ...requestBody,
-      p_request_key: requestRef.current.key,
-    };
 
     setSubmitting(true);
     setFeedback(null);
     try {
+      let storage: Storage | null = null;
+      try {
+        storage = window.sessionStorage;
+      } catch {
+        // Private browser settings may disable storage; same-page retries still work.
+      }
+      if (!requestRef.current.key) {
+        requestRef.current = {
+          fingerprint,
+          key: await getOrCreateCheckoutRequestKey(user.id, fingerprint, storage),
+        };
+      }
+      const payload: CheckoutPayload = {
+        ...requestBody,
+        p_request_key: requestRef.current.key,
+      };
       const result = await submitCheckout(
         {
           supabaseUrl: authConfig.url,
@@ -555,6 +571,7 @@ export function LiveCartCheckout() {
         payload,
       );
       setConfirmedOrderId(result.orderId);
+      clearPendingCheckoutRequestKey(user.id, storage);
       requestRef.current = null;
       try {
         window.localStorage.removeItem(LIVE_CART_STORAGE_KEY);
