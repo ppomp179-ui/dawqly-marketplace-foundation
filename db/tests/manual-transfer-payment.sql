@@ -137,6 +137,36 @@ BEGIN
 END
 $admin_verification$;
 
+-- Verification does not activate the destination automatically. Only the restaurant
+-- owner/manager can explicitly activate it after the platform has approved ownership.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000003', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated","is_anonymous":false}',
+  true
+);
+
+DO $verified_destination_stays_inactive$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.restaurant_payment_methods
+    WHERE id = 'e4500000-0000-4000-8000-000000000001'
+      AND is_verified
+      AND NOT is_active
+  ) THEN
+    RAISE EXCEPTION 'Platform verification must not activate a merchant payment destination';
+  END IF;
+END
+$verified_destination_stays_inactive$;
+
+UPDATE public.restaurant_payment_methods
+SET is_active = true
+WHERE id = 'e4500000-0000-4000-8000-000000000001'
+  AND is_verified;
+
+RESET ROLE;
+
 -- A customer sees active verified destinations, not unverified methods or internal actor IDs.
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000002', true);
