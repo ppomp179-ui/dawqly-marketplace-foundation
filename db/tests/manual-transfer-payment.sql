@@ -652,6 +652,11 @@ DECLARE
   v_submission_id uuid;
   v_duplicate_denied boolean := false;
   v_dine_in_id uuid;
+  v_upload_order_id uuid;
+  v_proof_name text;
+  v_file_index integer;
+  v_file_count integer;
+  v_upload_denied boolean := false;
 BEGIN
   v_order_id := public.submit_order_with_payment_method(
     'e2000000-0000-4000-8000-000000000001',
@@ -697,6 +702,72 @@ BEGIN
       AND payment_method_id = 'e4500000-0000-4000-8000-000000000001'
   ) THEN
     RAISE EXCEPTION 'Dine-in orders must attach the selected payment destination without delivery fees';
+  END IF;
+
+  -- One upload is allowed before submission. Further uploads are rejected once
+  -- a transfer submission exists, independently of the browser interface.
+  v_proof_name := 'e2000000-0000-4000-8000-000000000001/'
+    || v_dine_in_id::text || '/e1000000-0000-4000-8000-000000000002/'
+    || pg_catalog.gen_random_uuid()::text || '.jpg';
+  INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+  VALUES ('dawqly-payment-evidence', v_proof_name, auth.uid()::text,
+    '{"mimetype":"image/jpeg","size":1234}'::jsonb);
+  INSERT INTO public.payment_submissions(order_id, transfer_reference, payer_name)
+  VALUES (v_dine_in_id, 'WALLET-REF-FILE-CAP', 'Transfer Customer');
+
+  v_upload_denied := false;
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+    VALUES ('dawqly-payment-evidence',
+      'e2000000-0000-4000-8000-000000000001/' || v_dine_in_id::text
+        || '/e1000000-0000-4000-8000-000000000002/' || pg_catalog.gen_random_uuid()::text || '.jpg',
+      auth.uid()::text, '{"mimetype":"image/jpeg","size":1234}'::jsonb);
+  EXCEPTION WHEN SQLSTATE '22023' THEN v_upload_denied := true;
+  END;
+  IF NOT v_upload_denied THEN
+    RAISE EXCEPTION 'A customer must not upload another receipt after submitting transfer evidence';
+  END IF;
+
+  -- A second pending order proves the five-object ceiling. The trigger shares
+  -- the payment-submission advisory lock to serialize concurrent uploads.
+  v_upload_order_id := public.submit_order_with_payment_method(
+    'e2000000-0000-4000-8000-000000000001',
+    'e3000000-0000-4000-8000-000000000001',
+    'e3500000-0000-4000-8000-000000000001',
+    'Transfer Customer', '0599000000', 'Gaza address', 'Evidence upload cap',
+    '[{"menu_item_id":"e5000000-0000-4000-8000-000000000001","quantity":1}]'::jsonb,
+    'e6000000-0000-4000-8000-000000000004',
+    'e4500000-0000-4000-8000-000000000001'
+  );
+
+  FOR v_file_index IN 1..5 LOOP
+    v_proof_name := 'e2000000-0000-4000-8000-000000000001/'
+      || v_upload_order_id::text || '/e1000000-0000-4000-8000-000000000002/'
+      || pg_catalog.gen_random_uuid()::text || '.jpg';
+    INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+    VALUES ('dawqly-payment-evidence', v_proof_name, auth.uid()::text,
+      '{"mimetype":"image/jpeg","size":1234}'::jsonb);
+  END LOOP;
+
+  SELECT pg_catalog.count(*) INTO v_file_count
+  FROM storage.objects
+  WHERE bucket_id = 'dawqly-payment-evidence'
+    AND pg_catalog.split_part(name, '/', 2) = v_upload_order_id::text;
+  IF v_file_count <> 5 THEN
+    RAISE EXCEPTION 'Exactly five evidence uploads should be accepted; found %', v_file_count;
+  END IF;
+
+  v_upload_denied := false;
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+    VALUES ('dawqly-payment-evidence',
+      'e2000000-0000-4000-8000-000000000001/' || v_upload_order_id::text
+        || '/e1000000-0000-4000-8000-000000000002/' || pg_catalog.gen_random_uuid()::text || '.jpg',
+      auth.uid()::text, '{"mimetype":"image/jpeg","size":1234}'::jsonb);
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN v_upload_denied := true;
+  END;
+  IF NOT v_upload_denied THEN
+    RAISE EXCEPTION 'A sixth payment evidence upload must be rejected by the database';
   END IF;
 END
 $duplicate_reference_and_dine_in$;
@@ -902,6 +973,20 @@ BEGIN
       AND cmd IN ('UPDATE', 'DELETE')
   ) THEN
     RAISE EXCEPTION 'Payment evidence objects must not be editable or deletable by clients';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger
+    WHERE tgrelid = 'storage.objects'::regclass
+      AND tgname = 'dawqly_payment_evidence_upload_limit'
+      AND NOT tgisinternal
+  ) THEN
+    RAISE EXCEPTION 'The server-side payment evidence upload limit trigger is missing';
+  END IF;
+
+  IF has_function_privilege('anon', 'dawqly_private.enforce_payment_evidence_upload_limit()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'dawqly_private.enforce_payment_evidence_upload_limit()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'The internal upload-limit trigger function must not be callable by API roles';
   END IF;
 END
 $bucket_security$;

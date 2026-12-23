@@ -1,0 +1,83 @@
+-- Bound private payment evidence uploads per order and serialize them with
+-- payment submission attempts. This prevents storage abuse via orphaned receipts.
+BEGIN;
+
+CREATE FUNCTION dawqly_private.enforce_payment_evidence_upload_limit()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_restaurant_id uuid;
+  v_order_id uuid;
+  v_customer_id uuid;
+  v_upload_count integer;
+  v_submission_count integer;
+BEGIN
+  IF NEW.bucket_id IS DISTINCT FROM 'dawqly-payment-evidence' THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.name !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}[.](jpg|jpeg|png|webp|pdf)$' THEN
+    RAISE EXCEPTION 'Invalid private payment evidence path' USING ERRCODE = '42501';
+  END IF;
+
+  v_restaurant_id := pg_catalog.split_part(NEW.name, '/', 1)::uuid;
+  v_order_id := pg_catalog.split_part(NEW.name, '/', 2)::uuid;
+  v_customer_id := pg_catalog.split_part(NEW.name, '/', 3)::uuid;
+
+  IF auth.uid() IS NULL OR v_customer_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Payment evidence must be uploaded by the order customer' USING ERRCODE = '42501';
+  END IF;
+
+  -- Share the lock with prepare_payment_submission() so concurrent uploads and
+  -- payment submissions cannot race the per-order counters.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('dawqly-payment-submission:' || v_order_id::text, 0)
+  );
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.orders o
+    WHERE o.id = v_order_id AND o.restaurant_id = v_restaurant_id
+      AND o.customer_id = v_customer_id AND o.status = 'pending'
+      AND o.payment_method_id IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'Payment evidence requires the customer pending transfer-backed order' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT pg_catalog.count(*) INTO v_upload_count
+  FROM storage.objects so
+  WHERE so.bucket_id = 'dawqly-payment-evidence'
+    AND pg_catalog.split_part(so.name, '/', 2) = v_order_id::text;
+
+  IF v_upload_count >= 5 THEN
+    RAISE EXCEPTION 'A maximum of five evidence files may be uploaded per order' USING ERRCODE = 'P0001';
+  END IF;
+
+  SELECT pg_catalog.count(*) INTO v_submission_count
+  FROM public.payment_submissions ps WHERE ps.order_id = v_order_id;
+
+  IF v_submission_count >= 5 THEN
+    RAISE EXCEPTION 'The payment submission attempt limit has been reached' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.payment_submissions ps
+    WHERE ps.order_id = v_order_id AND ps.status IN ('submitted', 'verified')
+  ) THEN
+    RAISE EXCEPTION 'A new evidence file cannot be uploaded after transfer submission' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION dawqly_private.enforce_payment_evidence_upload_limit()
+  FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER dawqly_payment_evidence_upload_limit
+BEFORE INSERT ON storage.objects
+FOR EACH ROW EXECUTE FUNCTION dawqly_private.enforce_payment_evidence_upload_limit();
+
+COMMIT;

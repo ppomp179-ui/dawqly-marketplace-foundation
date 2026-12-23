@@ -201,6 +201,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261223161000_payment_rls_and_fk_optimization.sql
 
+      - name: Apply bounded private payment evidence uploads
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261223193000_payment_evidence_upload_cap.sql
+
       - name: Verify platform-admin user listing, role changes and audit
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-role-management.sql
@@ -278,6 +282,10 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back bounded private payment evidence uploads
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261223193000_payment_evidence_upload_cap.sql
 
       - name: Roll back payment foreign-key and RLS policy optimization
         run: |
