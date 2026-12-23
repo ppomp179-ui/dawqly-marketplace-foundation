@@ -51,8 +51,23 @@ CREATE INDEX restaurant_payment_methods_public_lookup
 
 ALTER TABLE public.restaurant_payment_methods ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.restaurant_payment_methods FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.restaurant_payment_methods TO anon, authenticated;
-GRANT INSERT, UPDATE ON public.restaurant_payment_methods TO authenticated;
+GRANT SELECT (
+  id, restaurant_id, branch_id, method_type, provider_name, display_label,
+  account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en
+) ON public.restaurant_payment_methods TO anon;
+GRANT SELECT (
+  id, restaurant_id, branch_id, method_type, provider_name, display_label,
+  account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en,
+  is_active, is_verified, created_at, updated_at
+) ON public.restaurant_payment_methods TO authenticated;
+GRANT INSERT (
+  restaurant_id, branch_id, method_type, provider_name, display_label,
+  account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en, is_active
+) ON public.restaurant_payment_methods TO authenticated;
+GRANT UPDATE (
+  branch_id, method_type, provider_name, display_label, account_holder_name,
+  account_identifier, currency_code, instructions_ar, instructions_en, is_active, is_verified
+) ON public.restaurant_payment_methods TO authenticated;
 GRANT ALL ON public.restaurant_payment_methods TO service_role;
 
 CREATE POLICY restaurant_payment_methods_public_verified_read
@@ -152,6 +167,8 @@ AS $function$
 DECLARE
   v_restaurant_currency text;
   v_is_admin boolean := coalesce(dawqly_private.is_platform_admin(), false);
+  v_validate_tenant boolean := false;
+  v_identity_changed boolean := false;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF auth.uid() IS NULL OR NOT dawqly_private.has_restaurant_role(
@@ -166,6 +183,7 @@ BEGIN
     NEW.is_verified := false;
     NEW.verified_by := NULL;
     NEW.verified_at := NULL;
+    v_validate_tenant := true;
   ELSE
     IF NEW.id IS DISTINCT FROM OLD.id
        OR NEW.restaurant_id IS DISTINCT FROM OLD.restaurant_id
@@ -193,23 +211,26 @@ BEGIN
         USING ERRCODE = '22023';
     END IF;
 
-    IF OLD.is_verified AND NOT v_is_admin AND (
+    v_identity_changed :=
       NEW.method_type IS DISTINCT FROM OLD.method_type
       OR NEW.provider_name IS DISTINCT FROM OLD.provider_name
       OR NEW.account_holder_name IS DISTINCT FROM OLD.account_holder_name
       OR NEW.account_identifier IS DISTINCT FROM OLD.account_identifier
       OR NEW.currency_code IS DISTINCT FROM OLD.currency_code
-      OR NEW.branch_id IS DISTINCT FROM OLD.branch_id
-    ) THEN
+      OR NEW.branch_id IS DISTINCT FROM OLD.branch_id;
+
+    IF OLD.is_verified AND v_identity_changed THEN
       RAISE EXCEPTION 'A verified destination cannot be edited; create a new destination for re-verification'
         USING ERRCODE = '22023';
     END IF;
+    IF v_is_admin AND v_identity_changed THEN
+      RAISE EXCEPTION 'Platform administrators may verify a merchant destination but may not replace its bank or wallet details'
+        USING ERRCODE = '22023';
+    END IF;
+    v_validate_tenant := v_identity_changed;
   END IF;
 
-  IF TG_OP = 'INSERT'
-     OR NEW.restaurant_id IS DISTINCT FROM OLD.restaurant_id
-     OR NEW.currency_code IS DISTINCT FROM OLD.currency_code
-     OR NEW.branch_id IS DISTINCT FROM OLD.branch_id THEN
+  IF v_validate_tenant THEN
     SELECT r.currency_code INTO v_restaurant_currency
     FROM public.restaurants r
     WHERE r.id = NEW.restaurant_id;
@@ -298,7 +319,11 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT * INTO v_method
+  SELECT
+    m.id, m.restaurant_id, m.branch_id, m.method_type, m.provider_name, m.display_label,
+    m.account_holder_name, m.account_identifier, m.currency_code, m.instructions_ar,
+    m.instructions_en, m.is_active, m.is_verified, m.created_at, m.updated_at
+  INTO v_method
   FROM public.restaurant_payment_methods m
   WHERE m.id = NEW.payment_method_id
     AND m.restaurant_id = NEW.restaurant_id
@@ -512,6 +537,9 @@ CREATE TABLE public.payment_submissions (
     OR
     (status = 'verified'
       AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL
+      AND verified_reference IS NOT NULL
+      AND verified_amount IS NOT NULL
+      AND verified_currency_code IS NOT NULL
       AND length(btrim(coalesce(verified_reference, ''))) BETWEEN 2 AND 120
       AND verified_amount = expected_amount
       AND verified_currency_code = currency_code)
@@ -544,7 +572,12 @@ CREATE UNIQUE INDEX payment_submissions_one_open_or_verified_per_order
 
 ALTER TABLE public.payment_submissions ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payment_submissions FROM PUBLIC, anon, authenticated;
-GRANT SELECT ON public.payment_submissions TO authenticated;
+GRANT SELECT (
+  id, order_id, restaurant_id, customer_id, payment_method_id, transfer_reference,
+  payer_name, transferred_at, proof_path, expected_amount, currency_code, status,
+  review_note, verified_reference, verified_amount, verified_currency_code,
+  reviewed_at, created_at, updated_at
+) ON public.payment_submissions TO authenticated;
 GRANT INSERT (order_id, transfer_reference, payer_name, transferred_at, proof_path)
   ON public.payment_submissions TO authenticated;
 GRANT UPDATE (status, review_note, verified_reference, verified_amount, verified_currency_code)
@@ -626,7 +659,11 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
-  SELECT * INTO v_method
+  SELECT
+    m.id, m.restaurant_id, m.branch_id, m.method_type, m.provider_name, m.display_label,
+    m.account_holder_name, m.account_identifier, m.currency_code, m.instructions_ar,
+    m.instructions_en, m.is_active, m.is_verified, m.created_at, m.updated_at
+  INTO v_method
   FROM public.restaurant_payment_methods m
   WHERE m.id = v_order.payment_method_id
     AND m.restaurant_id = v_order.restaurant_id
