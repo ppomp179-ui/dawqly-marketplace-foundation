@@ -1,9 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Clock3, PackageCheck, RefreshCw } from "lucide-react";
 
+import { ManualTransferPaymentConfirmation } from "@/components/marketplace/manual-transfer-payment-panel";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { formatCurrencyAmount } from "@/lib/money";
+import {
+  fetchCustomerPaymentMethod,
+  type ManualTransferConfig,
+  type RestaurantPaymentMethod,
+} from "@/lib/manual-transfer-payments";
 import {
   fetchCustomerOrderHistory,
   isCustomerOrderHistoryEnabled,
@@ -17,11 +23,112 @@ const ORDER_HISTORY_ENABLED = isCustomerOrderHistoryEnabled({
 
 type LoadState = "idle" | "loading" | "ready" | "error";
 
+function CustomerTransferPaymentRecovery({
+  config,
+  order,
+  isArabic,
+}: {
+  config: ManualTransferConfig;
+  order: CustomerOrder;
+  isArabic: boolean;
+}) {
+  const [method, setMethod] = useState<RestaurantPaymentMethod | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    if (!order.payment_method_id) return;
+    const controller = new AbortController();
+    let active = true;
+    setMethod(null);
+    setState("loading");
+    fetchCustomerPaymentMethod(config, order.restaurant_id, order.payment_method_id, {
+      signal: controller.signal,
+    })
+      .then((result) => {
+        if (!active) return;
+        setMethod(result);
+        setState(result ? "ready" : "missing");
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setMethod(null);
+        setState("error");
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [config, order.payment_method_id, order.restaurant_id, retry]);
+
+  if (state === "loading") {
+    return (
+      <p role="status" className="rounded-xl border border-border bg-secondary/40 p-3 text-sm">
+        {isArabic
+          ? "جارٍ استعادة تفاصيل التحويل المحفوظة..."
+          : "Restoring saved transfer details..."}
+      </p>
+    );
+  }
+
+  if (state === "error" || state === "missing" || !method) {
+    return (
+      <div
+        role="alert"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3"
+      >
+        <p className="text-sm text-destructive">
+          {isArabic
+            ? "تعذر استعادة حساب التحويل المرتبط بالطلب. لا تُرسل تحويلاً جديداً؛ تواصل مع المطعم."
+            : "The saved transfer destination could not be restored. Do not initiate another transfer; contact the restaurant."}
+        </p>
+        {state === "error" ? (
+          <button
+            type="button"
+            className="rounded-lg border border-border bg-card px-3 py-2 text-sm font-semibold"
+            onClick={() => setRetry((value) => value + 1)}
+          >
+            {isArabic ? "إعادة المحاولة" : "Retry"}
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (!method.is_active || !method.is_verified) {
+    return (
+      <p
+        role="alert"
+        className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+      >
+        {isArabic
+          ? "تم إيقاف حساب التحويل المرتبط بهذا الطلب أو سحب توثيقه. لا تُرسل أموالاً؛ تواصل مع المطعم لحل الطلب."
+          : "The payment destination for this order is inactive or no longer verified. Do not send funds; " +
+            "contact the restaurant to resolve the order."}
+      </p>
+    );
+  }
+
+  return (
+    <ManualTransferPaymentConfirmation
+      config={config}
+      orderId={order.id}
+      paymentMethod={method}
+      currencyMinorUnits={order.currency_minor_units}
+    />
+  );
+}
+
 export function CustomerOrderHistory() {
   const { locale } = useLocale();
   const { status, user, authConfig, accessToken } = useAuth();
   const isArabic = locale === "ar";
   const userId = user?.id;
+  const transferConfig = useMemo<ManualTransferConfig | null>(
+    () => (authConfig && accessToken && userId ? { ...authConfig, accessToken, userId } : null),
+    [accessToken, authConfig, userId],
+  );
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loadState, setLoadState] = useState<LoadState>("idle");
   const [retry, setRetry] = useState(0);
@@ -323,6 +430,14 @@ export function CustomerOrderHistory() {
                     <p className="rounded-lg bg-secondary/60 p-3 text-xs leading-6 text-muted-foreground">
                       <b>{copy.note}:</b> {order.customer_note}
                     </p>
+                  ) : null}
+
+                  {order.status === "pending" && order.payment_method_id && transferConfig ? (
+                    <CustomerTransferPaymentRecovery
+                      config={transferConfig}
+                      order={order}
+                      isArabic={isArabic}
+                    />
                   ) : null}
                 </div>
               </article>

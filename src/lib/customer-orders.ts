@@ -41,6 +41,7 @@ export type CustomerOrder = {
   customer_id: string;
   restaurant_id: string;
   branch_id: string;
+  payment_method_id: string | null;
   delivery_zone_id: string | null;
   fulfillment_type: OrderFulfillmentType;
   status: CustomerOrderStatus;
@@ -192,6 +193,7 @@ function parseOrder(
   if (!isRecord(value)) return null;
   const status = value["status"];
   const deliveryZoneId = value["delivery_zone_id"];
+  const paymentMethodId = value["payment_method_id"];
   const fulfillmentType = value["fulfillment_type"];
   if (
     typeof value["id"] !== "string" ||
@@ -201,6 +203,8 @@ function parseOrder(
     !UUID.test(value["restaurant_id"]) ||
     typeof value["branch_id"] !== "string" ||
     !UUID.test(value["branch_id"]) ||
+    (paymentMethodId !== null &&
+      (typeof paymentMethodId !== "string" || !UUID.test(paymentMethodId))) ||
     (deliveryZoneId !== null &&
       (typeof deliveryZoneId !== "string" || !UUID.test(deliveryZoneId))) ||
     (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") ||
@@ -234,6 +238,7 @@ function parseOrder(
     customer_id: value["customer_id"],
     restaurant_id: value["restaurant_id"],
     branch_id: value["branch_id"],
+    payment_method_id: paymentMethodId as string | null,
     delivery_zone_id: deliveryZoneId as string | null,
     fulfillment_type: fulfillmentType,
     status: status as CustomerOrderStatus,
@@ -319,7 +324,7 @@ export async function fetchCustomerOrderHistory(
   const orderUrl = requestUrl(config, "/rest/v1/orders");
   orderUrl.searchParams.set(
     "select",
-    "id,customer_id,restaurant_id,branch_id,delivery_zone_id,fulfillment_type,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
+    "id,customer_id,restaurant_id,branch_id,payment_method_id,delivery_zone_id,fulfillment_type,status,currency_code,customer_name,customer_phone,delivery_address,customer_note,subtotal::text,delivery_fee::text,total::text,created_at,updated_at",
   );
   orderUrl.searchParams.set("customer_id", "eq." + config.userId);
   orderUrl.searchParams.set("order", "created_at.desc,id.desc");

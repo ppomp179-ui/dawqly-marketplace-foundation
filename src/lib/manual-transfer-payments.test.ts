@@ -6,6 +6,7 @@ import {
   createRestaurantPaymentMethod,
   fetchCustomerTransferOrderDetails,
   fetchCustomerPaymentSubmissions,
+  fetchCustomerPaymentMethod,
   fetchPendingPaymentMethodVerifications,
   fetchRestaurantPaymentSubmissions,
   fetchVerifiedRestaurantPaymentMethods,
@@ -155,6 +156,36 @@ describe("manual bank and wallet transfer client", () => {
     expect(requestUrl.searchParams.get("or")).toBe(
       "(branch_id.is.null,branch_id.eq." + BRANCH_ID + ")",
     );
+  });
+
+  it("restores only the payment destination attached to a customer-owned order", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([method]));
+    const result = await fetchCustomerPaymentMethod(config, RESTAURANT_ID, METHOD_ID, {
+      fetcher,
+    });
+
+    expect(result).toMatchObject({
+      id: METHOD_ID,
+      restaurant_id: RESTAURANT_ID,
+      account_identifier: method.account_identifier,
+    });
+    const [url, options] = fetcher.mock.calls[0]!;
+    const requestUrl = new URL(String(url));
+    expect(requestUrl.pathname).toBe("/rest/v1/restaurant_payment_methods");
+    expect(requestUrl.searchParams.get("id")).toBe("eq." + METHOD_ID);
+    expect(requestUrl.searchParams.get("restaurant_id")).toBe("eq." + RESTAURANT_ID);
+    expect(requestUrl.searchParams.get("limit")).toBe("1");
+    expect(options?.headers).toMatchObject({
+      apikey: config.publishableKey,
+      Authorization: "Bearer " + config.accessToken,
+    });
+  });
+
+  it("does not infer a payment destination when RLS does not return the stored order method", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse([]));
+    await expect(
+      fetchCustomerPaymentMethod(config, RESTAURANT_ID, METHOD_ID, { fetcher }),
+    ).resolves.toBeNull();
   });
 
   it("reads the final server-calculated order total for the current customer and payment method", async () => {

@@ -221,17 +221,18 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
 
     const result = await submitCheckout(config, payload, fetcher);
     expect(result).toEqual({ orderId, confirmed: true });
-    expect(fetcher).toHaveBeenCalledWith(
-      "http://127.0.0.1:55431/rest/v1/rpc/submit_order",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          apikey: PUBLIC_KEY,
-          Authorization: `Bearer ${USER_ACCESS_TOKEN}`,
-        }),
-        body: JSON.stringify(payload),
+    const [url, init] = fetcher.mock.calls[0]!;
+    expect(String(url)).toBe("http://127.0.0.1:55431/rest/v1/rpc/submit_order");
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: expect.objectContaining({
+        apikey: PUBLIC_KEY,
+        Authorization: `Bearer ${USER_ACCESS_TOKEN}`,
       }),
-    );
+    });
+    const body = JSON.parse(String(init?.body));
+    expect(body).toMatchObject(payload);
+    expect(body.p_payment_method_id).toBeUndefined();
   });
 
   it("does not report confirmation if the RPC response is not a valid UUID", async () => {
@@ -262,6 +263,57 @@ describe("checkout RPC adapter — contract only; no live UI activation", () => 
     });
     expect(payload.p_request_key).toBe("a5000000-0000-4000-8000-000000000001");
   });
+  it("binds Delivery checkout to a selected verified restaurant transfer destination", async () => {
+    const paymentMethodId = "a6000000-0000-4000-8000-000000000099";
+    const orderId = "a7000000-0000-4000-8000-000000000099";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(orderId), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(
+      submitCheckout(config, { ...payload, p_payment_method_id: paymentMethodId }, fetcher),
+    ).resolves.toEqual({ orderId, confirmed: true });
+
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe("http://127.0.0.1:55431/rest/v1/rpc/submit_order_with_payment_method");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      p_payment_method_id: paymentMethodId,
+      p_restaurant_id: payload.p_restaurant_id,
+      p_request_key: payload.p_request_key,
+    });
+  });
+
+  it("binds Dine-in checkout to the matching transfer destination RPC", async () => {
+    const paymentMethodId = "a6000000-0000-4000-8000-000000000098";
+    const dineInPayload: CheckoutPayload = {
+      ...payload,
+      p_fulfillment_type: "dine_in",
+      p_delivery_zone_id: null,
+      p_delivery_address: "",
+      p_payment_method_id: paymentMethodId,
+    };
+    const orderId = "a7000000-0000-4000-8000-000000000098";
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify(orderId), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await submitCheckout(config, dineInPayload, fetcher);
+    const [url, init] = fetcher.mock.calls[0] ?? [];
+    expect(String(url)).toBe(
+      "http://127.0.0.1:55431/rest/v1/rpc/submit_dine_in_order_with_payment_method",
+    );
+    const body = JSON.parse(String(init?.body));
+    expect(body.p_payment_method_id).toBe(paymentMethodId);
+    expect(body).not.toHaveProperty("p_delivery_zone_id");
+    expect(body).not.toHaveProperty("p_delivery_address");
+  });
+
   it("submits dine-in orders through the dedicated RPC without delivery fields", async () => {
     const dineInPayload: CheckoutPayload = {
       ...payload,

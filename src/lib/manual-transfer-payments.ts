@@ -418,6 +418,43 @@ export async function fetchRestaurantPaymentMethods(
 }
 
 /**
+ * Reads only the destination already attached to one of the signed-in customer's
+ * own orders. The selected-order RLS policy is the authority for this lookup.
+ */
+export async function fetchCustomerPaymentMethod(
+  config: ManualTransferConfig,
+  restaurantId: string,
+  paymentMethodId: string,
+  options: { signal?: AbortSignal; fetcher?: typeof fetch } = {},
+): Promise<RestaurantPaymentMethod | null> {
+  if (!UUID.test(restaurantId) || !UUID.test(paymentMethodId)) {
+    fail("Invalid restaurant payment destination identifier.");
+  }
+  const result = await requestJson(
+    config,
+    queryPath("restaurant_payment_methods", {
+      select:
+        "id,restaurant_id,branch_id,method_type,provider_name,display_label,account_holder_name,account_identifier,currency_code,instructions_ar,instructions_en,is_active,is_verified,created_at,updated_at",
+      id: `eq.${paymentMethodId}`,
+      restaurant_id: `eq.${restaurantId}`,
+      limit: "1",
+    }),
+    { ...(options.signal ? { signal: options.signal } : {}) },
+    options.fetcher,
+  );
+  const rows = asRows(result, "customer order payment destination");
+  if (rows.length === 0) return null;
+  if (rows.length !== 1) {
+    fail("The customer order payment destination response is ambiguous.", "server");
+  }
+  const method = parseMethod(rows[0], restaurantId);
+  if (method.id !== paymentMethodId) {
+    fail("The customer order payment destination did not match the stored order.", "server");
+  }
+  return method;
+}
+
+/**
  * Platform-admin only. The database RLS policy and trigger independently enforce
  * this boundary; the browser cannot grant itself the platform role.
  */
