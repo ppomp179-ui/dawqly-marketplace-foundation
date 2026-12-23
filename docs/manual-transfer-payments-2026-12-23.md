@@ -101,11 +101,11 @@ Default branch at review: `main = 91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`.
 
 The payment stack is deliberately ordered and each branch includes the latest parent branch:
 
-| PR   | Tested head                                | Base             | Verified checks                                                                                  |
-| ---- | ------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------ |
-| #104 database | `543ab334a60e9e57b8f971f5e1df8f5fffaf1b6a` | `main` | CI #51377232750: success; PostgreSQL #51377232659: success; Supabase Local #51377232643: success |
-| #105 API | Rebased on #104 head | #104 current head | Fresh CI pending after branch rebase |
-| #106 UI | Rebased on #105 head | #105 current head | Fresh CI and Cloudflare dry-run pending after branch rebase |
+| PR            | Tested head                                | Base              | Verified checks                                                                                  |
+| ------------- | ------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------ |
+| #104 database | `543ab334a60e9e57b8f971f5e1df8f5fffaf1b6a` | `main`            | CI #51377232750: success; PostgreSQL #51377232659: success; Supabase Local #51377232643: success |
+| #105 API      | Rebased on #104 head                       | #104 current head | Fresh CI pending after branch rebase                                                             |
+| #106 UI       | Rebased on #105 head                       | #105 current head | Fresh CI and Cloudflare dry-run pending after branch rebase                                      |
 
 The #104 SQL workflow applied the complete migration chain to a disposable PostgreSQL database, ran the payment fraud/RLS tests, and successfully reversed the migration chain with no application objects left behind. The #104 Supabase Local workflow completed the disposable stack reset, the 28-entry migration-ledger alignment check, ACL/default privilege checks, SECURITY DEFINER review, Auth JWT, PostgREST, RLS, tenant isolation and payment-specific integration tests. The full manual transfer suite and the index/RLS consolidation suite were also run against hosted DAWQLY-Staging; each test script ended in `ROLLBACK`.
 
