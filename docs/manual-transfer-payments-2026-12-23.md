@@ -101,11 +101,11 @@ Default branch at review: `main = 91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`.
 
 The payment stack is deliberately ordered and each branch includes the latest parent branch:
 
-| PR | Head | Base | Verified checks |
-| --- | --- | --- | --- |
-| #104 | `14375e3cbb073e1cab115ddebd33c1fd2b80ad30` | `main` | CI #51370536332: success; disposable PostgreSQL #51370536299: success; Supabase Local Auth/PostgREST #51370536300: success |
-| #105 | `b67b01c5e59141bc0ead18f65b076fe4cf88acb3` | #104 head above | CI #51370609458: success; Cloudflare dry-run #51370609494: success |
-| #106 | `069466099ef5c3f60773068c5bc02b9c8fe55f21` | #105 head above | CI #51370631151: success; Cloudflare dry-run #51370631103: success |
+| PR   | Head                                       | Base            | Verified checks                                                                                                            |
+| ---- | ------------------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| #104 | `14375e3cbb073e1cab115ddebd33c1fd2b80ad30` | `main`          | CI #51370536332: success; disposable PostgreSQL #51370536299: success; Supabase Local Auth/PostgREST #51370536300: success |
+| #105 | `b67b01c5e59141bc0ead18f65b076fe4cf88acb3` | #104 head above | CI #51370609458: success; Cloudflare dry-run #51370609494: success                                                         |
+| #106 | `069466099ef5c3f60773068c5bc02b9c8fe55f21` | #105 head above | CI #51370631151: success; Cloudflare dry-run #51370631103: success                                                         |
 
 The #104 SQL workflow applied the complete migration chain to a disposable PostgreSQL database, ran the payment fraud/RLS tests (including cross-tenant and anonymous receipt-upload denial), reversed the migration chain, and asserted that no application objects remained. The #104 Supabase Local workflow reset a disposable Supabase stack and passed its migration-ledger, ACL, SECURITY DEFINER, Auth JWT, PostgREST, RPC, RLS, tenant-isolation and payment-specific integration steps.
 
