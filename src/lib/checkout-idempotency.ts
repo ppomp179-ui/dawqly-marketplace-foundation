@@ -29,9 +29,9 @@ async function hashFingerprint(userId: string, fingerprint: string): Promise<str
   try {
     const input = new TextEncoder().encode(`${userId}\n${fingerprint}`);
     const digest = await globalThis.crypto.subtle.digest("SHA-256", input);
-    return Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, "0"),
-    ).join("");
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    );
   } catch {
     // Some restricted browser contexts do not expose Web Crypto. In that case
     // checkout still works, but only the in-memory retry key remains available.
