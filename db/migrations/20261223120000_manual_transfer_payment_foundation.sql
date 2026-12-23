@@ -166,6 +166,9 @@ BEGIN
     END IF;
 
     NEW.created_by := auth.uid();
+    -- Never allow a restaurant to pre-activate a destination before platform
+    -- verification, even when bypassing the browser client and calling PostgREST.
+    NEW.is_active := false;
     NEW.is_verified := false;
     NEW.verified_by := NULL;
     NEW.verified_at := NULL;
