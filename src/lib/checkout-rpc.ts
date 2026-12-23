@@ -30,6 +30,7 @@ export type CheckoutPayload = {
   p_customer_note?: string;
   p_items: CheckoutItemInput[];
   p_request_key: string;
+  p_payment_method_id?: string;
 };
 
 export type CheckoutConfig = {
@@ -76,6 +77,9 @@ export function validateCheckoutPayload(payload: CheckoutPayload): void {
   const fulfillmentType = payload.p_fulfillment_type ?? "delivery";
   if (fulfillmentType !== "delivery" && fulfillmentType !== "dine_in") {
     throw new CheckoutError("Invalid order fulfillment type", "invalid");
+  }
+  if (payload.p_payment_method_id !== undefined && !UUID.test(payload.p_payment_method_id)) {
+    throw new CheckoutError("Invalid restaurant payment method UUID", "invalid");
   }
   for (const [label, value] of [
     ["restaurant", payload.p_restaurant_id],
@@ -169,34 +173,34 @@ export async function submitCheckout(
   validateCheckoutPayload(payload);
 
   const isDineIn = payload.p_fulfillment_type === "dine_in";
-  const endpoint = new URL(
-    isDineIn ? "/rest/v1/rpc/submit_dine_in_order" : "/rest/v1/rpc/submit_order",
-    origin,
-  ).toString();
+  const hasTransferMethod = payload.p_payment_method_id !== undefined;
+  const rpcName = isDineIn
+    ? hasTransferMethod
+      ? "submit_dine_in_order_with_payment_method"
+      : "submit_dine_in_order"
+    : hasTransferMethod
+      ? "submit_order_with_payment_method"
+      : "submit_order";
+  const endpoint = new URL(`/rest/v1/rpc/${rpcName}`, origin).toString();
+  const paymentMethod = hasTransferMethod
+    ? { p_payment_method_id: payload.p_payment_method_id }
+    : {};
+  const common = {
+    p_restaurant_id: payload.p_restaurant_id,
+    p_branch_id: payload.p_branch_id,
+    p_customer_name: payload.p_customer_name,
+    p_customer_phone: payload.p_customer_phone,
+    ...(payload.p_customer_note === undefined ? {} : { p_customer_note: payload.p_customer_note }),
+    p_items: payload.p_items,
+    p_request_key: payload.p_request_key,
+    ...paymentMethod,
+  };
   const rpcPayload = isDineIn
-    ? {
-        p_restaurant_id: payload.p_restaurant_id,
-        p_branch_id: payload.p_branch_id,
-        p_customer_name: payload.p_customer_name,
-        p_customer_phone: payload.p_customer_phone,
-        ...(payload.p_customer_note === undefined
-          ? {}
-          : { p_customer_note: payload.p_customer_note }),
-        p_items: payload.p_items,
-        p_request_key: payload.p_request_key,
-      }
+    ? common
     : {
-        p_restaurant_id: payload.p_restaurant_id,
-        p_branch_id: payload.p_branch_id,
+        ...common,
         p_delivery_zone_id: payload.p_delivery_zone_id,
-        p_customer_name: payload.p_customer_name,
-        p_customer_phone: payload.p_customer_phone,
         p_delivery_address: payload.p_delivery_address,
-        ...(payload.p_customer_note === undefined
-          ? {}
-          : { p_customer_note: payload.p_customer_note }),
-        p_items: payload.p_items,
-        p_request_key: payload.p_request_key,
       };
   let response: Response;
   try {

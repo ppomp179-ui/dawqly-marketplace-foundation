@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { PlatformAdminOverview } from "@/components/admin/platform-admin-overview";
 import { PlatformAdminUsers } from "@/components/admin/platform-admin-users";
+import { PlatformAdminPaymentVerifications } from "@/components/admin/platform-admin-payment-verifications";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import {
@@ -251,6 +252,8 @@ export function PlatformAdminDashboard() {
           {config ? (
             <PlatformAdminOverview config={config} isArabic={isArabic} locale={locale} />
           ) : null}
+
+          {config ? <PlatformAdminPaymentVerifications config={config} /> : null}
 
           <Card>
             <CardHeader>

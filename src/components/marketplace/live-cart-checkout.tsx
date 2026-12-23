@@ -4,6 +4,10 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AccountDialog } from "@/components/auth/account-dialog";
 import { TurnstileCaptcha } from "@/components/auth/turnstile-captcha";
 import { Button } from "@/components/ui/button";
+import {
+  ManualTransferMethodSelector,
+  ManualTransferPaymentConfirmation,
+} from "@/components/marketplace/manual-transfer-payment-panel";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import {
@@ -25,6 +29,15 @@ import {
   type LiveCartDraft,
 } from "@/lib/live-cart";
 import { isCustomerOrderHistoryEnabled } from "@/lib/customer-orders";
+import {
+  clearPendingCheckoutRequestKey,
+  getOrCreateCheckoutRequestKey,
+} from "@/lib/checkout-idempotency";
+import {
+  fetchVerifiedRestaurantPaymentMethods,
+  isManualTransferPaymentsEnabled,
+  type RestaurantPaymentMethod,
+} from "@/lib/manual-transfer-payments";
 import { isGuestCheckoutEnabled } from "@/lib/auth-client";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { formatCurrencyAmount } from "@/lib/money";
@@ -43,6 +56,16 @@ const CHECKOUT_ENABLED =
   import.meta.env["VITE_DAWQLY_AUTH_MODE"]?.trim().toLowerCase() === "live" &&
   isLiveCheckoutEnabled({
     VITE_DAWQLY_LIVE_CHECKOUT: import.meta.env["VITE_DAWQLY_LIVE_CHECKOUT"],
+    VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
+    VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
+    VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  });
+
+const MANUAL_TRANSFER_ENABLED =
+  CHECKOUT_ENABLED &&
+  isManualTransferPaymentsEnabled({
+    VITE_DAWQLY_MANUAL_TRANSFER_MODE: import.meta.env["VITE_DAWQLY_MANUAL_TRANSFER_MODE"],
+    VITE_DAWQLY_AUTH_MODE: import.meta.env["VITE_DAWQLY_AUTH_MODE"],
     VITE_SUPABASE_URL: import.meta.env["VITE_SUPABASE_URL"],
     VITE_SUPABASE_PUBLISHABLE_KEY: import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"],
     VITE_SUPABASE_ANON_KEY: import.meta.env["VITE_SUPABASE_ANON_KEY"],
@@ -176,6 +199,14 @@ export function LiveCartCheckout() {
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [confirmedPaymentMethod, setConfirmedPaymentMethod] =
+    useState<RestaurantPaymentMethod | null>(null);
+  const [confirmedCurrencyMinorUnits, setConfirmedCurrencyMinorUnits] = useState(2);
+  const [paymentMethods, setPaymentMethods] = useState<RestaurantPaymentMethod[]>([]);
+  const [paymentMethodsState, setPaymentMethodsState] = useState<
+    "idle" | "loading" | "ready" | "error"
+  >("idle");
+  const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState("");
   const requestRef = useRef<{ fingerprint: string; key: string } | null>(null);
 
   const copy = isArabic
@@ -311,6 +342,10 @@ export function LiveCartCheckout() {
     [branchId, catalog],
   );
   const selectedZone = zones.find((zone) => zone.id === zoneId) ?? null;
+  const selectedPaymentMethod = useMemo(
+    () => paymentMethods.find((method) => method.id === selectedPaymentMethodId) ?? null,
+    [paymentMethods, selectedPaymentMethodId],
+  );
   const accountConfig = useMemo(
     () => customerAccountConfig(authConfig, accessToken, user?.id),
     [accessToken, authConfig, user?.id],
@@ -329,6 +364,10 @@ export function LiveCartCheckout() {
 
   const cartRestaurantId = draft?.restaurantId ?? null;
   const cartRestaurantSlug = draft?.restaurantSlug ?? null;
+  const cartMenuItemIds = useMemo(
+    () => [...new Set(draft?.lines.map((line) => line.menuItemId) ?? [])].sort(),
+    [draft],
+  );
 
   useEffect(() => {
     if (!cartRestaurantId || !cartRestaurantSlug) {
@@ -349,7 +388,12 @@ export function LiveCartCheckout() {
         const catalogData = await fetchPublishedRestaurantCatalog(
           restaurant.id,
           restaurant.currency_code,
-          { page: 0, pageSize: 200, signal: controller.signal },
+          {
+            page: 0,
+            pageSize: 200,
+            menuItemIds: cartMenuItemIds,
+            signal: controller.signal,
+          },
         );
         return { restaurant, catalog: catalogData };
       })
@@ -372,7 +416,7 @@ export function LiveCartCheckout() {
       active = false;
       controller.abort();
     };
-  }, [cartRestaurantId, cartRestaurantSlug]);
+  }, [cartMenuItemIds, cartRestaurantId, cartRestaurantSlug]);
 
   useEffect(() => {
     if (!accountConfig || status !== "signed-in") {
@@ -418,6 +462,54 @@ export function LiveCartCheckout() {
       branchZones.some((zone) => zone.id === current) ? current : (branchZones[0]?.id ?? ""),
     );
   }, [branchId, catalog]);
+
+  useEffect(() => {
+    if (
+      !MANUAL_TRANSFER_ENABLED ||
+      !accountConfig ||
+      status !== "signed-in" ||
+      !catalog ||
+      !branchId
+    ) {
+      setPaymentMethods([]);
+      setPaymentMethodsState("idle");
+      setSelectedPaymentMethodId("");
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+    setPaymentMethods([]);
+    setPaymentMethodsState("loading");
+    setSelectedPaymentMethodId("");
+
+    fetchVerifiedRestaurantPaymentMethods(
+      accountConfig,
+      catalog.restaurant.id,
+      catalog.catalog.currency.code,
+      branchId,
+      { signal: controller.signal },
+    )
+      .then((methods) => {
+        if (!active) return;
+        setPaymentMethods(methods);
+        setPaymentMethodsState("ready");
+        setSelectedPaymentMethodId((current) =>
+          methods.some((method) => method.id === current) ? current : (methods[0]?.id ?? ""),
+        );
+      })
+      .catch(() => {
+        if (!active || controller.signal.aborted) return;
+        setPaymentMethods([]);
+        setPaymentMethodsState("error");
+        setSelectedPaymentMethodId("");
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [accountConfig, branchId, catalog, status]);
 
   function saveCart(next: LiveCartDraft | null) {
     setDraft(next);
@@ -487,7 +579,8 @@ export function LiveCartCheckout() {
       !catalog ||
       !selectedBranch ||
       (fulfillmentType === "delivery" && !selectedZone) ||
-      (fulfillmentType === "dine_in" && !selectedBranch.accepts_dine_in)
+      (fulfillmentType === "dine_in" && !selectedBranch.accepts_dine_in) ||
+      (MANUAL_TRANSFER_ENABLED && (paymentMethodsState !== "ready" || !selectedPaymentMethod))
     ) {
       setFeedback(copy.invalidBranch);
       return;
@@ -531,19 +624,34 @@ export function LiveCartCheckout() {
         selected_option_ids: line.selectedOptionIds,
         removed_ingredient_ids: line.removedIngredientIds,
       })),
+      ...(MANUAL_TRANSFER_ENABLED && selectedPaymentMethod
+        ? { p_payment_method_id: selectedPaymentMethod.id }
+        : {}),
     };
     const fingerprint = JSON.stringify(requestBody);
     if (!requestRef.current || requestRef.current.fingerprint !== fingerprint) {
-      requestRef.current = { fingerprint, key: crypto.randomUUID() };
+      requestRef.current = { fingerprint, key: "" };
     }
-    const payload: CheckoutPayload = {
-      ...requestBody,
-      p_request_key: requestRef.current.key,
-    };
 
     setSubmitting(true);
     setFeedback(null);
     try {
+      let storage: Storage | null = null;
+      try {
+        storage = window.sessionStorage;
+      } catch {
+        // Private browser settings may disable storage; same-page retries still work.
+      }
+      if (!requestRef.current.key) {
+        requestRef.current = {
+          fingerprint,
+          key: await getOrCreateCheckoutRequestKey(user.id, fingerprint, storage),
+        };
+      }
+      const payload: CheckoutPayload = {
+        ...requestBody,
+        p_request_key: requestRef.current.key,
+      };
       const result = await submitCheckout(
         {
           supabaseUrl: authConfig.url,
@@ -555,6 +663,9 @@ export function LiveCartCheckout() {
         payload,
       );
       setConfirmedOrderId(result.orderId);
+      clearPendingCheckoutRequestKey(user.id, storage);
+      setConfirmedPaymentMethod(MANUAL_TRANSFER_ENABLED ? selectedPaymentMethod : null);
+      setConfirmedCurrencyMinorUnits(catalog.catalog.currency.minor_units);
       requestRef.current = null;
       try {
         window.localStorage.removeItem(LIVE_CART_STORAGE_KEY);
@@ -615,7 +726,16 @@ export function LiveCartCheckout() {
           <p className="mt-3 text-sm font-semibold">
             {fulfillmentType === "dine_in" ? copy.dineInSuccess : copy.success}
           </p>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
+          {confirmedPaymentMethod && accountConfig ? (
+            <ManualTransferPaymentConfirmation
+              config={accountConfig}
+              orderId={confirmedOrderId}
+              paymentMethod={confirmedPaymentMethod}
+              currencyMinorUnits={confirmedCurrencyMinorUnits}
+            />
+          ) : (
+            <p className="mt-3 text-sm leading-7 text-muted-foreground">{copy.orderNote}</p>
+          )}
           <Button asChild className="mt-6">
             <Link to={ORDER_HISTORY_ENABLED ? "/orders" : "/restaurants"}>
               {ORDER_HISTORY_ENABLED
@@ -653,6 +773,8 @@ export function LiveCartCheckout() {
     (fulfillmentType === "dine_in"
       ? selectedBranch?.accepts_dine_in === true
       : Boolean(selectedZone)) &&
+    (!MANUAL_TRANSFER_ENABLED ||
+      (paymentMethodsState === "ready" && selectedPaymentMethod !== null)) &&
     !hasInvalidItems &&
     !submitting;
 
@@ -881,6 +1003,37 @@ export function LiveCartCheckout() {
               ) : null}
               {catalog.catalog.branches.length === 0 ? (
                 <p className="text-xs text-destructive">{copy.noBranches}</p>
+              ) : null}
+
+              <ManualTransferMethodSelector
+                enabled={
+                  MANUAL_TRANSFER_ENABLED && status === "signed-in" && Boolean(selectedBranch)
+                }
+                loading={paymentMethodsState === "loading"}
+                error={
+                  paymentMethodsState === "error"
+                    ? isArabic
+                      ? "تعذر تحميل حسابات التحويل."
+                      : "Transfer destinations could not be loaded."
+                    : null
+                }
+                methods={paymentMethods}
+                selectedMethodId={selectedPaymentMethodId}
+                onChange={setSelectedPaymentMethodId}
+              />
+
+              {MANUAL_TRANSFER_ENABLED &&
+              status === "signed-in" &&
+              paymentMethodsState === "ready" &&
+              paymentMethods.length === 0 ? (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-6 text-destructive"
+                >
+                  {isArabic
+                    ? "لا يمكن إرسال الطلب حتى يضيف المطعم حساب تحويل موثّقًا لهذا الفرع."
+                    : "The order cannot be submitted until the restaurant adds a verified transfer destination for this branch."}
+                </p>
               ) : null}
 
               {status === "signed-out" ? (

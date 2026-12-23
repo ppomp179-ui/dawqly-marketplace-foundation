@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
 import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
+import { RestaurantPaymentMethodSettings } from "@/components/restaurant/restaurant-payment-method-settings";
+import { RestaurantPaymentReviewQueue } from "@/components/restaurant/restaurant-payment-review-queue";
 import { RestaurantMenuItemModifiers } from "@/components/restaurant/restaurant-menu-item-modifiers";
 import { RestaurantMenuItemIngredients } from "@/components/restaurant/restaurant-menu-item-ingredients";
 import { RestaurantOnboardingForm } from "@/components/restaurant/restaurant-onboarding-form";
@@ -1278,6 +1280,8 @@ export function RestaurantWorkspaceDashboard() {
             <p className="mt-5 text-xs leading-6 text-muted-foreground">{copy.publishedNote}</p>
           </section>
 
+          <RestaurantPaymentMethodSettings restaurant={restaurant} />
+          <RestaurantPaymentReviewQueue restaurant={restaurant} />
           <RestaurantOrderQueue restaurant={restaurant} />
         </section>
       ) : null}

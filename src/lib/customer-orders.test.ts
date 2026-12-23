@@ -24,6 +24,7 @@ const ORDER = {
   customer_id: USER_ID,
   restaurant_id: "f3930000-0000-4000-8000-000000000001",
   branch_id: "f3940000-0000-4000-8000-000000000001",
+  payment_method_id: "f3980000-0000-4000-8000-000000000001",
   delivery_zone_id: "f3950000-0000-4000-8000-000000000001",
   fulfillment_type: "delivery",
   status: "pending",
@@ -123,6 +124,7 @@ describe("customer order history reader", () => {
       id: ORDER_ID,
       customer_id: USER_ID,
       status: "pending",
+      payment_method_id: "f3980000-0000-4000-8000-000000000001",
       subtotal: "24.50",
       delivery_fee: "5.00",
       total: "29.50",
@@ -147,6 +149,7 @@ describe("customer order history reader", () => {
     expect(String(ordersUrl)).toContain("/rest/v1/orders?");
     expect(String(ordersUrl)).toContain(`customer_id=eq.${USER_ID}`);
     expect(String(ordersUrl)).toContain("created_at.desc");
+    expect(new URL(String(ordersUrl)).searchParams.get("select")).toContain("payment_method_id");
     expect(String(ordersUrl)).toContain("limit=20");
     expect(ordersInit?.headers).toMatchObject({
       apikey: CONFIG.publishableKey,
@@ -175,6 +178,7 @@ describe("customer order history reader", () => {
   it("supports dine-in orders without a delivery zone", async () => {
     const legacyOrder = {
       ...ORDER,
+      payment_method_id: null,
       delivery_zone_id: null,
       fulfillment_type: "dine_in",
       delivery_address: "",
