@@ -1,6 +1,6 @@
 # DAWQLY manual bank and wallet transfer payments
 
-**Status:** database and local Supabase acceptance passed; typed API and UI are implemented in stacked draft PRs  
+**Status:** database, local Supabase, typed API and UI verification passed on the recorded draft PR heads; not merged or deployed  
 **Implementation branch:** `feature/manual-transfer-payment-foundation`  
 **Migration:** `20261223120000_manual_transfer_payment_foundation.sql`  
 **Production:** not applied; no real payment was initiated or verified  
@@ -97,16 +97,17 @@ The migration does not add a payment provider API, bank statement connector, ins
 
 ### Verified in GitHub Actions (23 December 2026)
 
-- PR #104 latest database foundation passed the disposable PostgreSQL workflow, including migration application, the payment-specific fraud/RLS suite, the complete reverse-migration sequence and the assertion that no application objects remain after rollback.
-- PR #104 latest commit passed CI and the local Supabase Auth/PostgREST HTTP integration workflow.
-- PR #105 latest API branch passed full CI (dependency audit, build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
-- PR #106 contains the customer transfer panel, order-history recovery, restaurant destination settings, manager review queue and platform-admin ownership-verification queue. Its final CI and Cloudflare dry-run must pass on the current head before it can leave draft state.
-- The later database guard requires a destination to remain both active and verified when payment evidence is submitted. Deactivation immediately prevents the customer UI from displaying the destination and the database trigger rejects a new evidence submission. A regression case covers this transition.
+- PR #104 code head `1be7090006542aed6ed10017045c228a610bb7fb` passed the disposable PostgreSQL workflow, including migration application, the payment-specific fraud/RLS suite, the complete reverse-migration sequence and the assertion that no application objects remain after rollback. The documentation-only tip `c8a18eb6ed32a012553fc2427113d66e18c9cfa4` also passed CI, PostgreSQL staging checks and local Supabase Auth/PostgREST HTTP integration.
+- PR #105 code head `9388aba55258a1f8be7664df879d804b57479198` passed full CI (dependency audit, build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
+- PR #106 code head `4e9e93aa9c3ad8cb0df0d670a1a515bf43987b30` passed full CI (build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
+- PR #106 includes the customer transfer panel, order-history recovery, restaurant destination settings, manager review queue and platform-admin ownership-verification queue. It rechecks the saved destination on order recovery and immediately before uploading/submitting evidence.
+- The database guard requires a destination to remain both active and verified when payment evidence is submitted. Deactivation prevents the customer UI from displaying the destination and the database trigger rejects a new evidence submission. A regression case covers this transition.
+- PR #104/#105/#106 remain open Draft PRs; their code is not in `main`. The recorded checks apply to the exact heads above. Any subsequent code change requires another CI/dry-run run.
 
 ### Still required before a pilot
 
-- Finish and record final CI, Supabase local Auth/PostgREST integration where applicable, and Cloudflare dry-run results for the exact final heads of PRs #105 and #106.
-- Review the full PR chain in order: #104 → #105 → #106. All three are draft and unmerged; no feature from this stack is in `main`.
+- Review the exact tested source heads and the full PR chain in order: #104 → #105 → #106. All three are draft and unmerged; no feature from this stack is in `main`.
+- Keep the code frozen while reviewing. If any code changes are made after the recorded successful heads, rerun all affected workflows before merge.
 - After explicit approval, apply the migration only to DAWQLY-Staging, then run authenticated browser acceptance using synthetic identities and a test merchant destination.
 - Test signed URLs and private file access using authenticated Supabase Storage API, including cross-tenant denial and expiry.
 - Configure persistent pending-payment queue, alert escalation, timeout rules and support contact.
