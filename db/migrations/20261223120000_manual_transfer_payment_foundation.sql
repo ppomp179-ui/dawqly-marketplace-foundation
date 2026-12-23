@@ -32,6 +32,8 @@ CREATE TABLE public.restaurant_payment_methods (
   instructions_en text NOT NULL DEFAULT '' CHECK (length(instructions_en) <= 1200),
   is_active boolean NOT NULL DEFAULT false,
   is_verified boolean NOT NULL DEFAULT false,
+  CONSTRAINT restaurant_payment_methods_active_requires_verification
+    CHECK (NOT is_active OR is_verified),
   verified_by uuid REFERENCES auth.users(id) ON DELETE RESTRICT,
   verified_at timestamptz,
   created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE RESTRICT,
@@ -193,6 +195,8 @@ BEGIN
       ELSE
         NEW.verified_by := NULL;
         NEW.verified_at := NULL;
+        -- Revoking ownership verification must immediately hide the destination.
+        NEW.is_active := false;
       END IF;
     ELSIF NEW.verified_by IS DISTINCT FROM OLD.verified_by
        OR NEW.verified_at IS DISTINCT FROM OLD.verified_at THEN
