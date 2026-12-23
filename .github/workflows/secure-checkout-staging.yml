@@ -197,6 +197,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261223120000_manual_transfer_payment_foundation.sql
 
+      - name: Apply payment foreign-key and RLS policy optimization
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/migrations/20261223161000_payment_rls_and_fk_optimization.sql
+
       - name: Verify platform-admin user listing, role changes and audit
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-admin-role-management.sql
@@ -208,6 +212,10 @@ jobs:
       - name: Verify platform role audit RLS init-plan optimization
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/platform-role-audit-rls-performance.sql
+
+      - name: Verify payment FK indexes and equivalent RLS policy consolidation
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/manual-transfer-payment-indexes.sql
 
       - name: Verify manual transfer proof, fraud controls and tenant isolation
         run: |
@@ -270,6 +278,10 @@ jobs:
           count=$(psql "$DB_URL" -X -qAt -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM public.orders WHERE customer_id='91000000-0000-4000-8000-000000000001' AND request_key='97000000-0000-4000-8000-000000000001';")
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
+
+      - name: Roll back payment foreign-key and RLS policy optimization
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261223161000_payment_rls_and_fk_optimization.sql
 
       - name: Roll back manual transfer payment foundation
         run: |
