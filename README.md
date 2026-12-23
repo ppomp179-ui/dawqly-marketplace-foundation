@@ -1,14 +1,15 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Main implementation baseline after PR #106: `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`.
+> Current `main` after PR #110: `e87666d67ac60384ecc6b1a1ec9da2b7f0425700`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
-> updated route and launch-readiness audit. All three payment migrations are applied to
-> DAWQLY-Staging only. Production remains untouched. The merged code passed its CI and Cloudflare
-> Workers dry-run checks; hosted SQL, PostgreSQL and Supabase Local payment suites passed. No real
-> merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker is
-> deployed, and the project is **not production-ready**.
+> route and launch-readiness audit. PRs #109 and #110 add route smoke coverage for all eight
+> application pages and the unknown-route 404 fallback. All three payment migrations are applied
+> to DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks
+> passed on the current main head; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
+> No real merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker
+> is deployed, and the project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -53,7 +54,8 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 
 - The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
 - A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
-- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments.
+- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration; the least-privilege token must be created by the account owner and stored only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
+- The route smoke suite now covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110).
 - No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update and transfer journey remains a release gate.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
 
