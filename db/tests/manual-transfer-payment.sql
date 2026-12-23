@@ -378,6 +378,42 @@ BEGIN
     true
   );
 
+  -- Direct Storage API writes must not let a customer spoof another tenant's
+  -- restaurant ID or another user's path component.
+  v_denied := false;
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+    VALUES (
+      'dawqly-payment-evidence',
+      'e2000000-0000-4000-8000-000000000099/' || v_order_id::text
+        || '/e1000000-0000-4000-8000-000000000002/e8000000-0000-4000-8000-000000000002.jpg',
+      auth.uid()::text,
+      '{"mimetype":"image/jpeg","size":1234}'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'A customer must not upload payment evidence under another restaurant tenant path';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
+    VALUES (
+      'dawqly-payment-evidence',
+      'e2000000-0000-4000-8000-000000000001/' || v_order_id::text
+        || '/e1000000-0000-4000-8000-000000000099/e8000000-0000-4000-8000-000000000003.jpg',
+      auth.uid()::text,
+      '{"mimetype":"image/jpeg","size":1234}'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'A customer must not upload payment evidence under another customer identity path';
+  END IF;
+
   -- Receipt evidence is private and scoped to the customer/order/restaurant path.
   INSERT INTO storage.objects(bucket_id, name, owner_id, metadata)
   VALUES (
@@ -765,12 +801,28 @@ SELECT set_config('request.jwt.claims', '{"role":"anon"}', true);
 DO $anonymous_storage$
 DECLARE
   v_count integer;
+  v_denied boolean := false;
 BEGIN
   SELECT count(id) INTO v_count
   FROM storage.objects
   WHERE bucket_id = 'dawqly-payment-evidence';
   IF v_count <> 0 THEN
     RAISE EXCEPTION 'Anonymous visitors must not read private payment evidence';
+  END IF;
+
+  BEGIN
+    INSERT INTO storage.objects(bucket_id, name, metadata)
+    VALUES (
+      'dawqly-payment-evidence',
+      'e2000000-0000-4000-8000-000000000001/e5000000-0000-4000-8000-000000000001/e1000000-0000-4000-8000-000000000002/e8000000-0000-4000-8000-000000000004.jpg',
+      '{"mimetype":"image/jpeg","size":1234}'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'Anonymous visitors must not upload private payment evidence';
   END IF;
 END
 $anonymous_storage$;
