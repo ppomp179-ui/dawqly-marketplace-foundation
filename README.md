@@ -1,6 +1,6 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-23 against GitHub and the connected Cloudflare account.** Current `main`: `91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`. PRs #104–#106 form a new manual bank/wallet transfer stack and remain draft/unmerged in dependency order: #104 database foundation, #105 typed API, #106 customer/restaurant/platform-admin UI. PR #104 passed CI, disposable PostgreSQL migration/rollback and local Supabase Auth/PostgREST; PR #105 passed full CI and Cloudflare dry-run; PR #106 passed full CI (build, typecheck, lint, format, Vitest) and Cloudflare dry-run on its recorded code head `4e9e93aa9c3ad8cb0df0d670a1a515bf43987b30`. Checkout fixes #102/#103 also remain draft. No PR in this stack is part of `main`; no DAWQLY migration was applied to Staging or Production for manual transfers; no merchant bank/wallet account or real transfer was configured; no DAWQLY Worker exists in the inspected Cloudflare account. The project remains **not production-ready**.
+> **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.** Current `main`: `91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`. PRs #104–#106 form the manual bank/wallet transfer stack and remain Draft/unmerged in dependency order: #104 database foundation, #105 typed API, #106 customer/restaurant/platform-admin UI. PR #107 adds a route/interaction launch-readiness audit. Both payment migrations have been applied to DAWQLY-Staging only and their SQL suites passed; Production remains untouched. The latest code branches have passed CI and Cloudflare compatibility dry-runs on their verified source heads; PR #104's disposable PostgreSQL and local Supabase Auth/PostgREST integration workflows passed. No real merchant, payment destination, customer order or payment transfer has been configured. No DAWQLY Worker is deployed, and the project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -16,13 +16,43 @@ Demo mode remains the default. The application has several implemented features 
 - **Customer order history:** a read-only account panel and /orders page are implemented behind VITE_DAWQLY_ORDER_HISTORY_MODE=live. They display server-stored order/item snapshots and status; they do not submit orders.
 - **Live cart and checkout UI:** /cart renders the live cart/checkout view when live catalogue mode is selected. Delivery orders submit menu/modifier IDs, branch, delivery zone and address details to the secure submit_order RPC. Dine-in orders use a separate submit_dine_in_order RPC and send no delivery zone/address; the server derives prices and keeps delivery fees at zero. The branch must explicitly enable dine-in (new branches default to disabled). The submission gate remains OFF until VITE_DAWQLY_LIVE_CHECKOUT=true, Auth is enabled, the session is valid, and the required backend migrations have passed hosted Staging and Production release gates.
 - **Restaurant workspace:** the code includes restaurant/branch, category/menu, ingredients, modifier groups/options, business-hours and delivery-zone management, branch-level dine-in opt-in, plus a role-gated order queue. Delivery orders use the restaurant-managed out-for-delivery stage; dine-in orders move from ready directly to completed/served. Successful status changes are recorded in a protected audit log with the actor and before/after states; the log is readable by restaurant owners/managers only. A platform-admin moderation page and approval RPCs are also implemented; approval requires a complete published catalogue. These features depend on the post-baseline backend migrations and are not operational against the current Production database.
-- **Catalogue image uploads:** tenant-scoped restaurant-cover/menu-item upload and public rendering are implemented in `main`. Hosted Staging and Production do not yet have `cover_image_path`, `image_path` or the `dawqly-public-catalog` bucket, so live upload remains disabled until the Staging migration and acceptance gate.
+- **Catalogue image uploads:** tenant-scoped restaurant-cover/menu-item upload and public rendering are implemented in `main`. The schema and `dawqly-public-catalog` bucket are present on Staging, but the bucket is empty and hosted browser upload/tenant-isolation acceptance is outstanding. Production still lacks those image columns and bucket.
 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
+## Latest verified hosted environment snapshot — 2026-12-23
+
+### DAWQLY-Staging
+
+- Project `mpgutfjcfuaudzddkuhw` is healthy on PostgreSQL 17.12.
+- Hosted migration ledger: 29 entries.
+- All 22 public application tables have RLS enabled.
+- The two payment migrations are applied: `manual_transfer_payment_foundation` (ledger version `20261223155957`) and `payment_rls_and_fk_optimization` (ledger version `20261223160905`).
+- The payment foundation includes `restaurant_payment_methods`, `payment_submissions`, `orders.payment_method_id`, a private 5 MiB evidence bucket, and seven payment-related triggers.
+- Ten payment foreign-key covering indexes are installed. Authenticated payment destination/submission read policies and destination update policy are consolidated without widening access; anonymous verified-destination visibility remains a separate policy.
+- The hosted manual-transfer fraud/RLS SQL suite and the payment index/policy suite both passed inside transactions ending in `ROLLBACK`.
+- Current data inventory: 14 currency rows; zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or receipt objects. There is no real merchant or customer data in Staging.
+- Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for existing admin/onboarding/checkout/order RPCs. These are covered by function authorization review and negative integration tests, but remain visible for final human security review. Advisor no longer reports payment-related unindexed foreign keys or multiple permissive payment policies. Thirty unused-index notices are informational and expected while the database has no operational workload.
+
+### DAWQLY-Production
+
+- Project `ryilcsjaeykbtkcdmncr` remains healthy and unchanged.
+- Production retains its original two migration entries and 16 public tables with RLS enabled.
+- No payment migration, payment table, payment destination, transfer submission or real customer/restaurant seed data was added to Production.
+
+### Hosting and launch status
+
+- The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
+- A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
+- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments.
+- No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update and transfer journey remains a release gate.
+- The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
+
+See [the manual-transfer implementation and Staging verification report](docs/manual-transfer-payments-2026-12-23.md) and [the route, interaction and launch-readiness audit](docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md).
+
 ## What is not operational yet
 
-- **Manual bank/wallet transfer:** database, API and UI code is in draft PRs #104–#106 only. The feature is not in `main`, not applied to Staging/Production, and its live flag must remain off. Local database/HTTP workflows, #105 API CI, and #106 UI CI plus Cloudflare dry-run have passed on the recorded source heads. Any subsequent code change requires rerunning affected checks.
+- **Manual bank/wallet transfer:** database, API and UI code is in draft PRs #104–#106 only and is not in `main`. Both database migrations are applied to DAWQLY-Staging only; the full SQL payment/RLS and index/policy suites passed there in rollback-safe transactions. The live flag remains off until authenticated browser, Storage and real merchant acceptance pass. Production has not been migrated.
 
 - The connected Production database has no Auth users, restaurants, memberships, branches, categories, menu items or order records. The live catalogue therefore has no restaurant data to display.
 - The order schema and submit_order/transition_order_status RPCs, including the out_for_delivery state, are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
@@ -33,7 +63,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - Public deployment and production publication have not been verified.
 - Catalogue image schema and public bucket are now present on Staging, but no authenticated restaurant owner/manager/editor has completed the hosted browser upload test and the bucket is empty. Production does not have the image schema or bucket.
 
-## Verified backend state (2026-12-22 after PR #92)
+## Historical backend state — 2026-12-22 after PR #92
 
 The connected DAWQLY-Staging and DAWQLY-Production Supabase projects are both ACTIVE_HEALTHY on PostgreSQL 17.12.
 
@@ -56,7 +86,7 @@ The installable PWA shell is implemented. The browser theme color, manifest, SVG
 
 A regression test checks that every manifest icon and service-worker pre-cache entry exists in the repository, and that the offline page retains its bilingual retry message.
 
-## Current verification — 2026-12-22 after hosted Staging migrations
+## Historical verification — 2026-12-22 after hosted Staging migrations
 
 The current main HEAD is f568fbf49cb8338a186e49b6572e1f366f176c68. PRs #89, #90 and #92 are merged.
 
