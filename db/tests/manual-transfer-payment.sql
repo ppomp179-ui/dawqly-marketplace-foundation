@@ -120,19 +120,22 @@ UPDATE public.restaurant_payment_methods
 SET is_verified = true
 WHERE id = 'a4500000-0000-4000-8000-000000000001';
 
+-- Verify private reviewer metadata only from the trusted test role, never by
+-- granting these columns to browser-facing authenticated users.
+RESET ROLE;
 DO $admin_verification$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.restaurant_payment_methods
     WHERE id = 'a4500000-0000-4000-8000-000000000001'
       AND is_verified
+      AND verified_by = 'a1000000-0000-4000-8000-000000000001'
       AND verified_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'Platform verification must record the administrator and timestamp';
   END IF;
 END
 $admin_verification$;
-RESET ROLE;
 
 -- A customer sees active verified destinations, not unverified methods or internal actor IDs.
 SET LOCAL ROLE authenticated;
