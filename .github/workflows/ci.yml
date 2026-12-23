@@ -44,11 +44,6 @@ jobs:
       - name: Lint
         run: bun run lint
 
-      - name: Diagnose manual transfer documentation formatting
-        run: |
-          bunx prettier docs/manual-transfer-payments-2026-12-23.md > /tmp/manual-transfer-payments.formatted.md
-          diff -u docs/manual-transfer-payments-2026-12-23.md /tmp/manual-transfer-payments.formatted.md || true
-
       - name: Format check
         run: bun run format:check
 
