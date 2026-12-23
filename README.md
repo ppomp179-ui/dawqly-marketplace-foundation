@@ -1,13 +1,14 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Current `main` after PR #110: `e87666d67ac60384ecc6b1a1ec9da2b7f0425700`.
+> Current `main` after PR #112: `ab31b3786c6415929a8bc143d7c6e7ffee89fda6`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
-> route and launch-readiness audit. PRs #109 and #110 add route smoke coverage for all eight
-> application pages and the unknown-route 404 fallback. All three payment migrations are applied
-> to DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks
-> passed on the current main head; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
+> route and launch-readiness audit. PRs #109 and #110 cover all eight application routes and the
+> unknown-route 404 fallback. PR #112 tests the footer's four navigation targets and confirms that
+> contact information is not presented as a dead link. All three payment migrations are applied to
+> DAWQLY-Staging only. Production remains untouched. CI and Cloudflare Workers dry-run checks have
+> passed on verified main heads; hosted SQL, PostgreSQL and Supabase Local payment suites passed.
 > No real merchant, payment destination, customer order or transfer is configured. No DAWQLY Worker
 > is deployed, and the project is **not production-ready**.
 
@@ -18,7 +19,7 @@ DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace 
 Demo mode remains the default. The application has several implemented features behind independent opt-in gates:
 
 - **Demo marketplace:** fictional restaurant/menu fixtures and a browser-local cart draft for preview. It does not create real orders.
-- **Live public catalogue:** when VITE_DAWQLY_CATALOG_MODE=live is configured, the homepage, directory and restaurant detail routes read published catalogue records through a read-only Supabase/PostgREST adapter. Loading, error, empty and not-found states are explicit; a failed live query does not silently fall back to demo fixtures.
+- **Live public catalogue:** when VITE_DAWQLY_CATALOG_MODE=live is configured, the homepage, directory and restaurant detail routes read published catalogue records through a read-only Supabase/PostgREST adapter. Loading, error, empty and not-found states are explicit; a failed live query does not silently fall back to demo fixtures. The header location selector currently saves and displays the preferred area; it does not yet filter live results because branches do not have a normalized service-area field.
 - **Customer accounts:** bilingual sign-up/sign-in, email-confirmation handling, tab-scoped session restore/refresh and logout are behind VITE_DAWQLY_AUTH_MODE=live.
 - **Guest Auth foundation:** a CAPTCHA-protected Supabase Anonymous Auth session can be created from the checkout UI when VITE_DAWQLY_GUEST_CHECKOUT=true and a public Turnstile site key is configured. The session uses the same authenticated customer order path and is restricted by database guards from creating restaurants, managing memberships or changing restaurant order status. Guest sessions are tab-scoped and are not recoverable after logout or browser storage is cleared. The UI remains hidden by default.
 - **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
