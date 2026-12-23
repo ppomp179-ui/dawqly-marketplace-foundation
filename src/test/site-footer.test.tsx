@@ -13,7 +13,11 @@ vi.mock("@tanstack/react-router", () => ({
     hash?: string;
     children: ReactNode;
     className?: string;
-  }) => <a href={hash ? `${to}#${hash}` : to} className={className}>{children}</a>,
+  }) => (
+    <a href={hash ? `${to}#${hash}` : to} className={className}>
+      {children}
+    </a>
+  ),
 }));
 
 import { SiteFooter } from "@/components/layout/site-footer";
