@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CheckoutError } from "@/lib/checkout-rpc";
+import { CHECKOUT_IDEMPOTENCY_STORAGE_PREFIX } from "@/lib/checkout-idempotency";
 
 const mocks = vi.hoisted(() => ({
   fetchCustomerAddresses: vi.fn(),
@@ -197,6 +198,7 @@ beforeEach(() => {
   mocks.fetchPublishedRestaurantCatalog.mockReset().mockResolvedValue(catalog);
   mocks.submitCheckout.mockReset().mockResolvedValue({ orderId, confirmed: true });
   window.localStorage.clear();
+  window.sessionStorage.clear();
   window.localStorage.setItem(
     "dawqly-live-cart-v1",
     JSON.stringify({
@@ -217,6 +219,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  window.sessionStorage.clear();
   vi.clearAllMocks();
 });
 
@@ -329,13 +332,14 @@ describe("LiveCartCheckout", () => {
     ]);
   });
 
-  it("keeps the cart and reuses the idempotency key after a network failure", async () => {
+  it("reuses the idempotency key after network failures and a page remount", async () => {
     mocks.submitCheckout
+      .mockRejectedValueOnce(new CheckoutError("temporary network error", "network"))
       .mockRejectedValueOnce(new CheckoutError("temporary network error", "network"))
       .mockResolvedValueOnce({ orderId, confirmed: true });
 
-    render(<LiveCartCheckout />);
-    const submit = await screen.findByRole("button", { name: "Submit order" });
+    const firstView = render(<LiveCartCheckout />);
+    let submit = await screen.findByRole("button", { name: "Submit order" });
     await waitFor(() => expect(submit).toBeEnabled());
 
     fireEvent.click(submit);
@@ -344,14 +348,29 @@ describe("LiveCartCheckout", () => {
 
     fireEvent.click(submit);
     await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("safe retries reuse"));
+
+    const callsBeforeReload = mocks.submitCheckout.mock.calls as unknown as Array<
+      [Record<string, unknown>, Record<string, unknown>]
+    >;
+    const firstRequestKey = callsBeforeReload[0]![1]["p_request_key"];
+    expect(callsBeforeReload[1]![1]["p_request_key"]).toBe(firstRequestKey);
+
+    firstView.unmount();
+    render(<LiveCartCheckout />);
+    submit = await screen.findByRole("button", { name: "Submit order" });
+    await waitFor(() => expect(submit).toBeEnabled());
+    fireEvent.click(submit);
+    await waitFor(() => expect(mocks.submitCheckout).toHaveBeenCalledTimes(3));
 
     const calls = mocks.submitCheckout.mock.calls as unknown as Array<
       [Record<string, unknown>, Record<string, unknown>]
     >;
-    const firstPayload = calls[0]![1];
-    const retryPayload = calls[1]![1];
-    expect(retryPayload["p_request_key"]).toBe(firstPayload["p_request_key"]);
+    expect(calls[2]![1]["p_request_key"]).toBe(firstRequestKey);
     expect(await screen.findByText(orderId)).toBeInTheDocument();
+    expect(
+      window.sessionStorage.getItem(`${CHECKOUT_IDEMPOTENCY_STORAGE_PREFIX}:${userId}`),
+    ).toBeNull();
   });
 
   it("requires a Turnstile token before creating a guest session", async () => {
