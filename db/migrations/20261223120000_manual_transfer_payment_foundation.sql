@@ -640,11 +640,17 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  -- Serialize payment attempts for this order without requiring the customer
+  -- to hold UPDATE privileges on the order row. This protects the attempt cap
+  -- from concurrent submissions while preserving the narrow orders UPDATE policy.
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('dawqly-payment-submission:' || NEW.order_id::text, 0)
+  );
+
   SELECT * INTO v_order
   FROM public.orders o
   WHERE o.id = NEW.order_id
-    AND o.customer_id = auth.uid()
-  FOR UPDATE;
+    AND o.customer_id = auth.uid();
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Order not found for this customer'
