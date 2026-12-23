@@ -131,6 +131,17 @@ After these suites, a direct row-count audit returned zero Auth users, restauran
 
 **Scope limitation:** these are hosted SQL/RLS/RPC acceptance results. They do not prove that the deployed browser UI has passed click-by-click, mobile viewport, signed-URL-expiry, browser session, camera/file selection or full merchant onboarding checks. Those remain open until a Preview deployment and synthetic browser identities are configured.
 
+## Main application verification — 23 December 2026
+
+Main head after PR #106: `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`.
+
+- GitHub CI passed the dependency audit, production build, TypeScript, ESLint, Prettier and Vitest.
+- Vitest reported 41 test files and 318 passing tests, including route, checkout, payment API, customer order, restaurant workspace, admin and PWA coverage.
+- Cloudflare Workers compatibility dry-run passed. Wrangler packaged 86 modules; total bundle output was 2,065.63 KiB and reported upload size was 2,083.68 KiB (438.69 KiB gzip). The run ended with `--dry-run`; it did not publish a Worker.
+- Supabase Local Auth/PostgREST HTTP integration, payment SQL/RLS tests and migration rollback passed on the verified foundation commit. The hosted Staging payment suites also passed and left no synthetic rows or receipt objects.
+
+**Limit:** these automated tests do not replace an authenticated browser/mobile run against a deployed Preview. No click-by-click live browser acceptance has yet verified the complete customer-to-restaurant-to-admin journey.
+
 ## Current verified blockers
 
 1. PRs #104–#106 are merged into `main`: database foundation, typed transfer API and customer/restaurant/platform-admin UI. PR #108 was merged into the #104 foundation branch before #104 was merged to `main`. PR #107 is this documentation/audit PR and remains open; it does not add runtime code.
