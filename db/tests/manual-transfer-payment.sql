@@ -92,6 +92,22 @@ BEGIN
     RAISE EXCEPTION 'A restaurant owner must not self-verify a bank or wallet destination';
   END IF;
 
+  -- Direct PostgREST updates must not bypass the UI's verification gate.
+  v_denied := false;
+  BEGIN
+    UPDATE public.restaurant_payment_methods
+    SET is_active = true
+    WHERE id = 'e4500000-0000-4000-8000-000000000002';
+  EXCEPTION WHEN check_violation THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied OR EXISTS (
+    SELECT 1 FROM public.restaurant_payment_methods
+    WHERE id = 'e4500000-0000-4000-8000-000000000002' AND is_active
+  ) THEN
+    RAISE EXCEPTION 'A restaurant owner must not activate an unverified destination through the database API';
+  END IF;
+
   v_denied := false;
   BEGIN
     UPDATE public.restaurant_payment_methods
@@ -705,6 +721,31 @@ BEGIN
 END
 $anonymous_storage$;
 RESET ROLE;
+
+-- Revoking platform verification must immediately deactivate the destination.
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', 'e1000000-0000-4000-8000-000000000001', true);
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated","is_anonymous":false}',
+  true
+);
+UPDATE public.restaurant_payment_methods
+SET is_verified = false
+WHERE id = 'e4500000-0000-4000-8000-000000000001';
+RESET ROLE;
+
+DO $revoked_verification_deactivates_destination$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM public.restaurant_payment_methods
+    WHERE id = 'e4500000-0000-4000-8000-000000000001'
+      AND (is_verified OR is_active OR verified_by IS NOT NULL OR verified_at IS NOT NULL)
+  ) THEN
+    RAISE EXCEPTION 'Revoking platform verification must clear verification metadata and deactivate the destination';
+  END IF;
+END
+$revoked_verification_deactivates_destination$;
 
 -- Bucket metadata and RLS must remain private and tightly bounded.
 DO $bucket_security$
