@@ -62,7 +62,7 @@ GRANT SELECT (
   is_active, is_verified, created_at, updated_at
 ) ON public.restaurant_payment_methods TO authenticated;
 GRANT INSERT (
-  restaurant_id, branch_id, method_type, provider_name, display_label,
+  id, restaurant_id, branch_id, method_type, provider_name, display_label,
   account_holder_name, account_identifier, currency_code, instructions_ar, instructions_en, is_active
 ) ON public.restaurant_payment_methods TO authenticated;
 GRANT UPDATE (
