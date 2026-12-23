@@ -271,6 +271,7 @@ DECLARE
   v_status public.payment_submission_status;
   v_currency text;
   v_attempt_count integer;
+  v_denied boolean := false;
 BEGIN
   v_order_id := public.submit_order_with_payment_method(
     'e2000000-0000-4000-8000-000000000001',
