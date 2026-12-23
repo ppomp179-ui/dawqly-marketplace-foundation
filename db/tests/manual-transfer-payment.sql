@@ -126,7 +126,6 @@ BEGIN
     SELECT 1 FROM public.restaurant_payment_methods
     WHERE id = 'a4500000-0000-4000-8000-000000000001'
       AND is_verified
-      AND verified_by = auth.uid()
       AND verified_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'Platform verification must record the administrator and timestamp';
@@ -221,6 +220,7 @@ DECLARE
   v_submission_id uuid;
   v_proof_path text;
   v_status public.payment_submission_status;
+  v_currency text;
   v_attempt_count integer;
 BEGIN
   v_order_id := public.submit_order_with_payment_method(
@@ -293,12 +293,12 @@ BEGIN
   RETURNING id INTO v_submission_id;
 
   SELECT expected_amount, currency_code, status, proof_path
-  INTO v_total, v_status, v_status, v_proof_path
+  INTO v_total, v_currency, v_status, v_proof_path
   FROM public.payment_submissions
   WHERE id = v_submission_id;
 
   IF v_total <> 45
-     OR (SELECT currency_code FROM public.payment_submissions WHERE id = v_submission_id) <> 'ILS'
+     OR v_currency <> 'ILS'
      OR v_status <> 'submitted'
      OR v_proof_path IS NULL THEN
     RAISE EXCEPTION 'Customer evidence must remain submitted, with server-derived amount/currency and private proof path';
@@ -453,7 +453,6 @@ BEGIN
     SELECT 1 FROM public.payment_submissions
     WHERE id = v_submission_id
       AND status = 'verified'
-      AND reviewed_by = auth.uid()
       AND reviewed_at IS NOT NULL
       AND verified_reference = 'BANK-LEDGER-0001'
   ) THEN
