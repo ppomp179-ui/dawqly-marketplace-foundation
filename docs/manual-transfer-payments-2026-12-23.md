@@ -1,6 +1,6 @@
 # DAWQLY manual bank and wallet transfer payments
 
-**Status:** database foundation and disposable SQL acceptance in progress  
+**Status:** database and local Supabase acceptance passed; typed API and UI are implemented in stacked draft PRs  
 **Implementation branch:** `feature/manual-transfer-payment-foundation`  
 **Migration:** `20261223120000_manual_transfer_payment_foundation.sql`  
 **Production:** not applied; no real payment was initiated or verified  
@@ -91,19 +91,30 @@ The migration adds:
 - A private evidence bucket and tenant/customer-scoped Storage policies.
 - Disposable SQL tests for destination verification, spoofed receipt claims, duplicate references, amount mismatch, reviewer boundaries, editor isolation, cross-tenant isolation, Dine-in and rollback.
 
-The migration does not add a payment provider API, bank statement connector, instant transaction status, automatic settlement, UI, email/SMS/WhatsApp notification, refund rail or reconciliation service. Those must not be advertised as implemented.
+The migration does not add a payment provider API, bank statement connector, instant transaction status, automatic settlement, email/SMS/WhatsApp notification, refund rail or automatic reconciliation service. The typed browser API and the customer, restaurant and platform-admin interfaces are implemented in stacked draft PRs #105 and #106; they are not yet merged into `main` or deployed.
 
-## 8. Open launch requirements
+## 8. Verification status and remaining launch requirements
 
-- Run the full disposable PostgreSQL and local Supabase Auth/PostgREST workflows successfully.
-- Review the SQL migration, policies, grants and rollback in PR before merge.
-- After approval, test only in DAWQLY-Staging using synthetic identities and a test merchant destination first.
-- Complete the customer transfer submission UI and owner/manager review queue.
-- Test signed URLs and private file access via authenticated Supabase Storage API.
+### Verified in GitHub Actions (23 December 2026)
+
+- PR #104 latest database foundation passed the disposable PostgreSQL workflow, including migration application, the payment-specific fraud/RLS suite, the complete reverse-migration sequence and the assertion that no application objects remain after rollback.
+- PR #104 latest commit passed CI and the local Supabase Auth/PostgREST HTTP integration workflow.
+- PR #105 latest API branch passed full CI (dependency audit, build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
+- PR #106 contains the customer transfer panel, order-history recovery, restaurant destination settings, manager review queue and platform-admin ownership-verification queue. Its final CI and Cloudflare dry-run must pass on the current head before it can leave draft state.
+- The later database guard requires a destination to remain both active and verified when payment evidence is submitted. Deactivation immediately prevents the customer UI from displaying the destination and the database trigger rejects a new evidence submission. A regression case covers this transition.
+
+### Still required before a pilot
+
+- Finish and record final CI, Supabase local Auth/PostgREST integration where applicable, and Cloudflare dry-run results for the exact final heads of PRs #105 and #106.
+- Review the full PR chain in order: #104 → #105 → #106. All three are draft and unmerged; no feature from this stack is in `main`.
+- After explicit approval, apply the migration only to DAWQLY-Staging, then run authenticated browser acceptance using synthetic identities and a test merchant destination.
+- Test signed URLs and private file access using authenticated Supabase Storage API, including cross-tenant denial and expiry.
 - Configure persistent pending-payment queue, alert escalation, timeout rules and support contact.
 - Define late payment, underpayment, overpayment, duplicate transfer, cancellation, refund and order-preparation policies.
 - Approve destination-account ownership and business/legal requirements with each pilot restaurant and the relevant payment provider/bank.
 - Obtain professional Palestinian legal/accounting advice on merchant recordkeeping, applicable payment/cash rules, privacy, receipt retention and disputes before the live pilot.
 - Any iBURAQ, Jawwal Pay, PalPay or bank API integration must be a separate approved integration milestone. Do not assume that public consumer transfer capability provides DAWQLY with API access.
+
+**Environment boundary:** no DAWQLY-Staging or Production migration has been applied for this feature, no real merchant bank/wallet account has been configured, no transfer has been made or verified, and no public DAWQLY deployment has been performed.
 
 **Release rule:** keep Production unchanged and transfer-backed live checkout disabled until all of the above gates pass and the project owner explicitly approves rollout.
