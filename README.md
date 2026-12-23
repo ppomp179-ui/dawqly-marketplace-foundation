@@ -1,7 +1,7 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-23 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Current `main`: `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`.
+> Main implementation baseline after PR #106: `e3d75ee428e8c9e099b2e45be633ad3bae63dc17`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
 > updated route and launch-readiness audit. All three payment migrations are applied to
