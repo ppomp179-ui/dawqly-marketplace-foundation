@@ -44,18 +44,18 @@ A rejected attempt stays in the audit history. The customer can submit a new att
 
 ## 4. Fraud and operational controls
 
-| Risk | Control |
-| --- | --- |
-| Fake or edited receipt | Receipt is evidence only; verification requires a matching credit in the bank/wallet ledger. |
-| Reused transfer reference | Unique reference per destination; verified bank reference also unique per destination. |
-| Wrong amount or currency | Expected amount/currency are derived from the immutable server order; verification must match both exactly. |
-| Destination/account changed | Payment destinations require platform verification. Verified account identity fields cannot be edited; a changed account is a new destination requiring re-verification. |
-| Owner verifies their own account | Restaurant owner/manager cannot self-verify a destination. |
-| Editor or other restaurant sees receipts | Payment-submission RLS and private Storage object RLS restrict access to the customer and the same restaurant's owner/manager. |
-| Customer declares themselves paid | Clients cannot change a submission to `verified`; reviewer/status fields are database-managed. |
-| Missed notification | The future UI must keep submitted claims in a persistent pending-review queue and expose a pending count. Notifications are reminders, not settlement evidence. |
-| Duplicate customer submission | At most one submitted/verified attempt per order; rejected attempts remain recorded; order attempts are bounded. |
-| Staff dispute or mistaken approval | Store reviewer identity/time, actual ledger reference, amount/currency and rejection reason; provide a platform escalation path in the UI. |
+| Risk                                     | Control                                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fake or edited receipt                   | Receipt is evidence only; verification requires a matching credit in the bank/wallet ledger.                                                                             |
+| Reused transfer reference                | Unique reference per destination; verified bank reference also unique per destination.                                                                                   |
+| Wrong amount or currency                 | Expected amount/currency are derived from the immutable server order; verification must match both exactly.                                                              |
+| Destination/account changed              | Payment destinations require platform verification. Verified account identity fields cannot be edited; a changed account is a new destination requiring re-verification. |
+| Owner verifies their own account         | Restaurant owner/manager cannot self-verify a destination.                                                                                                               |
+| Editor or other restaurant sees receipts | Payment-submission RLS and private Storage object RLS restrict access to the customer and the same restaurant's owner/manager.                                           |
+| Customer declares themselves paid        | Clients cannot change a submission to `verified`; reviewer/status fields are database-managed.                                                                           |
+| Missed notification                      | The future UI must keep submitted claims in a persistent pending-review queue and expose a pending count. Notifications are reminders, not settlement evidence.          |
+| Duplicate customer submission            | At most one submitted/verified attempt per order; rejected attempts remain recorded; order attempts are bounded.                                                         |
+| Staff dispute or mistaken approval       | Store reviewer identity/time, actual ledger reference, amount/currency and rejection reason; provide a platform escalation path in the UI.                               |
 
 ## 5. Merchant destination onboarding
 
