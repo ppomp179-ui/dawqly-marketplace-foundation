@@ -103,9 +103,9 @@ The payment stack is deliberately ordered and each branch includes the latest pa
 
 | PR            | Tested head                                | Base              | Verified checks                                                                                  |
 | ------------- | ------------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------ |
-| #104 database | `543ab334a60e9e57b8f971f5e1df8f5fffaf1b6a` | `main`            | CI #51377232750: success; PostgreSQL #51377232659: success; Supabase Local #51377232643: success |
-| #105 API      | Rebased on #104 head                       | #104 current head | Fresh CI pending after branch rebase                                                             |
-| #106 UI       | Rebased on #105 head                       | #105 current head | Fresh CI and Cloudflare dry-run pending after branch rebase                                      |
+| #104 database | Code `543ab334…`; docs `36c4a50e…`         | `main`            | CI #51379029216: success; PostgreSQL #51379029164: success; Supabase Local #51379029162: success |
+| #105 API      | `5f0eca5eb3d2327cddad7ca76bdeb4470dc4937b` | #104 current head | CI #51379091695: success; Cloudflare dry-run #51379091589: success                               |
+| #106 UI       | `933d102798df45e66b653becf8695247773fb20c` | #105 current head | CI #51379148910: success; Cloudflare dry-run #51379148849: success                               |
 
 The #104 SQL workflow applied the complete migration chain to a disposable PostgreSQL database, ran the payment fraud/RLS tests, and successfully reversed the migration chain with no application objects left behind. The #104 Supabase Local workflow completed the disposable stack reset, the 28-entry migration-ledger alignment check, ACL/default privilege checks, SECURITY DEFINER review, Auth JWT, PostgREST, RLS, tenant isolation and payment-specific integration tests. The full manual transfer suite and the index/RLS consolidation suite were also run against hosted DAWQLY-Staging; each test script ended in `ROLLBACK`.
 
