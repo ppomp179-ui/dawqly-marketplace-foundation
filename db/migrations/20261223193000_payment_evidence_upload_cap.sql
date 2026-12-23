@@ -14,6 +14,8 @@ DECLARE
   v_customer_id uuid;
   v_upload_count integer;
   v_submission_count integer;
+  v_order_status text;
+  v_payment_method_id uuid;
 BEGIN
   IF NEW.bucket_id IS DISTINCT FROM 'dawqly-payment-evidence' THEN
     RETURN NEW;
@@ -45,13 +47,19 @@ BEGIN
     pg_catalog.hashtextextended('dawqly-payment-submission:' || v_order_id::text, 0)
   );
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.orders o
-    WHERE o.id = v_order_id AND o.restaurant_id = v_restaurant_id
-      AND o.customer_id = v_customer_id AND o.status = 'pending'
-      AND o.payment_method_id IS NOT NULL
-  ) THEN
-    RAISE EXCEPTION 'Payment evidence requires the customer pending transfer-backed order' USING ERRCODE = '22023';
+  SELECT o.status::text, o.payment_method_id
+  INTO v_order_status, v_payment_method_id
+  FROM public.orders o
+  WHERE o.id = v_order_id
+    AND o.restaurant_id = v_restaurant_id
+    AND o.customer_id = v_customer_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Payment evidence path does not match this customer order' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_order_status <> 'pending' OR v_payment_method_id IS NULL THEN
+    RAISE EXCEPTION 'Payment evidence requires a pending order with a transfer destination' USING ERRCODE = '22023';
   END IF;
 
   SELECT pg_catalog.count(*) INTO v_upload_count
