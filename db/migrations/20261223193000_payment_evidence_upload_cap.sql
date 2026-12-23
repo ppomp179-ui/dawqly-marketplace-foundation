@@ -19,9 +19,17 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.name !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{12}[.](jpg|jpeg|png|webp|pdf)$' THEN
+  IF pg_catalog.array_length(pg_catalog.string_to_array(NEW.name, '/'), 1) <> 4
+     OR pg_catalog.split_part(NEW.name, '/', 4) !~ '^[0-9a-f-]{36}[.](jpg|jpeg|png|webp|pdf)$' THEN
     RAISE EXCEPTION 'Invalid private payment evidence path' USING ERRCODE = '42501';
   END IF;
+
+  -- Validate path identifiers by casting them to UUID. Storage RLS independently
+  -- enforces the canonical customer upload path.
+  v_restaurant_id := pg_catalog.split_part(NEW.name, '/', 1)::uuid;
+  v_order_id := pg_catalog.split_part(NEW.name, '/', 2)::uuid;
+  v_customer_id := pg_catalog.split_part(NEW.name, '/', 3)::uuid;
+  PERFORM pg_catalog.split_part(pg_catalog.split_part(NEW.name, '/', 4), '.', 1)::uuid;
 
   v_restaurant_id := pg_catalog.split_part(NEW.name, '/', 1)::uuid;
   v_order_id := pg_catalog.split_part(NEW.name, '/', 2)::uuid;
