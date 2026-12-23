@@ -65,6 +65,8 @@ jobs:
           test -s db/migrations/20261222120000_platform_admin_role_management.sql
           test -s db/migrations/20261222130000_platform_admin_operational_overview.sql
           test -s db/migrations/20261222140000_optimize_platform_role_audit_rls.sql
+          test -s db/migrations/20261223120000_manual_transfer_payment_foundation.sql
+          test -s db/tests/manual-transfer-payment.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
           supabase --version
@@ -178,6 +180,12 @@ jobs:
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/platform-role-audit-rls-performance.sql
+
+      - name: Verify manual transfer proof, private evidence and payment review controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/manual-transfer-payment.sql
 
       - name: Verify platform-admin moderation permissions, completeness and audit
         shell: bash
