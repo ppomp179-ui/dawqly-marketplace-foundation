@@ -53,7 +53,8 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 
 - The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
 - A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
-- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments.
+- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration; the least-privilege token must be created by the account owner and stored only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
+- The route smoke suite now covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110).
 - No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update and transfer journey remains a release gate.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
 
