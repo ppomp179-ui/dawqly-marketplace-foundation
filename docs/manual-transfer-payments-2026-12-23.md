@@ -95,19 +95,30 @@ The migration does not add a payment provider API, bank statement connector, ins
 
 ## 8. Verification status and remaining launch requirements
 
-### Verified in GitHub Actions (23 December 2026)
+### Latest verified integration state (23 December 2026)
 
-- PR #104 code head `1be7090006542aed6ed10017045c228a610bb7fb` passed the disposable PostgreSQL workflow, including migration application, the payment-specific fraud/RLS suite, the complete reverse-migration sequence and the assertion that no application objects remain after rollback. The documentation-only tip `c8a18eb6ed32a012553fc2427113d66e18c9cfa4` also passed CI, PostgreSQL staging checks and local Supabase Auth/PostgREST HTTP integration.
-- PR #105 code head `9388aba55258a1f8be7664df879d804b57479198` passed full CI (dependency audit, build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
-- PR #106 code head `4e9e93aa9c3ad8cb0df0d670a1a515bf43987b30` passed full CI (build, TypeScript, ESLint, format and Vitest) and the Cloudflare Workers compatibility dry-run.
-- PR #106 includes the customer transfer panel, order-history recovery, restaurant destination settings, manager review queue and platform-admin ownership-verification queue. It rechecks the saved destination on order recovery and immediately before uploading/submitting evidence.
-- The database guard requires a destination to remain both active and verified when payment evidence is submitted. Deactivation prevents the customer UI from displaying the destination and the database trigger rejects a new evidence submission. A regression case covers this transition.
-- PR #104/#105/#106 remain open Draft PRs; their code is not in `main`. The recorded checks apply to the exact heads above. Any subsequent code change requires another CI/dry-run run.
+Default branch at review: `main = 91abc3c3557e623bd8d6cbc5c1e18ff18b3ebc6a`.
+
+The payment stack is deliberately ordered and each branch includes the latest parent branch:
+
+| PR | Head | Base | Verified checks |
+| --- | --- | --- | --- |
+| #104 | `14375e3cbb073e1cab115ddebd33c1fd2b80ad30` | `main` | CI #51370536332: success; disposable PostgreSQL #51370536299: success; Supabase Local Auth/PostgREST #51370536300: success |
+| #105 | `b67b01c5e59141bc0ead18f65b076fe4cf88acb3` | #104 head above | CI #51370609458: success; Cloudflare dry-run #51370609494: success |
+| #106 | `069466099ef5c3f60773068c5bc02b9c8fe55f21` | #105 head above | CI #51370631151: success; Cloudflare dry-run #51370631103: success |
+
+The #104 SQL workflow applied the complete migration chain to a disposable PostgreSQL database, ran the payment fraud/RLS tests (including cross-tenant and anonymous receipt-upload denial), reversed the migration chain, and asserted that no application objects remained. The #104 Supabase Local workflow reset a disposable Supabase stack and passed its migration-ledger, ACL, SECURITY DEFINER, Auth JWT, PostgREST, RPC, RLS, tenant-isolation and payment-specific integration steps.
+
+PR #106 also carries the two checkout fixes originally drafted in #102 and #103, with their regression coverage: cart validation now resolves selected menu items beyond the first catalogue page, and the idempotency key survives a same-tab reload without persisting customer names, phone numbers or addresses. PRs #102 and #103 remain separate open drafts for now; they must not be merged independently on top of #106, because their implementation is already included in the #106 branch.
+
+The payment UI includes customer submission and order-history recovery, restaurant destination settings, owner/manager review, and platform-admin ownership verification. The API rechecks the saved destination on order recovery and immediately before uploading/submitting evidence. PostgreSQL enforces active + verified destination state, tenant-scoped private receipt paths, exact bank-ledger amount/currency verification, reviewer identity and payment-before-acceptance.
+
+All of #104/#105/#106 are still open Draft PRs. Their code is not in `main`; successful CI does not mean merged, deployed or accepted by a live merchant. Any subsequent change to these branches requires another affected workflow run.
 
 ### Still required before a pilot
 
 - Review the exact tested source heads and the full PR chain in order: #104 → #105 → #106. All three are draft and unmerged; no feature from this stack is in `main`.
-- Keep the code frozen while reviewing. If any code changes are made after the recorded successful heads, rerun all affected workflows before merge.
+- Perform a final PR diff/security review on the exact heads in the table above. If any code changes are made after those heads, rerun all affected workflows before merge.
 - After explicit approval, apply the migration only to DAWQLY-Staging, then run authenticated browser acceptance using synthetic identities and a test merchant destination.
 - Test signed URLs and private file access using authenticated Supabase Storage API, including cross-tenant denial and expiry.
 - Configure persistent pending-payment queue, alert escalation, timeout rules and support contact.
@@ -116,6 +127,6 @@ The migration does not add a payment provider API, bank statement connector, ins
 - Obtain professional Palestinian legal/accounting advice on merchant recordkeeping, applicable payment/cash rules, privacy, receipt retention and disputes before the live pilot.
 - Any iBURAQ, Jawwal Pay, PalPay or bank API integration must be a separate approved integration milestone. Do not assume that public consumer transfer capability provides DAWQLY with API access.
 
-**Environment boundary:** no DAWQLY-Staging or Production migration has been applied for this feature, no real merchant bank/wallet account has been configured, no transfer has been made or verified, and no public DAWQLY deployment has been performed.
+**Environment boundary (read-only verification, 23 December 2026):** DAWQLY-Staging is healthy and contains 27 migration records and 20 public tables with RLS enabled, but its `orders` table still has no `payment_method_id` column and it has no payment destination/submission tables. DAWQLY-Production is healthy but has only the two foundation migration records and 16 public tables; all 16 have RLS enabled. Both environments have zero restaurant rows. This payment migration has not been applied to either hosted project. The connected Cloudflare account has no DAWQLY Worker/domain, and the connected Vercel account has no Git-linked project for this repository. No real merchant account or payment has been configured, and no public DAWQLY deployment has been performed.
 
 **Release rule:** keep Production unchanged and transfer-backed live checkout disabled until all of the above gates pass and the project owner explicitly approves rollout.
