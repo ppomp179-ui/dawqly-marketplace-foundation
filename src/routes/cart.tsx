@@ -46,7 +46,7 @@ function CartPage() {
   return <DemoCartPage />;
 }
 
-function DemoCartPage() {
+export function DemoCartPage() {
   const { locale, localize } = useLocale();
   const [cart, setCart] = useState<CartDraft>(emptyCart());
   const [loaded, setLoaded] = useState(false);
