@@ -186,5 +186,3 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/verified-project-state-2026-12-24-after-pr121.md — current repository, route/link tests, hosted Staging security review, Production and hosting verification.
 - docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
-
-<!-- temporary formatting workflow trigger -->
