@@ -231,6 +231,7 @@ describe("LiveCartCheckout", () => {
   it("submits only restaurant, branch, zone and catalogue identifiers plus quantities", async () => {
     render(<LiveCartCheckout />);
 
+    const submit = await screen.findByRole("button", { name: "Submit order" });
     expect(mocks.fetchPublishedRestaurantBySlug).toHaveBeenCalledWith(
       "demo-restaurant",
       expect.objectContaining({ serviceArea: "gaza" }),
@@ -240,8 +241,6 @@ describe("LiveCartCheckout", () => {
       "ILS",
       expect.objectContaining({ serviceArea: "gaza" }),
     );
-
-    const submit = await screen.findByRole("button", { name: "Submit order" });
     await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(submit);
 
