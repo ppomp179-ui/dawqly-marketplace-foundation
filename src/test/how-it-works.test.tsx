@@ -17,7 +17,11 @@ vi.mock("@tanstack/react-router", async () => {
       hash?: string;
       children: ReactNode;
       className?: string;
-    }) => <a href={hash ? `${to}#${hash}` : to} className={className}>{children}</a>,
+    }) => (
+      <a href={hash ? `${to}#${hash}` : to} className={className}>
+        {children}
+      </a>
+    ),
   };
 });
 
@@ -34,7 +38,9 @@ describe("How it works partner onboarding state", () => {
       </LocaleProvider>,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("نموذج الانضمام غير متاح في النموذج التجريبي");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "نموذج الانضمام غير متاح في النموذج التجريبي",
+    );
     expect(
       screen.queryByRole("button", { name: "نموذج الانضمام غير متاح في النموذج التجريبي" }),
     ).not.toBeInTheDocument();
