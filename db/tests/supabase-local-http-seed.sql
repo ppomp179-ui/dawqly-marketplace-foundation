@@ -101,7 +101,8 @@ VALUES
   ('a2000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'فرع غزة', 'Gaza Branch', 'Asia/Gaza', 'gaza', true),
   ('b2000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'فرع الشمال', 'North Gaza Branch', 'Asia/Gaza', 'north-gaza', true),
   ('a2000000-0000-4000-8000-000000000002', 'a1000000-0000-4000-8000-000000000001', 'فرع خان يونس', 'Khan Yunis Branch', 'Asia/Gaza', 'khan-yunis', true),
-  ('a2000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000001', 'فرع رفح', 'Rafah Branch', 'Asia/Gaza', 'rafah', true);
+  ('a2000000-0000-4000-8000-000000000003', 'a1000000-0000-4000-8000-000000000001', 'فرع رفح', 'Rafah Branch', 'Asia/Gaza', 'rafah', true),
+  ('b2000000-0000-4000-8000-000000000002', 'b1000000-0000-4000-8000-000000000001', 'فرع دير البلح', 'Deir al-Balah Branch', 'Asia/Gaza', 'deir-al-balah', true);
 
 INSERT INTO public.categories (id, restaurant_id, name_ar, name_en, is_published)
 VALUES
