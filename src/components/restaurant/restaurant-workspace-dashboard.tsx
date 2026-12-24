@@ -130,7 +130,7 @@ export function RestaurantWorkspaceDashboard() {
         branchTimezone: "المنطقة الزمنية",
         branchServiceArea: "منطقة خدمة الفرع",
         chooseServiceArea: "اختر منطقة الخدمة",
-        branchServiceAreaMissing: "لم تُحدد منطقة خدمة لهذا الفرع بعد.",
+        branchServiceAreaMissing: "لم تُحدد منطقة خدمة لهذا الفرع بعد. حدّد المنطقة قبل نشره.",
         serviceAreaRequired: "حدد منطقة الخدمة قبل حفظ الفرع.",
         acceptsDineIn: "استقبال طلبات داخل المطعم",
         dineInEnabled: "داخل المطعم متاح",
@@ -212,7 +212,7 @@ export function RestaurantWorkspaceDashboard() {
         branchTimezone: "Timezone",
         branchServiceArea: "Branch service area",
         chooseServiceArea: "Choose a service area",
-        branchServiceAreaMissing: "No service area has been assigned to this branch yet.",
+        branchServiceAreaMissing: "No service area has been assigned. Choose one before publishing this branch.",
         serviceAreaRequired: "Choose a service area before saving this branch.",
         acceptsDineIn: "Accept dine-in orders",
         dineInEnabled: "Dine-in enabled",
@@ -946,7 +946,7 @@ export function RestaurantWorkspaceDashboard() {
                           size="sm"
                           variant="ghost"
                           onClick={() => void toggleBranchPublication(branch)}
-                          disabled={saving}
+                          disabled={saving || (!branch.service_area && !branch.is_published)}
                         >
                           {branch.is_published ? copy.unpublish : copy.publish}
                         </Button>
