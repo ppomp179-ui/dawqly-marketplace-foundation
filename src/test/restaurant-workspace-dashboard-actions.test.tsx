@@ -213,9 +213,7 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "حفظ الفرع" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "حدد منطقة الخدمة قبل حفظ الفرع.",
-    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("حدد منطقة الخدمة قبل حفظ الفرع.");
     expect(mocks.createWorkspaceBranch).not.toHaveBeenCalled();
   });
 
