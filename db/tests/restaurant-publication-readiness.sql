@@ -16,9 +16,9 @@ INSERT INTO public.restaurant_memberships(restaurant_id, user_id, role) VALUES
   ('f2200000-0000-4000-8000-000000000002', 'f2100000-0000-4000-8000-000000000002', 'owner'),
   ('f2200000-0000-4000-8000-000000000003', 'f2100000-0000-4000-8000-000000000002', 'owner');
 
-INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, is_published) VALUES
-  ('f2300000-0000-4000-8000-000000000001', 'f2200000-0000-4000-8000-000000000001', 'فرع أ', 'Branch A', true),
-  ('f2300000-0000-4000-8000-000000000002', 'f2200000-0000-4000-8000-000000000002', 'فرع ب', 'Branch B', true);
+INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, service_area, is_published) VALUES
+  ('f2300000-0000-4000-8000-000000000001', 'f2200000-0000-4000-8000-000000000001', 'فرع أ', 'Branch A', 'gaza', true),
+  ('f2300000-0000-4000-8000-000000000002', 'f2200000-0000-4000-8000-000000000002', 'فرع ب', 'Branch B', 'north-gaza', true);
 
 INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
   ('f2400000-0000-4000-8000-000000000001', 'f2200000-0000-4000-8000-000000000001', 'وجبات أ', 'Meals A', true),

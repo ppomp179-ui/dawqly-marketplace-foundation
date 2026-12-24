@@ -18,9 +18,9 @@ INSERT INTO public.restaurant_memberships(restaurant_id,user_id,role) VALUES
  ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000003','owner'),
  ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000004','owner');
 
-INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published) VALUES
- ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','فرع أ','Branch A','Asia/Gaza',true),
- ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','فرع ب','Branch B','Asia/Gaza',true);
+INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,service_area,is_published) VALUES
+ ('30000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','فرع أ','Branch A','Asia/Gaza','gaza',true),
+ ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002','فرع ب','Branch B','Asia/Gaza','north-gaza',true);
 
 INSERT INTO public.categories(id,restaurant_id,name_ar,name_en,is_published) VALUES
  ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','وجبات','Meals',true),

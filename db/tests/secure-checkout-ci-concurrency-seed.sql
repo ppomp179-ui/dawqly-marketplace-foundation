@@ -6,8 +6,8 @@ INSERT INTO auth.users(id,email) VALUES
 INSERT INTO public.restaurants(id,slug,name_ar,name_en,currency_code,is_published) VALUES
  ('92000000-0000-4000-8000-000000000001','ci-concurrency-tenant','مطعم التزامن','Concurrency Restaurant','ILS',false);
 
-INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published) VALUES
- ('93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','فرع التزامن','Concurrency Branch','Asia/Gaza',true);
+INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,service_area,is_published) VALUES
+ ('93000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','فرع التزامن','Concurrency Branch','Asia/Gaza','gaza',true);
 
 INSERT INTO public.categories(id,restaurant_id,name_ar,name_en,is_published) VALUES
  ('94000000-0000-4000-8000-000000000001','92000000-0000-4000-8000-000000000001','وجبات','Meals',true);
