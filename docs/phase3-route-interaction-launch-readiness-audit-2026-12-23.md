@@ -134,6 +134,7 @@ After these suites, a direct row-count audit returned zero Auth users, restauran
 ## Additional hosted Staging and five-governorate verification — 24 December 2026
 
 Read-only hosted verification after the five-governorate expansion returned:
+
 - 32 migration-ledger entries; latest entry `20261224160930 expand_gaza_service_areas`.
 - 22/22 public application tables have RLS enabled.
 - The live `branches.service_area` constraint accepts `north-gaza`, `gaza`, `deir-al-balah`, `khan-yunis` and `rafah`.
