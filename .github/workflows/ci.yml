@@ -38,6 +38,9 @@ jobs:
       - name: Build and generate route tree
         run: bun run build
 
+      - name: Smoke-test generated Cloudflare Worker routes and assets
+        run: bun run smoke:worker
+
       - name: Typecheck
         run: bun run typecheck
 
