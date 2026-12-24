@@ -50,6 +50,15 @@ jobs:
       - name: Test
         run: bun run test
 
+      - name: Verify generated Cloudflare Worker output
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          set -euo pipefail
+          test -s .output/server/index.mjs
+          test -s .output/server/wrangler.json
+          test -d .output/public
+          test -n "$(find .output -type f -print -quit)"
+
       - name: Retain verified Cloudflare Worker bundle for Preview
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         uses: actions/upload-artifact@v4
@@ -57,4 +66,5 @@ jobs:
           name: dawqly-cloudflare-preview-bundle
           path: .output/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 1
