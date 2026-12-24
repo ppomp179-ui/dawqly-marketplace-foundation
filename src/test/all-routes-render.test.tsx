@@ -57,7 +57,10 @@ describe("DAWQLY route render smoke tests", () => {
 
     for (const link of links) {
       const href = link.getAttribute("href");
-      expect(href?.trim(), `Link must have a usable href: ${link.textContent?.trim()}`).toBeTruthy();
+      expect(
+        href?.trim(),
+        `Link must have a usable href: ${link.textContent?.trim()}`,
+      ).toBeTruthy();
 
       if (href?.startsWith("/")) {
         const pathname = new URL(href, "https://dawqly.test").pathname;
