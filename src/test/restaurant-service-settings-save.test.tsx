@@ -163,7 +163,6 @@ describe("RestaurantServiceSettings save flows", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
   });
 
-
   it("edits an existing business-hours period and preserves its publication state", async () => {
     const existingHour: WorkspaceBusinessHour = {
       id: "a1000000-0000-4000-8000-000000000010",
@@ -262,7 +261,9 @@ describe("RestaurantServiceSettings save flows", () => {
     fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "إبقاء" }));
 
     expect(mocks.deleteWorkspaceDeliveryZone).not.toHaveBeenCalled();
-    expect(within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" })).toBeInTheDocument();
+    expect(
+      within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }),
+    ).toBeInTheDocument();
   });
 
   it("confirms delivery-zone deletion and refreshes the workspace", async () => {
