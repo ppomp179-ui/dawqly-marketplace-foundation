@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { categories, heroImage, restaurants } from "@/data/restaurants";
 import { getLocation } from "@/lib/i18n";
+import { filterRestaurants } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { PublicRestaurantDirectory } from "@/components/marketplace/public-restaurant-directory";
@@ -43,6 +44,7 @@ function HomePage() {
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const Chevron = locale === "ar" ? ChevronLeft : ChevronRight;
   const selectedLocation = getLocation(locationId).label;
+  const featuredRestaurants = filterRestaurants(restaurants, { serviceArea: locationId });
   const stepIcons = [Search, SlidersHorizontal, ShoppingBag];
   const benefitIcons = [SlidersHorizontal, Store, Check];
 
@@ -154,7 +156,7 @@ function HomePage() {
             }
           />
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
-            {restaurants.map((restaurant, index) => (
+            {featuredRestaurants.map((restaurant, index) => (
               <RestaurantCard key={restaurant.slug} restaurant={restaurant} priority={index < 2} />
             ))}
           </div>

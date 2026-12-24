@@ -76,6 +76,7 @@ function makeCatalog(start: number, count: number): PublicRestaurantCatalog {
         public_address_ar: "العنوان",
         public_address_en: "Address",
         timezone: "Asia/Gaza",
+        service_area: "gaza",
         is_published: true,
         accepts_dine_in: true,
       },
@@ -158,6 +159,11 @@ describe("PublicRestaurantDetail menu pagination", () => {
       expect(screen.getByRole("heading", { name: "ساعات العمل" })).toBeInTheDocument();
     });
 
+    expect(mocks.fetchPublishedRestaurantCatalog).toHaveBeenCalledWith(
+      restaurantId,
+      "ILS",
+      expect.objectContaining({ serviceArea: "gaza" }),
+    );
     expect(screen.getByText("الأحد")).toBeInTheDocument();
     expect(screen.getByText("22:00 – 02:00 (في اليوم التالي)")).toBeInTheDocument();
     expect(screen.getByText("النصيرات")).toBeInTheDocument();

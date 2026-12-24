@@ -1,4 +1,5 @@
 import { isCatalogImagePath } from "@/lib/catalog-image-storage";
+import { isLocationId, type LocationId } from "@/lib/i18n";
 
 /**
  * Minimal, dependency-free Supabase PostgREST reader for public catalog data.
@@ -103,10 +104,23 @@ export function isPublicCatalogConfigured(): boolean {
 export async function fetchPublishedRestaurants(
   options?: PublicCatalogPageOptions,
 ): Promise<PublicRestaurantRecord[]> {
+  const serviceArea = options?.serviceArea;
+  if (serviceArea !== undefined && !isLocationId(serviceArea)) {
+    throw new PublicCatalogError("A valid service area is required to read the restaurant directory.");
+  }
+  const filters: Record<string, string> = { is_published: "eq.true" };
+  const select =
+    serviceArea === undefined
+      ? "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published"
+      : "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published,branches!inner(service_area)";
+  if (serviceArea !== undefined) {
+    filters["branches.is_published"] = "eq.true";
+    filters["branches.service_area"] = "eq." + serviceArea;
+  }
   return fetchPublicRows(
     "restaurants",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
-    { is_published: "eq.true" },
+    select,
+    filters,
     "name_ar.asc,id.asc",
     options,
     isPublicRestaurantRecord,
@@ -156,6 +170,8 @@ export type PublicCatalogPageOptions = {
   page?: number;
   pageSize?: number;
   signal?: AbortSignal;
+  /** Filter restaurant discovery and branch details to a normalized Gaza service area. */
+  serviceArea?: LocationId;
   /** Restrict a restaurant catalogue read to the selected cart item IDs. */
   menuItemIds?: readonly string[];
 };
@@ -168,6 +184,7 @@ export type PublicBranchRecord = {
   public_address_ar: string;
   public_address_en: string;
   timezone: string;
+  service_area: LocationId | null;
   is_published: true;
   accepts_dine_in: boolean;
 };
@@ -448,6 +465,9 @@ function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
     typeof value["public_address_ar"] === "string" &&
     typeof value["public_address_en"] === "string" &&
     isNonEmptyString(value["timezone"]) &&
+    (value["service_area"] === undefined ||
+      value["service_area"] === null ||
+      (typeof value["service_area"] === "string" && isLocationId(value["service_area"]))) &&
     typeof value["accepts_dine_in"] === "boolean" &&
     value["is_published"] === true
   );
@@ -636,6 +656,10 @@ export async function fetchPublishedRestaurantCatalog(
   }
 
   const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
+  const serviceArea = options?.serviceArea;
+  if (serviceArea !== undefined && !isLocationId(serviceArea)) {
+    throw new PublicCatalogError("A valid service area is required to read the restaurant catalogue.");
+  }
   const selectedMenuItemIds =
     options?.menuItemIds === undefined ? null : normalizeCartMenuItemIds(options.menuItemIds);
   const menuItemFilters = {
@@ -680,8 +704,12 @@ export async function fetchPublishedRestaurantCatalog(
     ),
     fetchPublicRows(
       "branches",
-      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published,accepts_dine_in",
-      { ...restaurantFilter, is_published: "eq.true" },
+      "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,service_area,is_published,accepts_dine_in",
+      {
+        ...restaurantFilter,
+        is_published: "eq.true",
+        ...(serviceArea ? { service_area: "eq." + serviceArea } : {}),
+      },
       "name_ar.asc,id.asc",
       relatedDataOptions,
       isPublicBranchRecord,

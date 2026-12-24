@@ -43,8 +43,9 @@ function RestaurantsPage() {
     return filterRestaurants(restaurants, {
       query: q || undefined,
       category: category || undefined,
+      serviceArea: locationId,
     });
-  }, [q, category]);
+  }, [locationId, q, category]);
 
   if (isLiveCatalogEnabled()) return <PublicRestaurantDirectory initialQuery={q} />;
 

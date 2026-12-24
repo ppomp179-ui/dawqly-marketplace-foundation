@@ -127,6 +127,9 @@ describe("PublicRestaurantDirectory pagination", () => {
       expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledTimes(1);
     });
 
+    expect(mocks.fetchPublishedRestaurants).toHaveBeenCalledWith(
+      expect.objectContaining({ serviceArea: "gaza" }),
+    );
     expect(screen.getByText("لا توجد نتائج تطابق البحث.")).toBeInTheDocument();
 
     const loadMore = screen.getByRole("button", { name: "عرض المزيد" });

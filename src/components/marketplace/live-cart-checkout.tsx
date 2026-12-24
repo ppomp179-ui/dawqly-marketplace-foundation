@@ -180,7 +180,7 @@ function LocalizedField({
 }
 
 export function LiveCartCheckout() {
-  const { locale } = useLocale();
+  const { locale, locationId } = useLocale();
   const { status, user, authConfig, accessToken, signInAnonymously } = useAuth();
   const isArabic = locale === "ar";
   const [draft, setDraft] = useState<LiveCartDraft | null>(null);
@@ -392,6 +392,7 @@ export function LiveCartCheckout() {
             page: 0,
             pageSize: 200,
             menuItemIds: cartMenuItemIds,
+            serviceArea: locationId,
             signal: controller.signal,
           },
         );
@@ -416,7 +417,7 @@ export function LiveCartCheckout() {
       active = false;
       controller.abort();
     };
-  }, [cartMenuItemIds, cartRestaurantId, cartRestaurantSlug]);
+  }, [cartMenuItemIds, cartRestaurantId, cartRestaurantSlug, locationId]);
 
   useEffect(() => {
     if (!accountConfig || status !== "signed-in") {

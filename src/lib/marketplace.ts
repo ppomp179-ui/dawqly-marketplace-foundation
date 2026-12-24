@@ -1,8 +1,10 @@
 import type { CategoryId, Restaurant } from "@/data/restaurants";
+import type { LocationId } from "@/lib/i18n";
 
 export type RestaurantFilters = {
   query?: string | undefined;
   category?: CategoryId | undefined;
+  serviceArea?: LocationId | undefined;
 };
 
 /**
@@ -28,6 +30,7 @@ export function filterRestaurants(
 
   return restaurants.filter((restaurant) => {
     if (filters.category && restaurant.category !== filters.category) return false;
+    if (filters.serviceArea && restaurant.serviceArea !== filters.serviceArea) return false;
     if (!query) return true;
 
     const searchable = normalizeSearchText(

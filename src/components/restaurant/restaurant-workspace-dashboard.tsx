@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { useLocale } from "@/contexts/locale-context";
+import { getLocation, isLocationId, locations, type LocationId } from "@/lib/i18n";
 import { RestaurantOrderQueue } from "@/components/restaurant/restaurant-order-queue";
 import { RestaurantPaymentMethodSettings } from "@/components/restaurant/restaurant-payment-method-settings";
 import { RestaurantPaymentReviewQueue } from "@/components/restaurant/restaurant-payment-review-queue";
@@ -40,6 +41,16 @@ const RESTAURANT_ONBOARDING_ENABLED = isRestaurantOnboardingEnabled({
 
 type Feedback = { kind: "success" | "error"; message: string } | null;
 
+type BranchForm = {
+  name_ar: string;
+  name_en: string;
+  public_address_ar: string;
+  public_address_en: string;
+  timezone: string;
+  service_area: LocationId | "";
+  accepts_dine_in: boolean;
+};
+
 type MenuForm = {
   category_id: string;
   name_ar: string;
@@ -59,7 +70,7 @@ const EMPTY_MENU_FORM: MenuForm = {
 };
 
 export function RestaurantWorkspaceDashboard() {
-  const { locale } = useLocale();
+  const { locale, localize } = useLocale();
   const { status, user, authConfig, accessToken } = useAuth();
   const isArabic = locale === "ar";
   const userId = user?.id;
@@ -72,12 +83,13 @@ export function RestaurantWorkspaceDashboard() {
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [showBranchForm, setShowBranchForm] = useState(false);
   const [editingBranch, setEditingBranch] = useState<WorkspaceBranch | null>(null);
-  const [branchForm, setBranchForm] = useState({
+  const [branchForm, setBranchForm] = useState<BranchForm>({
     name_ar: "",
     name_en: "",
     public_address_ar: "",
     public_address_en: "",
     timezone: "Asia/Gaza",
+    service_area: "",
     accepts_dine_in: false,
   });
   const [showCategoryForm, setShowCategoryForm] = useState(false);
@@ -116,6 +128,10 @@ export function RestaurantWorkspaceDashboard() {
         branchAddressAr: "العنوان بالعربية",
         branchAddressEn: "العنوان بالإنجليزية",
         branchTimezone: "المنطقة الزمنية",
+        branchServiceArea: "منطقة خدمة الفرع",
+        chooseServiceArea: "اختر منطقة الخدمة",
+        branchServiceAreaMissing: "لم تُحدد منطقة خدمة لهذا الفرع بعد.",
+        serviceAreaRequired: "حدد منطقة الخدمة قبل حفظ الفرع.",
         acceptsDineIn: "استقبال طلبات داخل المطعم",
         dineInEnabled: "داخل المطعم متاح",
         dineInDisabled: "داخل المطعم متوقف",
@@ -194,6 +210,10 @@ export function RestaurantWorkspaceDashboard() {
         branchAddressAr: "Address in Arabic",
         branchAddressEn: "Address in English",
         branchTimezone: "Timezone",
+        branchServiceArea: "Branch service area",
+        chooseServiceArea: "Choose a service area",
+        branchServiceAreaMissing: "No service area has been assigned to this branch yet.",
+        serviceAreaRequired: "Choose a service area before saving this branch.",
         acceptsDineIn: "Accept dine-in orders",
         dineInEnabled: "Dine-in enabled",
         dineInDisabled: "Dine-in disabled",
@@ -368,6 +388,7 @@ export function RestaurantWorkspaceDashboard() {
       public_address_ar: "",
       public_address_en: "",
       timezone: "Asia/Gaza",
+      service_area: "",
       accepts_dine_in: true,
     });
     setShowBranchForm(false);
@@ -381,6 +402,7 @@ export function RestaurantWorkspaceDashboard() {
       public_address_ar: branch.public_address_ar,
       public_address_en: branch.public_address_en,
       timezone: branch.timezone,
+      service_area: branch.service_area ?? "",
       accepts_dine_in: branch.accepts_dine_in,
     });
     setShowBranchForm(true);
@@ -391,6 +413,10 @@ export function RestaurantWorkspaceDashboard() {
     event.preventDefault();
     const config = getConfig();
     if (!config || !restaurant || !canManageBranches) return;
+    if (!isLocationId(branchForm.service_area)) {
+      setFeedback({ kind: "error", message: copy.serviceAreaRequired });
+      return;
+    }
     setSaving(true);
     setFeedback(null);
     try {
@@ -734,6 +760,7 @@ export function RestaurantWorkspaceDashboard() {
                       public_address_ar: "",
                       public_address_en: "",
                       timezone: "Asia/Gaza",
+                      service_area: "",
                       accepts_dine_in: true,
                     });
                     setShowBranchForm((current) => !current);
@@ -810,6 +837,29 @@ export function RestaurantWorkspaceDashboard() {
                   />
                 </div>
                 <div className="md:col-span-2">
+                  <Label htmlFor="workspace-branch-service-area">{copy.branchServiceArea}</Label>
+                  <select
+                    id="workspace-branch-service-area"
+                    value={branchForm.service_area}
+                    onChange={(event) =>
+                      setBranchForm((current) => ({
+                        ...current,
+                        service_area: isLocationId(event.target.value) ? event.target.value : "",
+                      }))
+                    }
+                    required
+                    disabled={saving}
+                    className="mt-1 min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                  >
+                    <option value="">{copy.chooseServiceArea}</option>
+                    {locations.map((location) => (
+                      <option key={location.id} value={location.id}>
+                        {localize(location.label)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="md:col-span-2">
                   <Label htmlFor="workspace-branch-timezone">{copy.branchTimezone}</Label>
                   <Input
                     id="workspace-branch-timezone"
@@ -870,6 +920,12 @@ export function RestaurantWorkspaceDashboard() {
                       {copy.branchAddress}:{" "}
                       {(isArabic ? branch.public_address_ar : branch.public_address_en) ||
                         copy.noAddress}
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      {copy.branchServiceArea}:{" "}
+                      {branch.service_area
+                        ? localize(getLocation(branch.service_area).label)
+                        : copy.branchServiceAreaMissing}
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground">
                       {branch.accepts_dine_in ? copy.dineInEnabled : copy.dineInDisabled}

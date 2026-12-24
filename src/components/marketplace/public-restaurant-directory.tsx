@@ -13,7 +13,7 @@ import {
 const PAGE_SIZE = 50;
 
 export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?: string }) {
-  const { t, locale } = useLocale();
+  const { t, locale, locationId } = useLocale();
   const [query, setQuery] = useState(initialQuery);
   const [restaurants, setRestaurants] = useState<PublicRestaurantRecord[]>([]);
   const [page, setPage] = useState(0);
@@ -48,7 +48,7 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       return () => controller.abort();
     }
 
-    fetchPublishedRestaurants({ page: 0, pageSize: PAGE_SIZE, signal: controller.signal })
+    fetchPublishedRestaurants({ page: 0, pageSize: PAGE_SIZE, serviceArea: locationId, signal: controller.signal })
       .then((rows) => {
         if (!active) return;
         setRestaurants(rows);
@@ -69,7 +69,7 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       pageRequestRef.current = null;
       loadingMoreRef.current = false;
     };
-  }, [retry]);
+  }, [locationId, retry]);
 
   const filteredRestaurants = useMemo(() => {
     const normalizedQuery = normalizeSearchText(query);
@@ -98,6 +98,7 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       const rows = await fetchPublishedRestaurants({
         page: nextPage,
         pageSize: PAGE_SIZE,
+        serviceArea: locationId,
         signal: controller.signal,
       });
       if (controller.signal.aborted || pageRequestRef.current !== controller) return;
