@@ -332,7 +332,10 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
   it("edits a category and persists both localized names", async () => {
     renderWorkspace({ restaurants: [makeRestaurant({ categories: [CATEGORY] })] });
 
-    fireEvent.click(screen.getByRole("button", { name: "تعديل القسم" }));
+    const categoryButton = await screen.findByRole("button", { name: "الوجبات الرئيسية" });
+    const categoryPill = categoryButton.parentElement;
+    expect(categoryPill).not.toBeNull();
+    fireEvent.click(within(categoryPill as HTMLElement).getByRole("button", { name: "تعديل" }));
     fireEvent.change(screen.getByLabelText("اسم القسم بالعربية"), {
       target: { value: "الأطباق الرئيسية" },
     });
@@ -357,7 +360,8 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     const draftCategory = { ...CATEGORY, is_published: false };
     renderWorkspace({ restaurants: [makeRestaurant({ categories: [draftCategory] })] });
 
-    const categoryPill = screen.getByRole("button", { name: "الوجبات الرئيسية" }).parentElement;
+    const categoryButton = await screen.findByRole("button", { name: "الوجبات الرئيسية" });
+    const categoryPill = categoryButton.parentElement;
     expect(categoryPill).not.toBeNull();
     fireEvent.click(within(categoryPill as HTMLElement).getByRole("button", { name: "نشر" }));
 
