@@ -121,7 +121,7 @@ Hosted DAWQLY-Staging (mpgutfjcfuaudzddkuhw):
 - The order submission rate-limit SQL suite passed; the catalogue-image Storage/RLS role-boundary suite completed without SQL errors; the merged SECURITY DEFINER function-by-function review returned an explicit PASS.
 - Post-test inventory: zero Auth users, restaurants, branches, categories, menu items, profiles, memberships, orders and order items. The new public Storage bucket is correctly configured and contains zero objects.
 - Storage object RLS is enabled, and there are no Storage object SELECT policies. Only the intended tenant-scoped INSERT and DELETE policies exist for the catalogue bucket.
-- Supabase Advisor still reports seven authenticated-callable SECURITY DEFINER warnings; the repository review and staging SQL suite passed, but actual hosted Auth/browser acceptance remains required.
+- Supabase Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings; the repository function-by-function review and negative Staging SQL/HTTP tests passed, but final human exception sign-off and hosted Auth/browser acceptance remain required.
 
 Hosted DAWQLY-Production (ryilcsjaeykbtkcdmncr) remains ACTIVE_HEALTHY and unchanged with its original two migration entries. It has no orders schema, no restaurant/catalogue/profile/membership data, and no image columns or catalogue Storage bucket. No Production migration, DDL, seed, grant, Auth setting or feature flag was changed.
 
