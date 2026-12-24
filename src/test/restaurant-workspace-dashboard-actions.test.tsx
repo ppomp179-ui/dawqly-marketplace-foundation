@@ -335,7 +335,7 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     const categoryButton = await screen.findByRole("button", { name: "الوجبات الرئيسية" });
     const categoryPill = categoryButton.parentElement;
     expect(categoryPill).not.toBeNull();
-    fireEvent.click(within(categoryPill as HTMLElement).getByRole("button", { name: "تعديل" }));
+    fireEvent.click(within(categoryPill as HTMLElement).getByRole("button", { name: "تعديل القسم" }));
     fireEvent.change(screen.getByLabelText("اسم القسم بالعربية"), {
       target: { value: "الأطباق الرئيسية" },
     });
