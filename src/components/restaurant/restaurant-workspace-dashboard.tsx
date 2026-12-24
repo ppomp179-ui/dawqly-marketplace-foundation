@@ -413,17 +413,19 @@ export function RestaurantWorkspaceDashboard() {
     event.preventDefault();
     const config = getConfig();
     if (!config || !restaurant || !canManageBranches) return;
-    if (!isLocationId(branchForm.service_area)) {
+    const serviceArea = branchForm.service_area;
+    if (!isLocationId(serviceArea)) {
       setFeedback({ kind: "error", message: copy.serviceAreaRequired });
       return;
     }
+    const branchInput = { ...branchForm, service_area: serviceArea };
     setSaving(true);
     setFeedback(null);
     try {
       if (editingBranch) {
-        await updateWorkspaceBranch(config, restaurant.id, editingBranch.id, branchForm);
+        await updateWorkspaceBranch(config, restaurant.id, editingBranch.id, branchInput);
       } else {
-        await createWorkspaceBranch(config, restaurant.id, branchForm);
+        await createWorkspaceBranch(config, restaurant.id, branchInput);
       }
       closeBranchForm();
       await reloadAfterMutation();
