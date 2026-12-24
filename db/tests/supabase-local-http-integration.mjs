@@ -1563,7 +1563,10 @@ let orderB1;
      SELECT id FROM public.menu_items
        WHERE id = '${IDS.itemB}'::uuid
        FOR UPDATE;
-     SELECT pg_sleep(8);
+     -- Keep the lock held for a short interval below Supabase's 8s
+     -- authenticated statement_timeout so the test measures row-lock
+     -- serialization rather than PostgREST statement cancellation.
+     SELECT pg_sleep(3);
      UPDATE public.menu_items SET price = 31.50
        WHERE id = '${IDS.itemB}'::uuid;
      COMMIT;`,
@@ -1577,7 +1580,7 @@ let orderB1;
         `SELECT count(*) FROM pg_stat_activity
          WHERE application_name = '${lockAppName}'
            AND state = 'active'
-           AND query ILIKE '%pg_sleep(8)%'`,
+           AND query ILIKE '%pg_sleep(3)%'`,
       ) === "1";
     if (!priceLockHeld) await new Promise((resolve) => setTimeout(resolve, 50));
   }
@@ -1607,7 +1610,7 @@ let orderB1;
     },
   );
 
-  const checkoutDeadline = Date.now() + 6_000;
+  const checkoutDeadline = Date.now() + 4_000;
   let checkoutWaitingForLock = false;
   while (!checkoutWaitingForLock && !checkoutFinished && Date.now() < checkoutDeadline) {
     checkoutWaitingForLock =
@@ -1640,7 +1643,7 @@ let orderB1;
   assert(
     race.status === 200 && typeof race.json === "string" && /^[0-9a-f-]{36}$/i.test(race.json),
     "checkout resumes after the concurrent price edit and returns an order",
-    `HTTP ${race.status}`,
+    `HTTP ${race.status}: ${String(race.text || "").slice(0, 500)}`,
   );
 
   const savedAmounts = psql(
