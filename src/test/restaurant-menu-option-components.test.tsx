@@ -118,9 +118,7 @@ const NEW_INGREDIENT: WorkspaceIngredient = {
   is_published: true,
 };
 
-function makeItem(
-  overrides: Partial<WorkspaceMenuItem> = {},
-): WorkspaceMenuItem {
+function makeItem(overrides: Partial<WorkspaceMenuItem> = {}): WorkspaceMenuItem {
   return {
     id: ITEM_ID,
     restaurant_id: RESTAURANT_ID,
@@ -417,9 +415,7 @@ describe("RestaurantMenuItemIngredients", () => {
   });
 
   it("updates the removable flag through the visible ingredient action", async () => {
-    const { onRefresh } = renderIngredients(
-      makeItem({ ingredients: [INGREDIENT_ASSIGNMENT] }),
-    );
+    const { onRefresh } = renderIngredients(makeItem({ ingredients: [INGREDIENT_ASSIGNMENT] }));
 
     fireEvent.click(screen.getByRole("button", { name: "إدارة مكونات الوجبة" }));
     fireEvent.click(screen.getByRole("button", { name: "تثبيت المكوّن" }));
@@ -463,9 +459,7 @@ describe("RestaurantMenuItemIngredients", () => {
   });
 
   it("removes a linked ingredient assignment and refreshes the workspace", async () => {
-    const { onRefresh } = renderIngredients(
-      makeItem({ ingredients: [INGREDIENT_ASSIGNMENT] }),
-    );
+    const { onRefresh } = renderIngredients(makeItem({ ingredients: [INGREDIENT_ASSIGNMENT] }));
 
     fireEvent.click(screen.getByRole("button", { name: "إدارة مكونات الوجبة" }));
     fireEvent.click(screen.getByRole("button", { name: "إزالة من الوجبة" }));
