@@ -196,6 +196,7 @@ describe("RestaurantOrderQueue audit visibility", () => {
 
     render(<RestaurantOrderQueue restaurant={RESTAURANT} />);
 
+    expect(await screen.findByText("Test Customer")).toBeInTheDocument();
     const orderCard = screen.getByText("Test Customer").closest("article");
     expect(orderCard).not.toBeNull();
     expect(within(orderCard!).getByText("Ready")).toBeInTheDocument();
