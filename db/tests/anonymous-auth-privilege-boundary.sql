@@ -13,8 +13,8 @@ INSERT INTO public.restaurants(id,slug,name_ar,name_en,currency_code,is_publishe
 INSERT INTO public.restaurant_memberships(restaurant_id,user_id,role) VALUES
  ('a1200000-0000-4000-8000-000000000001','a1100000-0000-4000-8000-000000000001','owner');
 
-INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published) VALUES
- ('a1300000-0000-4000-8000-000000000001','a1200000-0000-4000-8000-000000000001','الفرع','Branch','Asia/Gaza',true);
+INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,service_area,is_published) VALUES
+ ('a1300000-0000-4000-8000-000000000001','a1200000-0000-4000-8000-000000000001','الفرع','Branch','Asia/Gaza','gaza',true);
 
 INSERT INTO public.categories(id,restaurant_id,name_ar,name_en,is_published) VALUES
  ('a1400000-0000-4000-8000-000000000001','a1200000-0000-4000-8000-000000000001','وجبات','Meals',true);
