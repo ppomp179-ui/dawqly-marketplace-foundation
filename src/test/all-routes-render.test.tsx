@@ -36,11 +36,16 @@ function getAccessibleName(element: Element, document: Document): string {
   const id = element.getAttribute("id");
   const label =
     element.closest("label") ??
-    (id ? [...document.querySelectorAll("label")].find((candidate) => candidate.htmlFor === id) : null);
+    (id
+      ? [...document.querySelectorAll("label")].find((candidate) => candidate.htmlFor === id)
+      : null);
   const labelText = label?.textContent?.trim();
   if (labelText) return labelText;
 
-  const imageAlt = [...element.querySelectorAll("img[alt]")].map((image) => image.getAttribute("alt")?.trim() ?? "").filter(Boolean).join(" ");
+  const imageAlt = [...element.querySelectorAll("img[alt]")]
+    .map((image) => image.getAttribute("alt")?.trim() ?? "")
+    .filter(Boolean)
+    .join(" ");
   return imageAlt || element.textContent?.trim() || "";
 }
 
@@ -100,9 +105,9 @@ describe("DAWQLY route render smoke tests", () => {
     }
 
     const controls = [
-      ...renderedDocument.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-        'input:not([type="hidden"]), select, textarea',
-      ),
+      ...renderedDocument.querySelectorAll<
+        HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+      >('input:not([type="hidden"]), select, textarea'),
     ];
     for (const control of controls) {
       expect(
