@@ -1,17 +1,14 @@
 # DAWQLY Marketplace
 
 > **Verified 24 December 2026 against GitHub, hosted DAWQLY-Staging/Production, Cloudflare and Vercel integrations.**
-> Current `main`: `92e782a18dc6bbd416b59baacd71de04966a7ed4` (after PR #134).
-> The marketplace database/API foundation and customer, restaurant and platform-admin UI (PRs #104–#106) are merged. Five Gaza governorates are supported for branch discovery (PR #116); the guarded Cloudflare Preview workflow is in the repository.
-> PRs #120–#124 hardened route rendering, internal links, accessible button/link/form names and initial disabled states. PRs #125–#127 added direct search, meal-customization and local-cart interaction tests. PR #129 covers Delivery/Dine-in restaurant order transitions. PR #130 covers admin publication. PRs #131–#133 cover restaurant service settings and branch/category/menu create/edit/publish interactions, including validation and publication dependencies. PR #134 covers account sign-in, sign-up, email-confirmation and sign-out UI behavior.
->
-> Main CI after PR #134 passed **51 test files / 377 tests**; dependency audit found no known vulnerabilities in 517 packages. Cloudflare Workers compatibility dry-run passed. The Preview deployment job was skipped, so there is **no public DAWQLY deployment**.
->
-> Staging has 32 migration-ledger entries and 22/22 public application tables protected by RLS, but the live business inventory remains empty (no Auth users, restaurants, memberships, branches, menu items or orders). Production remains unchanged on its original two migration entries; its historical broad client-role grants still block release. Supabase Advisor retains 11 documented authenticated-callable SECURITY DEFINER warnings awaiting human exception sign-off.
->
-> Cloudflare still has no DAWQLY Worker. The Cloudflare GitHub Builds connection attempt returned 404 because the Git provider/repository connection is not configured; the connected Vercel integration also could not access this repository. The demo-only Preview requires the account owner to connect the repository and securely configure the least-privilege deploy credential. **DAWQLY is not production-ready.**
->
-> Current detailed snapshot: [verified project state after PR #134](docs/verified-project-state-2026-12-24-after-pr134.md).
+> Current `main`: `85202a24796647ce3cb10a8a013920ae4923ac74` (after PR #138).
+> PRs #129–#136 added interaction coverage for restaurant orders, admin publication, operating hours/delivery zones, branch/category/menu create/edit/publish, authentication, modifier groups/options, and ingredient assignments.
+> Main CI [51646321323](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51646321323) passed **52 test files / 388 tests**, dependency audit, Nitro Worker build and verified-artifact upload.
+> The generated Worker bundle was extracted and smoke-tested locally: eight SSR routes, 17 JS/CSS assets, six PWA/static assets, 404 boundary and security headers passed. This is **not a public deployment**.
+> The generic static-asset CSP no longer hard-codes the Production Supabase hostname. SSR CSP derives its allowed Supabase origin from the validated `VITE_SUPABASE_URL`.
+> Cloudflare still has no DAWQLY Worker. The GitHub repository connection request returned HTTP 404 / error 8000008 because the account is disconnected from its Git provider. The demo-only Preview still needs the account owner to connect the repository and configure a least-privilege deploy credential.
+> Staging has 32 migration-ledger entries and 22/22 public application tables under RLS, but no business inventory. Production remains unchanged on its initial two migrations and historical broad grants. **DAWQLY is not Production-ready.**
+> Current detail: [Preview bundle verification](docs/preview-bundle-verification-2026-12-24.md) and [verified project state after PR #134](docs/verified-project-state-2026-12-24-after-pr134.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
