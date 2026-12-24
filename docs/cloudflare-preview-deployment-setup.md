@@ -31,16 +31,14 @@ The connected Cloudflare OAuth session used for API inspection does not include 
 - Do not apply Staging migrations to Production as part of this Preview workflow.
 - A real merchant pilot still requires approved merchant records, authenticated customer/restaurant/admin browser tests, Storage tests, operational procedures, and a separate Production migration/backup/rollback review.
 
-## Current verification snapshot — 24 December 2026 after PR #134
+## Current verification snapshot — 24 December 2026 after PR #139
 
-- Main is at `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
-- Post-merge main CI [51642501112](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501112) passed 51 test files / 377 tests; the dependency audit found no known vulnerabilities across 517 packages.
-- Main Cloudflare Workers compatibility dry-run [51642501053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501053) passed. Preview workflow [51642501108](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501108) was skipped; no Worker was published.
-- PRs #123/#124 check button, link and form-control accessible names and initial disabled states. PRs #125–#127 test search, customization and cart actions. PRs #129–#134 cover order transitions, admin publication, restaurant settings/workspace editing and account actions.
-- Cloudflare has no DAWQLY Worker/Pages project; only the unrelated `bybit-bridge` Worker exists. A direct Workers Builds GitHub repository connection attempt returned HTTP 404 because the Git provider/repository connection is missing.
-- The connected Vercel integration could not access this repository, so no Vercel project or deployment was created.
-- No DAWQLY public Preview or Production deployment has occurred. Hosted browser/mobile Auth, Storage, merchant and customer-order acceptance remains open.
-
-The account owner must first connect the GitHub repository to Cloudflare Workers Builds, then create a least-privilege Worker deployment token in the Cloudflare dashboard and store it as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`; store `CLOUDFLARE_ACCOUNT_ID` as a repository variable. Run the workflow manually with `deploy_preview=true` to publish the demo-only Preview. Do not paste credentials into chat or commit them.
+- Main is at `85202a24796647ce3cb10a8a013920ae4923ac74` after PR #138.
+- Post-merge main CI [51646321323](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51646321323) passed 52 test files / 388 tests, the dependency audit, Worker output validation and artifact upload.
+- The retained artifact `dawqly-cloudflare-preview-bundle` (ID `17792711974`, 817,138 bytes, one-day retention) contains the generated Nitro `cloudflare-module` output. The generated Worker was imported and smoke-tested locally: eight SSR routes, 17 referenced JS/CSS assets, six PWA/static files, unknown-route 404 and security headers passed.
+- This was a local generated-artifact test, not a public browser test or a public deployment. There is still no DAWQLY Worker/Pages project or custom domain in Cloudflare; only the unrelated `bybit-bridge` Worker exists.
+- A Workers Builds repository-connection attempt returned HTTP 404 / error 8000008: the project is disconnected from its Git account. The connected Cloudflare OAuth session cannot create API tokens.
+- PR #139 adds the generated-Worker smoke test to CI and removes the static asset CSP's Production Supabase hostname. Dynamic SSR CSP continues to allow only the validated `VITE_SUPABASE_URL` origin.
+  The account owner must first connect the GitHub repository to Cloudflare Workers Builds, then create a least-privilege Worker deployment token in the Cloudflare dashboard and store it as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`; store `CLOUDFLARE_ACCOUNT_ID` as a repository variable. Run the workflow manually with `deploy_preview=true` to publish the demo-only Preview. Do not paste credentials into chat or commit them.
 
 Current detailed snapshot: [verified project state after PR #134](verified-project-state-2026-12-24-after-pr134.md).
