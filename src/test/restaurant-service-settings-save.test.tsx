@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -26,7 +26,11 @@ vi.mock("@/lib/restaurant-workspace", () => ({
 
 import { LocaleProvider } from "@/contexts/locale-context";
 import { RestaurantServiceSettings } from "@/components/restaurant/restaurant-service-settings";
-import type { WorkspaceRestaurant } from "@/lib/restaurant-workspace";
+import type {
+  WorkspaceBusinessHour,
+  WorkspaceDeliveryZone,
+  WorkspaceRestaurant,
+} from "@/lib/restaurant-workspace";
 
 const USER_ID = "a1000000-0000-4000-8000-000000000001";
 const RESTAURANT_ID = "a1000000-0000-4000-8000-000000000002";
@@ -71,10 +75,13 @@ const restaurant: WorkspaceRestaurant = {
   menuItems: [],
 };
 
-function renderSettings(onRefresh = vi.fn().mockResolvedValue(undefined)) {
+function renderSettings(
+  onRefresh = vi.fn().mockResolvedValue(undefined),
+  currentRestaurant: WorkspaceRestaurant = restaurant,
+) {
   const view = render(
     <LocaleProvider>
-      <RestaurantServiceSettings restaurant={restaurant} onRefresh={onRefresh} />
+      <RestaurantServiceSettings restaurant={currentRestaurant} onRefresh={onRefresh} />
     </LocaleProvider>,
   );
   return { ...view, onRefresh };
@@ -152,6 +159,140 @@ describe("RestaurantServiceSettings save flows", () => {
         is_published: false,
       }),
     );
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
+  });
+
+  it("edits an existing business-hours period and preserves its publication state", async () => {
+    const existingHour: WorkspaceBusinessHour = {
+      id: "a1000000-0000-4000-8000-000000000010",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: BRANCH_ID,
+      weekday: 4,
+      opens_at: "08:30:00",
+      closes_at: "22:00:00",
+      closes_next_day: false,
+      is_published: true,
+    };
+    const currentRestaurant = { ...restaurant, businessHours: [existingHour] };
+    const { onRefresh } = renderSettings(vi.fn().mockResolvedValue(undefined), currentRestaurant);
+
+    const editButton = screen.getByRole("button", { name: "تعديل" });
+    fireEvent.click(editButton);
+
+    expect(screen.getByLabelText("يفتح الساعة")).toHaveValue("08:30");
+    fireEvent.change(screen.getByLabelText("يفتح الساعة"), { target: { value: "09:15" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ أوقات العمل" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceBusinessHour).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        existingHour.id,
+        {
+          branch_id: BRANCH_ID,
+          weekday: 4,
+          opens_at: "09:15",
+          closes_at: "22:00",
+          closes_next_day: false,
+          is_published: true,
+        },
+      );
+    });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
+  });
+
+  it("publishes a delivery zone and refreshes the restaurant workspace", async () => {
+    const existingZone: WorkspaceDeliveryZone = {
+      id: "a1000000-0000-4000-8000-000000000011",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: BRANCH_ID,
+      name_ar: "النصيرات",
+      name_en: "Nuseirat",
+      delivery_fee: "4.50",
+      minimum_order: "20.00",
+      is_published: false,
+    };
+    const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
+    const { onRefresh } = renderSettings(vi.fn().mockResolvedValue(undefined), currentRestaurant);
+    const zoneCard = screen.getByText(/النصيرات/).closest("article");
+
+    expect(zoneCard).not.toBeNull();
+    fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "نشر" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceDeliveryZone).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        existingZone.id,
+        2,
+        {
+          branch_id: BRANCH_ID,
+          name_ar: "النصيرات",
+          name_en: "Nuseirat",
+          delivery_fee: "4.50",
+          minimum_order: "20.00",
+          is_published: true,
+        },
+      );
+    });
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
+  });
+
+  it("cancels a pending delivery-zone deletion without calling the delete API", async () => {
+    const existingZone: WorkspaceDeliveryZone = {
+      id: "a1000000-0000-4000-8000-000000000012",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: BRANCH_ID,
+      name_ar: "النصيرات",
+      name_en: "Nuseirat",
+      delivery_fee: "4.50",
+      minimum_order: "20.00",
+      is_published: false,
+    };
+    const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
+    renderSettings(vi.fn().mockResolvedValue(undefined), currentRestaurant);
+    const zoneCard = screen.getByText(/النصيرات/).closest("article");
+
+    expect(zoneCard).not.toBeNull();
+    fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }));
+    fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "إبقاء" }));
+
+    expect(mocks.deleteWorkspaceDeliveryZone).not.toHaveBeenCalled();
+    expect(
+      within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }),
+    ).toBeInTheDocument();
+  });
+
+  it("confirms delivery-zone deletion and refreshes the workspace", async () => {
+    const existingZone: WorkspaceDeliveryZone = {
+      id: "a1000000-0000-4000-8000-000000000013",
+      restaurant_id: RESTAURANT_ID,
+      branch_id: BRANCH_ID,
+      name_ar: "النصيرات",
+      name_en: "Nuseirat",
+      delivery_fee: "4.50",
+      minimum_order: "20.00",
+      is_published: false,
+    };
+    const onRefresh = vi.fn().mockResolvedValue(undefined);
+    const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
+    renderSettings(onRefresh, currentRestaurant);
+    const zoneCard = screen.getByText(/النصيرات/).closest("article");
+
+    expect(zoneCard).not.toBeNull();
+    fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }));
+    fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "تأكيد الحذف" }));
+
+    await waitFor(() => {
+      expect(mocks.deleteWorkspaceDeliveryZone).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        existingZone.id,
+      );
+    });
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
   });
