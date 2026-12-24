@@ -42,10 +42,14 @@ export type LocalizedText = {
   en: string;
 };
 
+// Use the five official Gaza Strip governorates for branch-level service-area filtering.
+// Neighborhood and locality coverage remains restaurant-managed through each branch's delivery zones.
 export const locations = [
-  { id: "gaza", label: { ar: "غزة", en: "Gaza" } },
   { id: "north-gaza", label: { ar: "شمال غزة", en: "North Gaza" } },
+  { id: "gaza", label: { ar: "غزة", en: "Gaza" } },
   { id: "deir-al-balah", label: { ar: "دير البلح", en: "Deir al-Balah" } },
+  { id: "khan-yunis", label: { ar: "خان يونس", en: "Khan Yunis" } },
+  { id: "rafah", label: { ar: "رفح", en: "Rafah" } },
 ] as const satisfies ReadonlyArray<{ id: string; label: LocalizedText }>;
 
 export type LocationId = (typeof locations)[number]["id"];
