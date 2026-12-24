@@ -216,7 +216,7 @@ describe("RestaurantServiceSettings save flows", () => {
     };
     const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
     const { onRefresh } = renderSettings(vi.fn().mockResolvedValue(undefined), currentRestaurant);
-    const zoneCard = screen.getByText("Nuseirat").closest("article");
+    const zoneCard = screen.getByText("النصيرات").closest("article");
 
     expect(zoneCard).not.toBeNull();
     fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "نشر" }));
@@ -254,7 +254,7 @@ describe("RestaurantServiceSettings save flows", () => {
     };
     const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
     renderSettings(vi.fn().mockResolvedValue(undefined), currentRestaurant);
-    const zoneCard = screen.getByText("Nuseirat").closest("article");
+    const zoneCard = screen.getByText("النصيرات").closest("article");
 
     expect(zoneCard).not.toBeNull();
     fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }));
@@ -280,7 +280,7 @@ describe("RestaurantServiceSettings save flows", () => {
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     const currentRestaurant = { ...restaurant, deliveryZones: [existingZone] };
     renderSettings(onRefresh, currentRestaurant);
-    const zoneCard = screen.getByText("Nuseirat").closest("article");
+    const zoneCard = screen.getByText("النصيرات").closest("article");
 
     expect(zoneCard).not.toBeNull();
     fireEvent.click(within(zoneCard as HTMLElement).getByRole("button", { name: "حذف" }));
