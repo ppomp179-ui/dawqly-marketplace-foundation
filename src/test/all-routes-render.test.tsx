@@ -74,13 +74,16 @@ describe("DAWQLY route render smoke tests", () => {
 
     const buttons = [...renderedDocument.querySelectorAll("button")];
     for (const button of buttons) {
-      const accessibleName = button.getAttribute("aria-label")?.trim() || button.textContent?.trim();
+      const accessibleName =
+        button.getAttribute("aria-label")?.trim() || button.textContent?.trim();
       expect(accessibleName, "Every rendered button must have an accessible name").toBeTruthy();
     }
 
     const disabledButtons = buttons
       .filter((button) => button.disabled)
-      .map((button) => button.getAttribute("aria-label") || button.textContent?.trim() || "<unnamed>");
+      .map(
+        (button) => button.getAttribute("aria-label") || button.textContent?.trim() || "<unnamed>",
+      );
     expect(
       disabledButtons,
       `Initial route render must not expose inactive buttons on ${path}`,
