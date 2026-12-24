@@ -278,16 +278,13 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
   });
 
-
   it("edits an existing branch and saves its updated service information", async () => {
     renderWorkspace({ restaurants: [makeRestaurant()] });
 
     const branchTitle = await screen.findByRole("heading", { name: "الفرع الرئيسي" });
     const branchCard = branchTitle.closest("article");
     expect(branchCard).not.toBeNull();
-    fireEvent.click(
-      within(branchCard as HTMLElement).getByRole("button", { name: "تعديل الفرع" }),
-    );
+    fireEvent.click(within(branchCard as HTMLElement).getByRole("button", { name: "تعديل الفرع" }));
 
     fireEvent.change(screen.getByLabelText("اسم الفرع بالعربية"), {
       target: { value: "فرع الرمال" },
@@ -324,12 +321,9 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     fireEvent.click(within(branchCard as HTMLElement).getByRole("button", { name: "نشر" }));
 
     await waitFor(() => {
-      expect(mocks.updateWorkspaceBranch).toHaveBeenCalledWith(
-        CONFIG,
-        RESTAURANT_ID,
-        BRANCH_ID,
-        { is_published: true },
-      );
+      expect(mocks.updateWorkspaceBranch).toHaveBeenCalledWith(CONFIG, RESTAURANT_ID, BRANCH_ID, {
+        is_published: true,
+      });
     });
     await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
@@ -424,16 +418,20 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     const itemTitle = await screen.findByRole("heading", { name: "برغر غزة" });
     const card = itemTitle.closest("article");
     expect(card).not.toBeNull();
-    expect(
-      within(card as HTMLElement).getByRole("button", { name: "نشر" }),
-    ).toBeDisabled();
+    expect(within(card as HTMLElement).getByRole("button", { name: "نشر" })).toBeDisabled();
     expect(mocks.updateWorkspaceMenuItem).not.toHaveBeenCalled();
   });
 
   it("publishes an eligible menu item and refreshes the workspace", async () => {
     const unpublishedItem = { ...ITEM, is_published: false };
     renderWorkspace({
-      restaurants: [makeRestaurant({ is_published: true, categories: [CATEGORY], menuItems: [unpublishedItem] })],
+      restaurants: [
+        makeRestaurant({
+          is_published: true,
+          categories: [CATEGORY],
+          menuItems: [unpublishedItem],
+        }),
+      ],
     });
 
     const itemTitle = await screen.findByRole("heading", { name: "برغر غزة" });
