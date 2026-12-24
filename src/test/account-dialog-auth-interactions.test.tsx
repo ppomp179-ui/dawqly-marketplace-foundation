@@ -116,7 +116,7 @@ describe("AccountDialog authenticated interactions", () => {
   });
 
   it("shows a safe authentication error without exposing raw exception details", async () => {
-    mocks.signIn.mockRejectedValueOnce(new AuthError("بيانات الدخول غير صحيحة.", "invalid_credentials"));
+    mocks.signIn.mockRejectedValueOnce(new AuthError("بيانات الدخول غير صحيحة.", "invalid"));
     renderAccount();
 
     fireEvent.click(screen.getByRole("button", { name: "تسجيل الدخول" }));
