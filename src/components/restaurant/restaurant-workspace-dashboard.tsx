@@ -212,7 +212,8 @@ export function RestaurantWorkspaceDashboard() {
         branchTimezone: "Timezone",
         branchServiceArea: "Branch service area",
         chooseServiceArea: "Choose a service area",
-        branchServiceAreaMissing: "No service area has been assigned. Choose one before publishing this branch.",
+        branchServiceAreaMissing:
+          "No service area has been assigned. Choose one before publishing this branch.",
         serviceAreaRequired: "Choose a service area before saving this branch.",
         acceptsDineIn: "Accept dine-in orders",
         dineInEnabled: "Dine-in enabled",
