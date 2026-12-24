@@ -566,7 +566,9 @@ seed({
     "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.deir-al-balah",
   );
   assert(
-    deirDirectory.status === 200 && Array.isArray(deirDirectory.json) && deirDirectory.json.length === 0,
+    deirDirectory.status === 200 &&
+      Array.isArray(deirDirectory.json) &&
+      deirDirectory.json.length === 0,
     "PostgREST does not leak restaurants without a branch in the selected service area",
     `HTTP ${deirDirectory.status}, rows ${Array.isArray(deirDirectory.json) ? deirDirectory.json.length : "invalid"}`,
   );
