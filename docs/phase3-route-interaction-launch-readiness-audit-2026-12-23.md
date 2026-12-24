@@ -184,7 +184,6 @@ Main head after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 
 This audit document does not apply migrations, create merchant data, enable live checkout, merge code, or deploy the site. The three payment migrations and the five-governorate expansion were applied to Staging only. Production remains unchanged.
 
-
 ## Final code and hosted-security verification — 24 December 2026
 
 - Main after PR #121: ff81199c4071a929a2e05df97fda730dd02ceac4.

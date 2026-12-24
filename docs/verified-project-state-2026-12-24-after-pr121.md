@@ -70,6 +70,7 @@ Status: ACTIVE_HEALTHY, PostgreSQL 17.12.
 ## Implemented foundations versus live operation
 
 Implemented in the repository, with independent safety gates:
+
 - Arabic-first bilingual marketplace pages and restaurant discovery.
 - Fictional demo restaurants and a browser-local cart that never creates real orders.
 - Supabase public catalogue adapter.
@@ -81,6 +82,7 @@ Implemented in the repository, with independent safety gates:
 - Catalogue image storage and manual bank/e-wallet transfer foundation.
 
 Still gated or unaccepted:
+
 - Hosted Auth and JWT browser flows with separate real test identities.
 - Actual merchant onboarding and verified restaurant-owned catalogue content.
 - Authenticated catalogue-image upload, deletion, signed URL, expiry and cross-tenant browser tests.
@@ -89,6 +91,7 @@ Still gated or unaccepted:
 - Production migration/ACL reconciliation, backup/restore rehearsal and release approval.
 
 Not delivered as operational services:
+
 - 3D/AR menu viewer.
 - AI phone/WhatsApp call center or voice-ordering agent.
 - Payment gateway authorization, capture, refund or automatic settlement.

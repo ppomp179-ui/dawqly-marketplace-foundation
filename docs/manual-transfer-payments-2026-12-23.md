@@ -131,7 +131,6 @@ Historical correction (24 December 2026): this paragraph described the pre-merge
 
 **Release rule:** keep Production unchanged and transfer-backed live checkout disabled until all of the above gates pass and the project owner explicitly approves rollout.
 
-
 ## 9. Current status correction — 24 December 2026
 
 The status block at the top of this report is authoritative. The older statement above that PRs #104–#106 were still drafts describes the pre-merge state and is retained only as historical context. The database foundation, typed transfer API and customer/restaurant/platform-admin UI are merged into main. The three payment migrations are applied to Staging only. The latest Staging inventory reports zero Auth users, restaurants, payment methods, payment submissions and evidence objects. No DAWQLY Worker is deployed and Vercel has no linked project for this repository. Keep every transfer/payment flag OFF until authenticated hosted browser tests, private Storage upload/retrieval and real merchant verification acceptance pass. Production remains unchanged.

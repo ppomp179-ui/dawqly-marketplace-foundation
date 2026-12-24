@@ -215,5 +215,4 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 **Safety rule:** never copy service-role keys or privileged secrets into browser-visible `VITE_*` variables. Do not apply migrations, seed data or enable checkout in Production as part of this roadmap.
 
-
 Current detailed snapshot: [verified project state after PR #121](docs/verified-project-state-2026-12-24-after-pr121.md).
