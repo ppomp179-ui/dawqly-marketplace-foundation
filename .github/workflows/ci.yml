@@ -49,3 +49,12 @@ jobs:
 
       - name: Test
         run: bun run test
+
+      - name: Retain verified Cloudflare Worker bundle for Preview
+        if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawqly-cloudflare-preview-bundle
+          path: .output/
+          if-no-files-found: error
+          retention-days: 1
