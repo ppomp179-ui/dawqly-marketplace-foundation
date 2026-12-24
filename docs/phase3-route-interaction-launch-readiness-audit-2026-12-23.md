@@ -142,7 +142,7 @@ Main head after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 - Main Cloudflare Workers compatibility dry run after PR #118 [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084): success. Main Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053): skipped by the intentional safety gate; no Worker was published.
 - PR #116 CI also passed all four gates before merge: application CI, disposable PostgreSQL, Supabase Local Auth/PostgREST and Cloudflare dry run.
 
-The post-merge main CI run for PR #118 is tracked separately; PR-head CI passed, and this audit does not substitute a pending main run with a claimed success.
+Post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) both passed on the audited commit. The Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the explicit safety gate.
 
 **Limit:** automated/local integration tests do not replace an authenticated browser/mobile run against a deployed Preview. No click-by-click live browser acceptance has yet verified the complete customer-to-restaurant-to-admin/transfer journey.
 
