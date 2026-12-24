@@ -1,21 +1,41 @@
-# DAWQLY execution roadmap — verified 24 December 2026 after PR #134
+# DAWQLY execution roadmap — verified 24 December 2026 after PR #139
 
 ## Current release decision
 
-**Not ready for public Production launch or real customer orders.** Main CI is green and the project now has 51 test files / 377 automated tests. However, there is no deployed DAWQLY Preview/Worker, the Staging business inventory is empty, Production is still on its initial two-migration baseline, and hosted Auth/browser/merchant acceptance remains open.
+**Not ready for public Production launch or real customer orders.** Main CI passed 52 test files / 388 tests, and the generated Nitro Worker bundle now has local SSR/asset smoke evidence. However, no DAWQLY Preview/Worker is deployed; Staging has no real business inventory; Production remains on its initial two-migration baseline with historical broad client grants; and hosted Auth/browser/merchant acceptance remains open.
 
-The authoritative source is GitHub `main`: `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
+The authoritative source is GitHub `main`: `85202a24796647ce3cb10a8a013920ae4923ac74`.
 
 ## Latest verified repository changes
 
-- PRs #104–#106 merged the database foundation, typed APIs and customer/restaurant/platform-admin UI. PR #108's receipt upload cap hardening is included in the #104 foundation merge.
-- PRs #109/#110 cover the eight declared routes and unknown-route 404 boundary; PR #112 verifies footer links/anchors; PR #116 adds all five official Gaza governorates to branch-level discovery; PR #117 fixes the catalogue-price/checkout lock-wait test; PR #118 replaces the unavailable partner-onboarding CTA with an accessible status message.
-- PRs #120/#121 add SSR checks for all eight routes, usable href values and same-origin route resolution. PRs #123/#124 check accessible names for rendered buttons, links and visible form controls, and reject disabled buttons on initial route render.
-- PR #125 tests search-button submission and query normalization. PR #126 tests meal customization and saving the selected modifier to the local cart draft. PR #127 tests quantity changes, removal and clear-cart persistence.
-- PR #129 tests restaurant Delivery/Dine-in status transitions and failure handling. PR #130 tests platform-admin restaurant publication and refresh. PR #131 tests business-hours and delivery-zone edit/publish/delete flows.
-- PR #132 tests branch/category/menu-item creation and availability actions; it also fixes a conflict between native HTML required validation and the custom branch service-area error message. PR #133 tests branch/category/menu-item edit and publish actions, including the restriction on publishing an item when the restaurant or category is unpublished. PR #134 tests account sign-in, sign-up/email confirmation, safe error handling and sign-out.
-- Post-merge main CI [51642501112](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501112) passed 51 test files / 377 tests; dependency audit found no known vulnerabilities across 517 packages. Main Cloudflare compatibility dry-run [51642501053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501053) passed. The Preview workflow [51642501108](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501108) was skipped; no deployment was created.
+- PRs #104–#106 merged the database foundation, typed APIs and customer/restaurant/platform-admin UI. PR #108 receipt-upload hardening is included in the #104 foundation merge.
+- PRs #109/#110 cover route and 404 boundaries; #112 verifies footer links; #116 adds all five Gaza governorates; #117 stabilizes the checkout/catalogue-price concurrency test; #118 replaces the unavailable partner CTA with a status message.
+- PRs #120–#127 cover SSR route rendering, accessible names, search submission, menu customization and cart interactions.
+- PRs #129–#134 cover Delivery/Dine-in status changes, admin publication, restaurant service settings, branch/category/menu create/edit/publish, and account authentication flows.
+- PR #136 adds modifier group/option and ingredient assignment interactions, including minimum-option publication validation and orphan-group cleanup.
+- PR #137/#138 retain the generated Nitro output from successful main builds and fix hidden `.output/` artifact upload.
+- Main CI [51646321323](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51646321323) passed 52 test files / 388 tests, dependency audit, Worker output verification and a short-lived Preview artifact upload. The extracted bundle was locally smoke-tested for eight SSR routes, 17 referenced JS/CSS assets, six PWA assets, 404 and security headers. No public Worker deployment occurred.
+- PR #139 adds the same generated-Worker smoke test to every CI build and removes the hard-coded Production Supabase hostname from the generic static-assets CSP.
 
+## Hosting and application release status
+
+- Cloudflare account inventory contains only the unrelated `bybit-bridge` Worker; no DAWQLY Worker, Pages project, custom domain or public Preview exists.
+- Cloudflare returned HTTP 404 / error 8000008 for the Workers Builds GitHub connection because the project is disconnected from its Git account. The Cloudflare OAuth connection cannot create API tokens.
+- A least-privilege Cloudflare token must be created outside chat and stored as GitHub Actions secret `CLOUDFLARE_API_TOKEN`; store `CLOUDFLARE_ACCOUNT_ID` as a repository variable; then explicitly run the guarded Preview workflow or enable the automatic Preview variable after manual acceptance.
+- Demo mode remains the default. Live Auth, catalogue, checkout, orders, restaurant operations and payment features remain separately gated.
+- The 3D/AR menu viewer, AI phone/WhatsApp call center, payment gateway/capture/refund, subscriptions, courier dispatch/tracking, table QR/session management and automated notifications are not operational services.
+
+## Next release sequence
+
+1. Preserve main and keep CI/Worker smoke checks green.
+2. Resolve the Cloudflare GitHub provider connection and configure the least-privilege Preview credentials securely. Deploy only the demo-mode Preview Worker.
+3. Run browser/mobile acceptance against Preview and hosted Staging with synthetic customer, owner/manager/editor/admin identities and a synthetic restaurant. Verify image upload/delete/render, Auth, delivery/dine-in checkout, price tampering, idempotency and order lifecycle.
+4. Obtain human security sign-off for the 11 Staging SECURITY DEFINER Advisor warnings, and rehearse backup/restore and migration rollback.
+5. Reconcile Production's entire migration history and historical ACL baseline as one ordered plan. Do not apply Production DDL or turn on live flags until all acceptance/release checks are signed off.
+6. Add approved real restaurant content only after merchant verification of branches, hours, service areas, menus, prices and delivery zones.
+7. Build 3D/AR, AI call center, payment gateway, dispatch, subscriptions and notifications as separately scoped phases.
+
+## Hosted DAWQLY-Staging
 ## Hosted DAWQLY-Staging
 
 Project ref: `mpgutfjcfuaudzddkuhw`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
