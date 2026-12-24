@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { restaurants } from "@/data/restaurants";
+import { locations } from "@/lib/i18n";
 import { filterRestaurants } from "@/lib/marketplace";
 
 describe("restaurant service-area filtering", () => {
@@ -24,5 +25,29 @@ describe("restaurant service-area filtering", () => {
         query: "Dukan",
       }).map((item) => item.slug),
     ).toEqual(["dukan-burger"]);
+  });
+});
+
+describe("Gaza governorate service-area registry", () => {
+  it("contains all five official Gaza Strip governorates in north-to-south order", () => {
+    expect(locations.map((location) => location.id)).toEqual([
+      "north-gaza",
+      "gaza",
+      "deir-al-balah",
+      "khan-yunis",
+      "rafah",
+    ]);
+    expect(locations.map((location) => location.label.ar)).toEqual([
+      "شمال غزة",
+      "غزة",
+      "دير البلح",
+      "خان يونس",
+      "رفح",
+    ]);
+  });
+
+  it("keeps new governorates selectable without inventing demo restaurants", () => {
+    expect(filterRestaurants(restaurants, { serviceArea: "khan-yunis" })).toEqual([]);
+    expect(filterRestaurants(restaurants, { serviceArea: "rafah" })).toEqual([]);
   });
 });

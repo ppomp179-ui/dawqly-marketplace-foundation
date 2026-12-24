@@ -562,15 +562,54 @@ seed({
     `HTTP ${northGazaDirectory.status}, slugs ${Array.isArray(northGazaDirectory.json) ? northGazaDirectory.json.map((row) => row.slug).join(",") : "invalid"}`,
   );
 
+  const khanYunisDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.khan-yunis",
+  );
+  assert(
+    khanYunisDirectory.status === 200 &&
+      Array.isArray(khanYunisDirectory.json) &&
+      khanYunisDirectory.json.length === 1 &&
+      khanYunisDirectory.json[0]?.slug === "http-tenant-a" &&
+      khanYunisDirectory.json[0]?.branches?.[0]?.service_area === "khan-yunis",
+    "PostgREST filters published restaurant discovery to Khan Yunis branches",
+    `HTTP ${khanYunisDirectory.status}, rows ${Array.isArray(khanYunisDirectory.json) ? khanYunisDirectory.json.length : "invalid"}`,
+  );
+
+  const rafahDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.rafah",
+  );
+  assert(
+    rafahDirectory.status === 200 &&
+      Array.isArray(rafahDirectory.json) &&
+      rafahDirectory.json.length === 1 &&
+      rafahDirectory.json[0]?.slug === "http-tenant-a" &&
+      rafahDirectory.json[0]?.branches?.[0]?.service_area === "rafah",
+    "PostgREST filters published restaurant discovery to Rafah branches",
+    `HTTP ${rafahDirectory.status}, rows ${Array.isArray(rafahDirectory.json) ? rafahDirectory.json.length : "invalid"}`,
+  );
+
   const deirDirectory = await http(
     "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.deir-al-balah",
   );
   assert(
     deirDirectory.status === 200 &&
       Array.isArray(deirDirectory.json) &&
-      deirDirectory.json.length === 0,
-    "PostgREST does not leak restaurants without a branch in the selected service area",
+      deirDirectory.json.length === 1 &&
+      deirDirectory.json[0]?.slug === "http-tenant-b" &&
+      deirDirectory.json[0]?.branches?.[0]?.service_area === "deir-al-balah",
+    "PostgREST filters published restaurant discovery to Deir al-Balah branches",
     `HTTP ${deirDirectory.status}, rows ${Array.isArray(deirDirectory.json) ? deirDirectory.json.length : "invalid"}`,
+  );
+
+  const unknownAreaDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.not-a-governorate",
+  );
+  assert(
+    unknownAreaDirectory.status === 200 &&
+      Array.isArray(unknownAreaDirectory.json) &&
+      unknownAreaDirectory.json.length === 0,
+    "PostgREST returns no restaurant for an unsupported service-area value",
+    `HTTP ${unknownAreaDirectory.status}, rows ${Array.isArray(unknownAreaDirectory.json) ? unknownAreaDirectory.json.length : "invalid"}`,
   );
 
   const memberships = await http("/rest/v1/restaurant_memberships?select=user_id");
@@ -581,7 +620,7 @@ seed({
   );
 
   const publicCatalogTables = [
-    { name: "branches", expectedCount: 2 },
+    { name: "branches", expectedCount: 5 },
     { name: "categories", expectedCount: 2 },
     { name: "menu_items", expectedCount: 2 },
     { name: "menu_item_modifier_groups", expectedCount: 1 },
