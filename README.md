@@ -1,23 +1,17 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-24 against GitHub, DAWQLY-Staging, DAWQLY-Production and the connected Cloudflare account.**
-> Current `main` after PR #121: `ff81199c4071a929a2e05df97fda730dd02ceac4`.
-> PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
-> `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
-> route and launch-readiness audit. PRs #109 and #110 cover all eight application routes and the
-> unknown-route 404 fallback; PR #112 verifies footer links and section anchors.
-> PR #114 introduced branch service-area filtering; PR #116 expanded the shared registry and
-> database constraint to all five official Gaza Strip governorates. The expansion is applied to
-> DAWQLY-Staging only. PR #117 fixed a concurrency test that previously held a catalogue row lock
-> for the same eight seconds as the authenticated PostgREST statement timeout; the HTTP integration
-> suite passed on the next main run. PR #118 replaced a disabled partner-onboarding button with a
-> non-interactive status message and added a regression test.
+> **Verified 24 December 2026 against GitHub, hosted DAWQLY-Staging/Production, Cloudflare and Vercel integrations.**
+> Current `main`: `92e782a18dc6bbd416b59baacd71de04966a7ed4` (after PR #134).
+> The marketplace database/API foundation and customer, restaurant and platform-admin UI (PRs #104–#106) are merged. Five Gaza governorates are supported for branch discovery (PR #116); the guarded Cloudflare Preview workflow is in the repository.
+> PRs #120–#124 hardened route rendering, internal links, accessible button/link/form names and initial disabled states. PRs #125–#127 added direct search, meal-customization and local-cart interaction tests. PR #129 covers Delivery/Dine-in restaurant order transitions. PR #130 covers admin publication. PRs #131–#133 cover restaurant service settings and branch/category/menu create/edit/publish interactions, including validation and publication dependencies. PR #134 covers account sign-in, sign-up, email-confirmation and sign-out UI behavior.
 >
-> Staging has 32 hosted migration-ledger entries and all 22 public tables retain RLS, but it still
-> has zero Auth users, restaurants, branches, catalogue rows or orders. Production remains on its
-> original two migration entries and has not been changed. No DAWQLY Worker or public deployment
-> exists. Checkout, transfer payment, restaurant onboarding and order operations remain gated.
-> The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the safety gate. PR #120 main CI [51628052450](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052450) passed 45 files / 343 tests and the Cloudflare dry run [51628052495](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052495) passed. PR #121 CI [51630158333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158333) and Cloudflare dry run [51630158309](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158309) also passed before merge. The project is **not production-ready**.
+> Main CI after PR #134 passed **51 test files / 377 tests**; dependency audit found no known vulnerabilities in 517 packages. Cloudflare Workers compatibility dry-run passed. The Preview deployment job was skipped, so there is **no public DAWQLY deployment**.
+>
+> Staging has 32 migration-ledger entries and 22/22 public application tables protected by RLS, but the live business inventory remains empty (no Auth users, restaurants, memberships, branches, menu items or orders). Production remains unchanged on its original two migration entries; its historical broad client-role grants still block release. Supabase Advisor retains 11 documented authenticated-callable SECURITY DEFINER warnings awaiting human exception sign-off.
+>
+> Cloudflare still has no DAWQLY Worker. The Cloudflare GitHub Builds connection attempt returned 404 because the Git provider/repository connection is not configured; the connected Vercel integration also could not access this repository. The demo-only Preview requires the account owner to connect the repository and securely configure the least-privilege deploy credential. **DAWQLY is not production-ready.**
+>
+> Current detailed snapshot: [verified project state after PR #134](docs/verified-project-state-2026-12-24-after-pr134.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -63,10 +57,10 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 ### Hosting and launch status
 
 - The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
-- A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
-- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration; the least-privilege token must be created by the account owner and stored only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
-- The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). Supabase Local/PostgREST tests now verify branch discovery independently for North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah, and verify an unsupported area returns no restaurant. The UI also has a regression test that represents unavailable partner onboarding as status text, not a dead button.
-- No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update, image upload and transfer journey remains a release gate. SSR rendering and internal route-link checks do not replace actual browser interaction acceptance.
+- A Cloudflare Preview deployment workflow exists, but requires a working Cloudflare GitHub repository connection, a user-owned API token stored in GitHub Actions Secrets, the account ID variable and explicit deployment opt-in. The Cloudflare provider connection attempt returned 404 and the Preview job remained skipped; no token was created or requested in this work.
+- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration. The Cloudflare Builds API also reported that the GitHub provider/repository connection is missing. The connected Vercel integration could not access this GitHub repository. The account owner must connect the repository and store a least-privilege token only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
+- The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). PRs #120–#124 additionally verify SSR route rendering, internal-link resolution, accessible names for all rendered buttons/links/form controls and the absence of initially disabled buttons across the eight route renders. Supabase Local/PostgREST tests cover the five-governorate discovery filter and reject unsupported areas.
+- No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. PRs #125–#134 add component interaction tests for search, customization, cart controls, order transitions, admin publication, restaurant settings/workspace content and account actions, but mocked API tests do not replace live browser acceptance. A real restaurant onboarding, customer order, image upload and transfer journey remains a release gate.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
 
 See [the manual-transfer implementation and Staging verification report](docs/manual-transfer-payments-2026-12-23.md) and [the route, interaction and launch-readiness audit](docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md).
@@ -183,6 +177,7 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
 - docs/production-readiness-audit-2026-12-20.md — historical read-only Production findings and release blockers.
-- docs/verified-project-state-2026-12-24-after-pr121.md — current repository, route/link tests, hosted Staging security review, Production and hosting verification.
+- docs/verified-project-state-2026-12-24-after-pr121.md — historical state snapshot after PR #121.
+- docs/verified-project-state-2026-12-24-after-pr134.md — current repository, 51-file/377-test CI, interaction hardening, hosted Staging security review, Production and hosting verification.
 - docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.

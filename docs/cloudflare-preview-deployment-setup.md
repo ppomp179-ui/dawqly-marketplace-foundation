@@ -31,10 +31,16 @@ The connected Cloudflare OAuth session used for API inspection does not include 
 - Do not apply Staging migrations to Production as part of this Preview workflow.
 - A real merchant pilot still requires approved merchant records, authenticated customer/restaurant/admin browser tests, Storage tests, operational procedures, and a separate Production migration/backup/rollback review.
 
-## Current verification snapshot — 24 December 2026
+## Current verification snapshot — 24 December 2026 after PR #134
 
-- Main route smoke coverage includes `/`, `/restaurants`, `/restaurants/$slug`, `/cart`, `/orders`, `/restaurant-dashboard`, `/platform-admin`, and `/how-it-works`, plus the root fallback for unknown URLs.
-- PR #120 post-merge main CI passed 45 test files / 343 tests; its Cloudflare Worker compatibility dry-run passed. PR #121's rendered-link assertions also passed CI and Cloudflare compatibility dry-run before merge. Hosted Staging's 20-routine SECURITY DEFINER review passed inside a rollback-only transaction.
-- Cloudflare has no DAWQLY Worker or Pages project yet; the only existing Worker is unrelated (bybit-bridge). Deployment has not been performed. A separate read-only Vercel lookup returned zero projects and zero deployment records for this repository.
+- Main is at `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
+- Post-merge main CI [51642501112](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501112) passed 51 test files / 377 tests; the dependency audit found no known vulnerabilities across 517 packages.
+- Main Cloudflare Workers compatibility dry-run [51642501053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501053) passed. Preview workflow [51642501108](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501108) was skipped; no Worker was published.
+- PRs #123/#124 check button, link and form-control accessible names and initial disabled states. PRs #125–#127 test search, customization and cart actions. PRs #129–#134 cover order transitions, admin publication, restaurant settings/workspace editing and account actions.
+- Cloudflare has no DAWQLY Worker/Pages project; only the unrelated `bybit-bridge` Worker exists. A direct Workers Builds GitHub repository connection attempt returned HTTP 404 because the Git provider/repository connection is missing.
+- The connected Vercel integration could not access this repository, so no Vercel project or deployment was created.
+- No DAWQLY public Preview or Production deployment has occurred. Hosted browser/mobile Auth, Storage, merchant and customer-order acceptance remains open.
 
-Latest source state: main at ff81199c4071a929a2e05df97fda730dd02ceac4 after PR #121. The exact route/link, hosted Staging security and deployment findings are consolidated in [the verified project state report](verified-project-state-2026-12-24-after-pr121.md).
+The account owner must first connect the GitHub repository to Cloudflare Workers Builds, then create a least-privilege Worker deployment token in the Cloudflare dashboard and store it as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`; store `CLOUDFLARE_ACCOUNT_ID` as a repository variable. Run the workflow manually with `deploy_preview=true` to publish the demo-only Preview. Do not paste credentials into chat or commit them.
+
+Current detailed snapshot: [verified project state after PR #134](verified-project-state-2026-12-24-after-pr134.md).
