@@ -66,6 +66,9 @@ jobs:
           test -s db/migrations/20261222130000_platform_admin_operational_overview.sql
           test -s db/migrations/20261222140000_optimize_platform_role_audit_rls.sql
           test -s db/migrations/20261223120000_manual_transfer_payment_foundation.sql
+          test -s db/migrations/20261224100000_branch_service_area.sql
+          test -s db/migrations/20261224154747_expand_gaza_service_areas.sql
+          test -s db/tests/branch-service-area.sql
           test -s db/tests/manual-transfer-payment.sql
           mkdir -p supabase/migrations
           cp db/migrations/*.sql supabase/migrations/
