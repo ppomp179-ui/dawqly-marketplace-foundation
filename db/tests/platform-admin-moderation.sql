@@ -14,8 +14,8 @@ INSERT INTO public.restaurants(id, slug, name_ar, name_en, currency_code, is_pub
   ('f1200000-0000-4000-8000-000000000002', 'admin-draft-test', 'مطعم مسودة', 'Draft Test', 'ILS', false),
   ('f1200000-0000-4000-8000-000000000003', 'admin-incomplete-test', 'مطعم غير مكتمل', 'Incomplete Test', 'ILS', false);
 
-INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, is_published) VALUES
-  ('f1300000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000002', 'الفرع الرئيسي', 'Main Branch', true);
+INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, service_area, is_published) VALUES
+  ('f1300000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000002', 'الفرع الرئيسي', 'Main Branch', 'gaza', true);
 
 INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
   ('f1400000-0000-4000-8000-000000000001', 'f1200000-0000-4000-8000-000000000002', 'الوجبات', 'Meals', true);
