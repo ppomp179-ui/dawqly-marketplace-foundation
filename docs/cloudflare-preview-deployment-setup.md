@@ -31,8 +31,11 @@ The connected Cloudflare OAuth session used for API inspection does not include 
 - Do not apply Staging migrations to Production as part of this Preview workflow.
 - A real merchant pilot still requires approved merchant records, authenticated customer/restaurant/admin browser tests, Storage tests, operational procedures, and a separate Production migration/backup/rollback review.
 
-## Current verification snapshot — 23 December 2026
+## Current verification snapshot — 24 December 2026
 
 - Main route smoke coverage includes `/`, `/restaurants`, `/restaurants/$slug`, `/cart`, `/orders`, `/restaurant-dashboard`, `/platform-admin`, and `/how-it-works`, plus the root fallback for unknown URLs.
-- CI, PostgreSQL migration/rollback tests, Supabase Local Auth/PostgREST tests, hosted Staging payment suites, and Cloudflare Worker dry runs have passed on their verified source heads.
-- Cloudflare has no DAWQLY Worker or Pages project yet; the only existing Worker is unrelated. Deployment has not been performed.
+- PR #120 post-merge main CI passed 45 test files / 343 tests; its Cloudflare Worker compatibility dry-run passed. PR #121's rendered-link assertions also passed CI and Cloudflare compatibility dry-run before merge. Hosted Staging's 20-routine SECURITY DEFINER review passed inside a rollback-only transaction.
+- Cloudflare has no DAWQLY Worker or Pages project yet; the only existing Worker is unrelated (bybit-bridge). Deployment has not been performed. A separate read-only Vercel lookup returned zero projects and zero deployment records for this repository.
+
+
+Latest source state: main at ff81199c4071a929a2e05df97fda730dd02ceac4 after PR #121. The exact route/link, hosted Staging security and deployment findings are consolidated in [the verified project state report](verified-project-state-2026-12-24-after-pr121.md).
