@@ -99,7 +99,8 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - [x] Platform-admin moderation RPC and readiness metrics.
 - [x] Staging SQL acceptance and disposable rollback tests passed.
 - [x] Complete the repository function-by-function SECURITY DEFINER review and disposable negative-authorization tests (PR #89).
-- [ ] Re-run the review against hosted Staging and refresh the Security Advisor register after the next approved staging migration rollout.
+- [x] Review SECURITY DEFINER functions on hosted Staging; the dedicated SQL authorization review and negative cases passed. Supabase Advisor still reports 11 authenticated-callable warnings for intentional API entrypoints; retain them for documented human sign-off rather than suppressing them.
+- [x] Expand branch-level discovery to all five official Gaza Strip governorates; the hosted Staging constraint and PostgREST discovery support North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah.
 - [ ] Run hosted Staging Auth/PostgREST acceptance with disposable real Auth identities and actual JWTs.
 - [ ] Rehearse backup/restore and the full forward/rollback sequence for Production.
 - [ ] Reconcile Production's two-entry baseline and broad historical ACLs; deploy no schema until explicit release approval.
@@ -111,10 +112,10 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - [x] Public PostgREST catalogue reader with response validation and pagination.
 - [x] Published restaurant listing and slug-based restaurant detail.
 - [x] Public data is read-only and does not silently fall back to demo content on errors.
-- [x] Tenant-scoped restaurant cover/menu item image upload and public rendering code is merged; hosted Storage enablement remains a Staging gate.
-- [ ] Apply the catalogue image migration and bucket only to Staging, then accept owner/manager/editor role boundaries before considering Production.
+- [x] Tenant-scoped restaurant cover/menu item image upload and public rendering code is merged.
+- [x] Catalogue image schema and the 5 MiB public catalogue bucket are applied to Staging; SQL/Storage RLS tests cover owner/manager/editor boundaries and cross-tenant denials.
 - [x] Tenant-scoped cover/menu image paths, Storage RLS and restaurant-workspace image upload UI are implemented in main.
-- [ ] Apply the catalogue-image migration and bucket configuration to Staging through the approved release process; test hosted upload/delete/read policies.
+- [ ] Complete hosted browser upload/delete/render acceptance with separate owner/manager/editor identities; the Staging bucket currently contains zero image objects.
 - [ ] Add a small approved Staging catalogue: restaurants, branches, categories, items, modifiers, ingredients, hours and delivery zones.
 - [ ] Test anonymous public reads and published/unpublished visibility through browser/mobile views.
 - [ ] Collect and approve production restaurant content, photos, terms and operating hours before importing it.
@@ -145,6 +146,7 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - [x] Customer order-history and restaurant-queue readers.
 - [x] Per-account order submission limit (5 per 10 minutes and 20 per 24 hours), shared by Delivery and Dine-in; local tests cover retries, failed validation and rolling windows.
 - [x] Local Auth/PostgREST and disposable SQL regression coverage, including Storage and RPC boundaries.
+- [x] HTTP concurrency regression confirms checkout waits for a concurrent catalogue price edit, resumes after commit and stores the newly committed price snapshot; the synthetic wait is kept below the 8-second authenticated statement timeout.
 - [ ] Complete hosted Auth/JWT and browser acceptance for the already-migrated order-rate-limit and Storage controls using separate owner/manager/editor/customer identities.
 - [ ] Complete hosted browser tests with real customer and restaurant accounts.
 - [ ] Add table/seat references, table QR/session management and waiter/table assignment.
@@ -157,6 +159,7 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 - [x] Platform-admin restaurant moderation and approval.
 - [x] Database-derived branch/category/menu readiness counts and publish eligibility.
+- [x] Manual bank/e-wallet transfer foundation, typed API and customer/restaurant/platform-admin review UI; private evidence uploads are capped at five files per order on Staging. All transfer/payment UI remains feature-gated OFF until hosted browser and real-merchant acceptance.
 - [ ] Subscription plans, billing status, restaurant entitlement and usage metering.
 - [ ] Payment provider integration, settlement and financial reporting.
 - [ ] Automated customer/restaurant notifications (email/SMS/push/in-app) with retry and delivery logs.
@@ -194,8 +197,8 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 4. Production remains at its original two migrations and has no order tables/RPCs or business data.
 5. Staging has the migrated schema and catalogue image bucket, but it still has zero Auth users, restaurants and menu records; no real images or orders exist.
 6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
-7. The seven Staging SECURITY DEFINER warnings have passed the merged function-by-function SQL review on hosted Staging; real Auth/browser acceptance and final documented exception sign-off remain outstanding.
-8. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
+7. Supabase Advisor currently reports 11 authenticated-callable SECURITY DEFINER warnings on Staging. The function-by-function review and negative SQL/HTTP tests passed, but final human exception sign-off and hosted Auth/browser acceptance remain open.
+8. Manual bank/e-wallet transfer foundation is implemented but disabled pending acceptance. Payment gateway/capture/refund, subscriptions, automated notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are not operational.
 
 ## Release sequence
 
