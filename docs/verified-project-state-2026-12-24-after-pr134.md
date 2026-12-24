@@ -122,3 +122,5 @@ Status: ACTIVE_HEALTHY, PostgreSQL 17.12.
 ## Strict release boundary
 
 Do not call DAWQLY live, publicly deployed or ready for real customer orders. Do not enable checkout, guest checkout or transfer-payment flags simply because their code or database schema exists. Do not apply migrations or permissions changes to Production as part of routine development. Real restaurant data must be supplied and approved by each restaurant owner. Demo content must remain clearly fictional.
+
+This report supersedes the historical after-PR-121 snapshot for the repository state verified on 24 December 2026.
