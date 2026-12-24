@@ -1,5 +1,10 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
+import {
+  createMemoryHistory,
+  createRouter,
+  RouterProvider,
+  rootRouteId,
+} from "@tanstack/react-router";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -45,5 +50,26 @@ describe("DAWQLY route render smoke tests", () => {
     expect(markup).toContain("<main");
     expect(markup).toMatch(/<h1\b/);
     expect(markup).toContain("DAWQLY");
+
+    const renderedDocument = new DOMParser().parseFromString(markup, "text/html");
+    const links = [...renderedDocument.querySelectorAll("a")];
+    expect(links.length).toBeGreaterThan(0);
+
+    for (const link of links) {
+      const href = link.getAttribute("href");
+      expect(
+        href?.trim(),
+        `Link must have a usable href: ${link.textContent?.trim()}`,
+      ).toBeTruthy();
+
+      if (href?.startsWith("/")) {
+        const pathname = new URL(href, "https://dawqly.test").pathname;
+        const matchedRoute = router.matchRoutes(pathname).at(-1)?.routeId;
+        expect(
+          matchedRoute,
+          `Internal link ${href} from ${path} must resolve to a declared route`,
+        ).not.toBe(rootRouteId);
+      }
+    }
   });
 });
