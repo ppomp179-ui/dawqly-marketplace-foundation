@@ -103,7 +103,7 @@ describe("RestaurantServiceSettings save flows", () => {
   it("creates a business-hours period and refreshes the restaurant workspace", async () => {
     const { onRefresh } = renderSettings();
 
-    fireEvent.change(screen.getByLabelText("الفرع"), { target: { value: BRANCH_ID } });
+    fireEvent.change(screen.getAllByLabelText("الفرع")[0]!, { target: { value: BRANCH_ID } });
     fireEvent.change(screen.getByLabelText("اليوم"), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText("يفتح الساعة"), { target: { value: "08:30" } });
     fireEvent.change(screen.getByLabelText("يغلق الساعة"), { target: { value: "22:15" } });
