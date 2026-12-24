@@ -215,3 +215,4 @@ Main: `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
 - Staging Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings pending human exception/security sign-off; no critical-severity findings were returned by the latest scan.
 
 The detailed latest inventory and release blockers are recorded in [verified-project-state-2026-12-24-after-pr134.md](verified-project-state-2026-12-24-after-pr134.md). Keep live checkout, guest checkout and payment flags OFF; do not call the project Production-ready.
+
