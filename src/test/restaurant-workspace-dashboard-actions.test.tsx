@@ -278,6 +278,182 @@ describe("RestaurantWorkspaceDashboard content actions", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
   });
 
+
+  it("edits an existing branch and saves its updated service information", async () => {
+    renderWorkspace({ restaurants: [makeRestaurant()] });
+
+    const branchTitle = await screen.findByRole("heading", { name: "الفرع الرئيسي" });
+    const branchCard = branchTitle.closest("article");
+    expect(branchCard).not.toBeNull();
+    fireEvent.click(
+      within(branchCard as HTMLElement).getByRole("button", { name: "تعديل الفرع" }),
+    );
+
+    fireEvent.change(screen.getByLabelText("اسم الفرع بالعربية"), {
+      target: { value: "فرع الرمال" },
+    });
+    fireEvent.change(screen.getByLabelText("منطقة خدمة الفرع"), {
+      target: { value: "gaza" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ الفرع" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceBranch).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        BRANCH_ID,
+        expect.objectContaining({
+          name_ar: "فرع الرمال",
+          name_en: "Main branch",
+          service_area: "gaza",
+          timezone: "Asia/Gaza",
+          accepts_dine_in: true,
+        }),
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
+  it("publishes an eligible branch and refreshes the workspace", async () => {
+    renderWorkspace({ restaurants: [makeRestaurant()] });
+
+    const branchTitle = await screen.findByRole("heading", { name: "الفرع الرئيسي" });
+    const branchCard = branchTitle.closest("article");
+    expect(branchCard).not.toBeNull();
+    fireEvent.click(within(branchCard as HTMLElement).getByRole("button", { name: "نشر" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceBranch).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        BRANCH_ID,
+        { is_published: true },
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
+  it("edits a category and persists both localized names", async () => {
+    renderWorkspace({ restaurants: [makeRestaurant({ categories: [CATEGORY] })] });
+
+    fireEvent.click(screen.getByRole("button", { name: "تعديل القسم" }));
+    fireEvent.change(screen.getByLabelText("اسم القسم بالعربية"), {
+      target: { value: "الأطباق الرئيسية" },
+    });
+    fireEvent.change(screen.getByLabelText("اسم القسم بالإنجليزية"), {
+      target: { value: "Main dishes" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ القسم" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceCategory).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        CATEGORY_ID,
+        { name_ar: "الأطباق الرئيسية", name_en: "Main dishes" },
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
+  it("publishes a category through its icon action and refreshes the workspace", async () => {
+    const draftCategory = { ...CATEGORY, is_published: false };
+    renderWorkspace({ restaurants: [makeRestaurant({ categories: [draftCategory] })] });
+
+    const categoryPill = screen.getByRole("button", { name: "الوجبات الرئيسية" }).parentElement;
+    expect(categoryPill).not.toBeNull();
+    fireEvent.click(within(categoryPill as HTMLElement).getByRole("button", { name: "نشر" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceCategory).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        CATEGORY_ID,
+        { is_published: true },
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
+  it("edits a menu item and saves updated content using the restaurant currency precision", async () => {
+    renderWorkspace({
+      restaurants: [makeRestaurant({ categories: [CATEGORY], menuItems: [ITEM] })],
+    });
+
+    const itemTitle = await screen.findByRole("heading", { name: "برغر غزة" });
+    const card = itemTitle.closest("article");
+    expect(card).not.toBeNull();
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "تعديل الوجبة" }));
+
+    fireEvent.change(screen.getByLabelText("اسم الوجبة بالعربية"), {
+      target: { value: "برغر الدار" },
+    });
+    fireEvent.change(screen.getByLabelText("السعر ILS"), { target: { value: "27.50" } });
+    fireEvent.click(screen.getByRole("button", { name: "حفظ الوجبة" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceMenuItem).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        ITEM_ID,
+        expect.objectContaining({ name_ar: "برغر الدار", price: "27.50" }),
+        2,
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
+  it("blocks publishing a menu item while its restaurant or category is unpublished", async () => {
+    const unpublishedCategory = { ...CATEGORY, is_published: false };
+    const unpublishedItem = { ...ITEM, is_published: false };
+    renderWorkspace({
+      restaurants: [
+        makeRestaurant({
+          is_published: false,
+          categories: [unpublishedCategory],
+          menuItems: [unpublishedItem],
+        }),
+      ],
+    });
+
+    const itemTitle = await screen.findByRole("heading", { name: "برغر غزة" });
+    const card = itemTitle.closest("article");
+    expect(card).not.toBeNull();
+    expect(
+      within(card as HTMLElement).getByRole("button", { name: "نشر" }),
+    ).toBeDisabled();
+    expect(mocks.updateWorkspaceMenuItem).not.toHaveBeenCalled();
+  });
+
+  it("publishes an eligible menu item and refreshes the workspace", async () => {
+    const unpublishedItem = { ...ITEM, is_published: false };
+    renderWorkspace({
+      restaurants: [makeRestaurant({ is_published: true, categories: [CATEGORY], menuItems: [unpublishedItem] })],
+    });
+
+    const itemTitle = await screen.findByRole("heading", { name: "برغر غزة" });
+    const card = itemTitle.closest("article");
+    expect(card).not.toBeNull();
+    fireEvent.click(within(card as HTMLElement).getByRole("button", { name: "نشر" }));
+
+    await waitFor(() => {
+      expect(mocks.updateWorkspaceMenuItem).toHaveBeenCalledWith(
+        CONFIG,
+        RESTAURANT_ID,
+        ITEM_ID,
+        { is_published: true },
+        2,
+      );
+    });
+    await waitFor(() => expect(mocks.fetchRestaurantWorkspace).toHaveBeenCalledTimes(2));
+    expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ التغييرات.");
+  });
+
   it("marks an existing menu item unavailable through its visible action", async () => {
     renderWorkspace({
       restaurants: [makeRestaurant({ categories: [CATEGORY], menuItems: [ITEM] })],
