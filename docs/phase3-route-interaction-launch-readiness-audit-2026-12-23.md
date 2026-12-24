@@ -197,3 +197,21 @@ This audit document does not apply migrations, create merchant data, enable live
 - The SSR checks do not replace client-side browser/mobile acceptance. No live hosted customer-to-restaurant order lifecycle, file upload, real merchant transfer review or mobile acceptance has passed yet. Keep all live flags OFF and do not call the product production-ready.
 
 Current detailed snapshot: [verified project state after PR #121](verified-project-state-2026-12-24-after-pr121.md).
+
+
+## Current route and interaction verification — 24 December 2026 after PR #134
+
+Main: `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
+
+- The post-merge main CI [51642501112](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501112) passed 51 test files / 377 tests. Dependency audit reported no known vulnerabilities across 517 packages.
+- Main Cloudflare compatibility dry-run [51642501053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501053) passed. Preview deployment [51642501108](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51642501108) was skipped; there is no live Preview Worker.
+- PRs #120–#124 verify route rendering, internal-link targets, accessible button/link/form names and initial disabled states.
+- PRs #125–#127 add direct UI tests for search, meal customization and all local-cart controls.
+- PR #129 verifies Delivery and Dine-in order transitions, successful refresh and safe transition failure.
+- PR #130 verifies admin publication success/failure; PR #131 verifies business-hours and delivery-zone edit/publish/cancel/delete; PR #132 verifies branch/category/menu creation and availability, including service-area validation; PR #133 verifies branch/category/menu edit and publish restrictions; PR #134 verifies sign-in, sign-up/email-confirmation, safe Auth errors and sign-out.
+- These tests use synthetic fixtures and mocked browser APIs where indicated. They do not establish hosted Auth/JWT, real Storage upload/expiry, browser/mobile acceptance or a complete live customer-to-merchant lifecycle.
+- Staging remains at 32 migrations with 22/22 public tables protected by RLS and an empty business inventory. Production remains on its original two migrations; no Production data/permissions/migrations were changed.
+- Cloudflare still lists only the unrelated `bybit-bridge` Worker. A direct Workers Builds GitHub connection attempt returned 404 because the provider/repository connection is not configured; Vercel integration could not access the repository. No DAWQLY public deployment exists.
+- Staging Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings pending human exception/security sign-off; no critical-severity findings were returned by the latest scan.
+
+The detailed latest inventory and release blockers are recorded in [verified-project-state-2026-12-24-after-pr134.md](verified-project-state-2026-12-24-after-pr134.md). Keep live checkout, guest checkout and payment flags OFF; do not call the project Production-ready.
