@@ -40,18 +40,6 @@ jobs:
 
       - name: Smoke-test generated Cloudflare Worker routes and assets
         run: bun run smoke:worker
-      - name: Format and inspect Worker verification documents
-        run: |
-          ./node_modules/.bin/prettier --write roadmap.md docs/preview-bundle-verification-2026-12-24.md docs/cloudflare-preview-deployment-setup.md .github/workflows/ci.yml
-          echo "=== FORMATTED ROADMAP ==="
-          cat roadmap.md
-          echo "=== FORMATTED VERIFICATION REPORT ==="
-          cat docs/preview-bundle-verification-2026-12-24.md
-          echo "=== FORMATTED PREVIEW SETUP ==="
-          cat docs/cloudflare-preview-deployment-setup.md
-          echo "=== FORMATTED CI WORKFLOW ==="
-          cat .github/workflows/ci.yml
-
 
       - name: Typecheck
         run: bun run typecheck
