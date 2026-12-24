@@ -182,7 +182,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  mocks.useLocale.mockReturnValue({ locale: "en" });
+  mocks.useLocale.mockReturnValue({ locale: "en", locationId: "gaza" });
   mocks.useAuth.mockReturnValue({
     status: "signed-in",
     user: { id: userId, email: "customer@example.test" },
@@ -230,6 +230,16 @@ afterAll(() => {
 describe("LiveCartCheckout", () => {
   it("submits only restaurant, branch, zone and catalogue identifiers plus quantities", async () => {
     render(<LiveCartCheckout />);
+
+    expect(mocks.fetchPublishedRestaurantBySlug).toHaveBeenCalledWith(
+      "demo-restaurant",
+      expect.objectContaining({ serviceArea: "gaza" }),
+    );
+    expect(mocks.fetchPublishedRestaurantCatalog).toHaveBeenCalledWith(
+      restaurantId,
+      "ILS",
+      expect.objectContaining({ serviceArea: "gaza" }),
+    );
 
     const submit = await screen.findByRole("button", { name: "Submit order" });
     await waitFor(() => expect(submit).toBeEnabled());

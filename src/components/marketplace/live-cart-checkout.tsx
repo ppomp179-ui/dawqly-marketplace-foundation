@@ -380,7 +380,10 @@ export function LiveCartCheckout() {
     setCatalogState("loading");
     setFeedback(null);
 
-    fetchPublishedRestaurantBySlug(cartRestaurantSlug, { signal: controller.signal })
+    fetchPublishedRestaurantBySlug(cartRestaurantSlug, {
+      signal: controller.signal,
+      serviceArea: locationId,
+    })
       .then(async (restaurant) => {
         if (!restaurant || restaurant.id !== cartRestaurantId) {
           throw new Error("The cart restaurant is no longer publicly available.");
