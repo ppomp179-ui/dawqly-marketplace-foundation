@@ -131,6 +131,18 @@ After these suites, a direct row-count audit returned zero Auth users, restauran
 
 **Scope limitation:** these are hosted SQL/RLS/RPC acceptance results. They do not prove that the deployed browser UI has passed click-by-click, mobile viewport, signed-URL-expiry, browser session, camera/file selection or full merchant onboarding checks. Those remain open until a Preview deployment and synthetic browser identities are configured.
 
+## Additional hosted Staging and five-governorate verification — 24 December 2026
+
+Read-only hosted verification after the five-governorate expansion returned:
+- 32 migration-ledger entries; latest entry `20261224160930 expand_gaza_service_areas`.
+- 22/22 public application tables have RLS enabled.
+- The live `branches.service_area` constraint accepts `north-gaza`, `gaza`, `deir-al-balah`, `khan-yunis` and `rafah`.
+- The published-branch service-area guard remains installed; legacy `NULL` branches remain unpublished/outside discovery until a restaurant verifies the correct governorate.
+- Zero Auth users, restaurants, branches, orders or customer/payment business records remain in Staging after tests.
+- Production remains unchanged on its original two migration entries; it does not have the service-area column, order/payment schema or real business data.
+
+The PR #116 database tests and direct Supabase Local/PostgREST HTTP tests verified all five governorates, unsupported-area rejection and empty/isolated discovery. All generated HTTP fixture rows were inserted only into disposable local Supabase and removed with the disposable stack.
+
 ## Main application and integration verification — 24 December 2026
 
 Main head after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
@@ -141,8 +153,7 @@ Main head after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 - PR #118 UI CI [51622867083](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51622867083) and Cloudflare Workers compatibility dry run [51622867063](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51622867063): both success.
 - Main Cloudflare Workers compatibility dry run after PR #118 [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084): success. Main Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053): skipped by the intentional safety gate; no Worker was published.
 - PR #116 CI also passed all four gates before merge: application CI, disposable PostgreSQL, Supabase Local Auth/PostgREST and Cloudflare dry run.
-
-Post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) both passed on the audited commit. The Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the explicit safety gate.
+- Post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140): success.
 
 **Limit:** automated/local integration tests do not replace an authenticated browser/mobile run against a deployed Preview. No click-by-click live browser acceptance has yet verified the complete customer-to-restaurant-to-admin/transfer journey.
 
