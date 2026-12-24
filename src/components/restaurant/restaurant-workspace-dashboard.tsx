@@ -850,7 +850,6 @@ export function RestaurantWorkspaceDashboard() {
                         service_area: isLocationId(event.target.value) ? event.target.value : "",
                       }))
                     }
-                    required
                     disabled={saving}
                     className="mt-1 min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                   >
