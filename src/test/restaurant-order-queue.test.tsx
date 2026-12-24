@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { RestaurantOrder } from "@/lib/restaurant-orders";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -196,7 +196,9 @@ describe("RestaurantOrderQueue audit visibility", () => {
 
     render(<RestaurantOrderQueue restaurant={RESTAURANT} />);
 
-    expect(await screen.findByText("Ready")).toBeInTheDocument();
+    const orderCard = screen.getByText("Test Customer").closest("article");
+    expect(orderCard).not.toBeNull();
+    expect(within(orderCard!).getByText("Ready")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Mark served" }));
 
     await waitFor(() => {
