@@ -78,10 +78,7 @@ describe("AccountDialog authenticated interactions", () => {
     fireEvent.click(screen.getByRole("button", { name: "دخول آمن" }));
 
     await waitFor(() => {
-      expect(mocks.signIn).toHaveBeenCalledWith(
-        "customer@example.test",
-        "SyntheticPassword123",
-      );
+      expect(mocks.signIn).toHaveBeenCalledWith("customer@example.test", "SyntheticPassword123");
     });
     expect(await screen.findByRole("status")).toHaveTextContent("تم تسجيل الدخول");
   });
@@ -141,8 +138,6 @@ describe("AccountDialog authenticated interactions", () => {
     fireEvent.click(screen.getByRole("button", { name: "تسجيل الخروج" }));
 
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      "تم تسجيل الخروج من هذا الجهاز.",
-    );
+    expect(await screen.findByRole("status")).toHaveTextContent("تم تسجيل الخروج من هذا الجهاز.");
   });
 });
