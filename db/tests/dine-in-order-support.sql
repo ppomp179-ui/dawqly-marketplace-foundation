@@ -12,8 +12,8 @@ INSERT INTO public.restaurants(id,slug,name_ar,name_en,currency_code,is_publishe
 INSERT INTO public.restaurant_memberships(restaurant_id,user_id,role) VALUES
  ('d1200000-0000-4000-8000-000000000001','d1100000-0000-4000-8000-000000000002','owner');
 
-INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published,accepts_dine_in) VALUES
- ('d1300000-0000-4000-8000-000000000001','d1200000-0000-4000-8000-000000000001','فرع المطعم','Restaurant Branch','Asia/Gaza',true,true);
+INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,service_area,is_published,accepts_dine_in) VALUES
+ ('d1300000-0000-4000-8000-000000000001','d1200000-0000-4000-8000-000000000001','فرع المطعم','Restaurant Branch','Asia/Gaza','gaza',true,true);
 
 -- New branches must not expose dine-in until an authorized manager enables it.
 INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published) VALUES
