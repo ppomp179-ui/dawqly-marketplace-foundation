@@ -25,12 +25,12 @@ INSERT INTO public.restaurant_memberships(restaurant_id, user_id, role) VALUES
 
 INSERT INTO public.branches(
   id, restaurant_id, name_ar, name_en, public_address_ar, public_address_en,
-  timezone, is_published, accepts_dine_in
+  timezone, service_area, is_published, accepts_dine_in
 ) VALUES
   ('e3000000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000001',
-   'الفرع الرئيسي', 'Main Branch', 'غزة', 'Gaza', 'Asia/Gaza', true, true),
+   'الفرع الرئيسي', 'Main Branch', 'غزة', 'Gaza', 'Asia/Gaza', 'gaza', true, true),
   ('e3000000-0000-4000-8000-000000000002', 'e2000000-0000-4000-8000-000000000002',
-   'فرع آخر', 'Other Branch', 'غزة', 'Gaza', 'Asia/Gaza', true, false);
+   'فرع آخر', 'Other Branch', 'غزة', 'Gaza', 'Asia/Gaza', 'north-gaza', true, false);
 
 INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
   ('e4000000-0000-4000-8000-000000000001', 'e2000000-0000-4000-8000-000000000001', 'وجبات', 'Meals', true),

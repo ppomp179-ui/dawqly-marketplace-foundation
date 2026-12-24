@@ -8,8 +8,8 @@ INSERT INTO auth.users(id,email,is_anonymous) VALUES
 INSERT INTO public.restaurants(id,slug,name_ar,name_en,currency_code,is_published) VALUES
  ('e1200000-0000-4000-8000-000000000001','ingredient-checkout-test','مطعم المكونات','Ingredient Checkout Test','ILS',true);
 
-INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,is_published,accepts_dine_in) VALUES
- ('e1300000-0000-4000-8000-000000000001','e1200000-0000-4000-8000-000000000001','الفرع الرئيسي','Main Branch','Asia/Gaza',true,true);
+INSERT INTO public.branches(id,restaurant_id,name_ar,name_en,timezone,service_area,is_published,accepts_dine_in) VALUES
+ ('e1300000-0000-4000-8000-000000000001','e1200000-0000-4000-8000-000000000001','الفرع الرئيسي','Main Branch','Asia/Gaza','gaza',true,true);
 
 INSERT INTO public.delivery_zones(id,restaurant_id,branch_id,name_ar,name_en,delivery_fee,minimum_order,is_published) VALUES
  ('e1350000-0000-4000-8000-000000000001','e1200000-0000-4000-8000-000000000001','e1300000-0000-4000-8000-000000000001','المنطقة الأولى','Zone One',2,0,true);

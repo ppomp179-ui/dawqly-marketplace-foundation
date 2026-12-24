@@ -31,7 +31,7 @@ const LIVE_CHECKOUT_ENABLED =
   });
 
 export function PublicRestaurantDetail({ slug }: { slug: string }) {
-  const { t, locale } = useLocale();
+  const { t, locale, locationId } = useLocale();
   const [data, setData] = useState<LoadedRestaurant | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<"configuration" | "request" | null>(null);
@@ -68,7 +68,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       return () => controller.abort();
     }
 
-    fetchPublishedRestaurantBySlug(slug, { signal: controller.signal })
+    fetchPublishedRestaurantBySlug(slug, {
+      signal: controller.signal,
+      serviceArea: locationId,
+    })
       .then(async (restaurant) => {
         if (!restaurant) return null;
         const catalog = await fetchPublishedRestaurantCatalog(
@@ -77,6 +80,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
           {
             page: 0,
             pageSize: MENU_PAGE_SIZE,
+            serviceArea: locationId,
             signal: controller.signal,
           },
         );
@@ -102,7 +106,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       menuRequestRef.current?.abort();
       menuRequestRef.current = null;
     };
-  }, [slug, retry]);
+  }, [locationId, slug, retry]);
 
   const isArabic = locale === "ar";
   const restaurantName = data ? (isArabic ? data.restaurant.name_ar : data.restaurant.name_en) : "";
@@ -143,6 +147,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
 
   function onAddLiveCartItem(menuItemId: string) {
     if (!data || !LIVE_CHECKOUT_ENABLED || typeof window === "undefined") return;
+    if (data.catalog.branches.length === 0) return;
     const item = data.catalog.menuItems.find((entry) => entry.id === menuItemId);
     if (!item || !item.is_available) return;
     const selected = selectedOptionIds[menuItemId] ?? [];
@@ -223,6 +228,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
         {
           page: nextPage,
           pageSize: MENU_PAGE_SIZE,
+          serviceArea: locationId,
           signal: controller.signal,
         },
       );
@@ -633,7 +639,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         <Button
                           type="button"
                           className="mt-5 w-full"
-                          disabled={!item.is_available}
+                          disabled={!item.is_available || data.catalog.branches.length === 0}
                           onClick={() => onAddLiveCartItem(item.id)}
                         >
                           {isArabic ? "إضافة إلى السلة" : "Add to cart"}

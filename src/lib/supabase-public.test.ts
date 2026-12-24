@@ -161,6 +161,15 @@ describe("public catalog client", () => {
       });
     });
 
+    it("filters restaurant discovery through published branches in the selected service area", async () => {
+      fetchMock.mockResolvedValue(jsonResponse([VALID_RECORD]));
+      await fetchPublishedRestaurants({ serviceArea: "north-gaza" });
+      const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("select")).toContain("branches!inner(service_area)");
+      expect(url.searchParams.get("branches.is_published")).toBe("eq.true");
+      expect(url.searchParams.get("branches.service_area")).toBe("eq.north-gaza");
+    });
+
     it("removes trailing slashes from the project URL", async () => {
       vi.stubEnv("VITE_SUPABASE_URL", "https://example.supabase.co///");
       fetchMock.mockResolvedValue(jsonResponse([]));
@@ -301,6 +310,7 @@ describe("public catalog client", () => {
           public_address_ar: "وسط المدينة",
           public_address_en: "City centre",
           timezone: "Asia/Gaza",
+          service_area: "gaza",
           is_published: true,
           accepts_dine_in: true,
         },
@@ -469,6 +479,7 @@ describe("public catalog client", () => {
         minimum_order: "20.00",
       });
       expect(catalog.branches).toHaveLength(1);
+      expect(catalog.branches[0]?.service_area).toBe("gaza");
       expect(catalog.branches[0]?.accepts_dine_in).toBe(true);
       expect(catalog.categories[0]?.name_ar).toBe("بيتزا");
       expect(catalog.menuItems).toHaveLength(1);
@@ -602,6 +613,15 @@ describe("public catalog client", () => {
         }),
       ).rejects.toMatchObject({ name: "PublicCatalogError" });
       expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it("filters branch details by the selected service area", async () => {
+      mockCatalogRows();
+      await fetchPublishedRestaurantCatalog(restaurantId, "ILS", { serviceArea: "gaza" });
+      const branchRequest = fetchMock.mock.calls
+        .map(([input]) => (input instanceof URL ? input : new URL(String(input))))
+        .find((url) => url.pathname === "/rest/v1/branches");
+      expect(branchRequest?.searchParams.get("service_area")).toBe("eq.gaza");
     });
 
     it("rejects invalid restaurant identifiers before making network requests", async () => {
@@ -799,6 +819,19 @@ describe("public catalog client", () => {
       expect(url.searchParams.get("is_published")).toBe("eq.true");
       expect(url.searchParams.get("limit")).toBe("1");
       expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Range: "0-0" });
+    });
+
+    it("returns null when no published branch serves the selected service area", async () => {
+      fetchMock.mockResolvedValue(jsonResponse([]));
+
+      await expect(
+        fetchPublishedRestaurantBySlug("demo-restaurant", { serviceArea: "north-gaza" }),
+      ).resolves.toBeNull();
+
+      const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("select")).toContain("branches!inner(service_area)");
+      expect(url.searchParams.get("branches.is_published")).toBe("eq.true");
+      expect(url.searchParams.get("branches.service_area")).toBe("eq.north-gaza");
     });
 
     it("returns null when the slug is not publicly visible", async () => {

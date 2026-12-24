@@ -1,4 +1,5 @@
 import { isCatalogImagePath } from "@/lib/catalog-image-storage";
+import { isLocationId, type LocationId } from "@/lib/i18n";
 import type { AuthConfig } from "@/lib/auth-client";
 import {
   getTrustedSupabaseOrigin,
@@ -41,6 +42,7 @@ export type WorkspaceBranch = {
   public_address_ar: string;
   public_address_en: string;
   timezone: string;
+  service_area: LocationId | null;
   is_published: boolean;
   accepts_dine_in: boolean;
 };
@@ -166,6 +168,7 @@ export type BranchInput = {
   public_address_ar?: string;
   public_address_en?: string;
   timezone?: string;
+  service_area?: LocationId;
   is_published?: boolean;
   accepts_dine_in?: boolean;
 };
@@ -441,6 +444,8 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     !isText(value["public_address_ar"], 500) ||
     !isText(value["public_address_en"], 500) ||
     !isText(value["timezone"], 64) ||
+    (value["service_area"] !== null &&
+      (typeof value["service_area"] !== "string" || !isLocationId(value["service_area"]))) ||
     typeof value["is_published"] !== "boolean" ||
     typeof value["accepts_dine_in"] !== "boolean"
   ) {
@@ -454,6 +459,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     public_address_ar: value["public_address_ar"],
     public_address_en: value["public_address_en"],
     timezone: value["timezone"],
+    service_area: value["service_area"] as LocationId | null,
     is_published: value["is_published"],
     accepts_dine_in: value["accepts_dine_in"],
   };
@@ -1043,7 +1049,7 @@ export async function fetchRestaurantWorkspace(
           "branches",
           {
             select:
-              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published,accepts_dine_in",
+              "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,service_area,is_published,accepts_dine_in",
             ...baseFilters,
             order: "name_ar.asc,id.asc",
             limit: String(RECORD_LIMIT),
@@ -1285,6 +1291,13 @@ function validateAddress(value: string | undefined, label: string): string {
   return address;
 }
 
+function validateBranchServiceArea(value: string | undefined): LocationId {
+  if (!value || !isLocationId(value)) {
+    throw new RestaurantWorkspaceError("A valid branch service area is required.", "invalid");
+  }
+  return value;
+}
+
 export async function createWorkspaceBranch(
   config: RestaurantWorkspaceConfig,
   restaurantId: string,
@@ -1299,12 +1312,13 @@ export async function createWorkspaceBranch(
   const addressAr = validateAddress(input.public_address_ar, "Arabic branch address");
   const addressEn = validateAddress(input.public_address_en, "English branch address");
   const timezone = validateTimezone(input.timezone ?? "Asia/Gaza");
+  const serviceArea = validateBranchServiceArea(input.service_area);
   const payload = await request(
     config,
     "branches",
     {
       select:
-        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,service_area,is_published,accepts_dine_in",
     },
     {
       method: "POST",
@@ -1315,6 +1329,7 @@ export async function createWorkspaceBranch(
         public_address_ar: addressAr,
         public_address_en: addressEn,
         timezone,
+        service_area: serviceArea,
         is_published: input.is_published ?? false,
         accepts_dine_in: input.accepts_dine_in ?? false,
       },
@@ -1355,6 +1370,9 @@ export async function updateWorkspaceBranch(
     body["public_address_en"] = validateAddress(patch.public_address_en, "English branch address");
   }
   if (patch.timezone !== undefined) body["timezone"] = validateTimezone(patch.timezone);
+  if (patch.service_area !== undefined) {
+    body["service_area"] = validateBranchServiceArea(patch.service_area);
+  }
   if (patch.is_published !== undefined) body["is_published"] = patch.is_published;
   if (patch.accepts_dine_in !== undefined) body["accepts_dine_in"] = patch.accepts_dine_in;
   if (Object.keys(body).length === 0) {
@@ -1367,7 +1385,7 @@ export async function updateWorkspaceBranch(
       id: `eq.${branchId}`,
       restaurant_id: `eq.${restaurantId}`,
       select:
-        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,is_published",
+        "id,restaurant_id,name_ar,name_en,public_address_ar,public_address_en,timezone,service_area,is_published,accepts_dine_in",
     },
     { method: "PATCH", body },
     fetcher,

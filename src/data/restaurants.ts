@@ -1,4 +1,4 @@
-import type { CurrencyCode, LocalizedText } from "@/lib/i18n";
+import type { CurrencyCode, LocalizedText, LocationId } from "@/lib/i18n";
 
 export const categoryIds = ["burgers", "pizza", "grills", "sweets", "coffee", "healthy"] as const;
 export type CategoryId = (typeof categoryIds)[number];
@@ -18,6 +18,7 @@ export type Restaurant = {
   cuisine: LocalizedText;
   description: LocalizedText;
   currency: CurrencyCode;
+  serviceArea: LocationId;
   image: string;
   imageAlt: LocalizedText;
   prepMin: number;
@@ -65,6 +66,7 @@ export const categories: Array<{
 export const restaurants: Restaurant[] = [
   {
     slug: "sofrat-al-balad",
+    serviceArea: "gaza",
     name: { ar: "سُفرة البلد", en: "Sofrat Al Balad" },
     category: "grills",
     cuisine: { ar: "مشاوي ومازة", en: "Grills & mezze" },
@@ -125,6 +127,7 @@ export const restaurants: Restaurant[] = [
   },
   {
     slug: "ajeena",
+    serviceArea: "north-gaza",
     name: { ar: "عجينة", en: "Ajeena" },
     category: "pizza",
     cuisine: { ar: "بيتزا وفرن", en: "Pizza & oven" },
@@ -182,6 +185,7 @@ export const restaurants: Restaurant[] = [
   },
   {
     slug: "dukan-burger",
+    serviceArea: "deir-al-balah",
     name: { ar: "برجر دكان", en: "Dukan Burger" },
     category: "burgers",
     cuisine: { ar: "برجر وبطاطا", en: "Burgers & fries" },
@@ -245,6 +249,7 @@ export const restaurants: Restaurant[] = [
   },
   {
     slug: "sugar-and-sesame",
+    serviceArea: "gaza",
     name: { ar: "سكر وسمسم", en: "Sugar & Sesame" },
     category: "sweets",
     cuisine: { ar: "حلويات شرقية ومعاصرة", en: "Eastern & modern sweets" },
@@ -305,6 +310,7 @@ export const restaurants: Restaurant[] = [
   },
   {
     slug: "raseef-seven",
+    serviceArea: "north-gaza",
     name: { ar: "رصيف ٧", en: "Raseef 7" },
     category: "coffee",
     cuisine: { ar: "قهوة مختصة ومخبوزات", en: "Specialty coffee & bakes" },
@@ -365,6 +371,7 @@ export const restaurants: Restaurant[] = [
   },
   {
     slug: "khudar-and-dar",
+    serviceArea: "deir-al-balah",
     name: { ar: "خضار ودار", en: "Khudar & Dar" },
     category: "healthy",
     cuisine: { ar: "سلطات وأطباق متوازنة", en: "Salads & balanced plates" },

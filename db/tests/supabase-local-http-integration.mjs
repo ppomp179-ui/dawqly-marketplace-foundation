@@ -535,6 +535,44 @@ seed({
     "anonymous catalog returns published tenants",
   );
   assert(!slugs.includes("http-tenant-c-draft"), "anonymous catalog hides unpublished tenant");
+
+  const gazaDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.gaza&order=slug.asc",
+  );
+  assert(
+    gazaDirectory.status === 200 &&
+      Array.isArray(gazaDirectory.json) &&
+      gazaDirectory.json.length === 1 &&
+      gazaDirectory.json[0]?.slug === "http-tenant-a" &&
+      gazaDirectory.json[0]?.branches?.[0]?.service_area === "gaza",
+    "PostgREST filters published restaurant discovery to Gaza branches",
+    `HTTP ${gazaDirectory.status}, slugs ${Array.isArray(gazaDirectory.json) ? gazaDirectory.json.map((row) => row.slug).join(",") : "invalid"}`,
+  );
+
+  const northGazaDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.north-gaza&order=slug.asc",
+  );
+  assert(
+    northGazaDirectory.status === 200 &&
+      Array.isArray(northGazaDirectory.json) &&
+      northGazaDirectory.json.length === 1 &&
+      northGazaDirectory.json[0]?.slug === "http-tenant-b" &&
+      northGazaDirectory.json[0]?.branches?.[0]?.service_area === "north-gaza",
+    "PostgREST filters published restaurant discovery to North Gaza branches",
+    `HTTP ${northGazaDirectory.status}, slugs ${Array.isArray(northGazaDirectory.json) ? northGazaDirectory.json.map((row) => row.slug).join(",") : "invalid"}`,
+  );
+
+  const deirDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.deir-al-balah",
+  );
+  assert(
+    deirDirectory.status === 200 &&
+      Array.isArray(deirDirectory.json) &&
+      deirDirectory.json.length === 0,
+    "PostgREST does not leak restaurants without a branch in the selected service area",
+    `HTTP ${deirDirectory.status}, rows ${Array.isArray(deirDirectory.json) ? deirDirectory.json.length : "invalid"}`,
+  );
+
   const memberships = await http("/rest/v1/restaurant_memberships?select=user_id");
   assert(
     memberships.status >= 400 || (Array.isArray(memberships.json) && memberships.json.length === 0),
