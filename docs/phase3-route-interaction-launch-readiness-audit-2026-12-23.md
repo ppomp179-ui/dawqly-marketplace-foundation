@@ -198,7 +198,6 @@ This audit document does not apply migrations, create merchant data, enable live
 
 Current detailed snapshot: [verified project state after PR #121](verified-project-state-2026-12-24-after-pr121.md).
 
-
 ## Current route and interaction verification — 24 December 2026 after PR #134
 
 Main: `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
@@ -215,4 +214,3 @@ Main: `92e782a18dc6bbd416b59baacd71de04966a7ed4`.
 - Staging Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings pending human exception/security sign-off; no critical-severity findings were returned by the latest scan.
 
 The detailed latest inventory and release blockers are recorded in [verified-project-state-2026-12-24-after-pr134.md](verified-project-state-2026-12-24-after-pr134.md). Keep live checkout, guest checkout and payment flags OFF; do not call the project Production-ready.
-
