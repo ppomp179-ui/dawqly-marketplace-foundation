@@ -1,6 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
@@ -18,7 +18,6 @@ const pagePaths = [
 
 describe("DAWQLY route render smoke tests", () => {
   afterEach(() => {
-    cleanup();
     window.localStorage.clear();
     vi.unstubAllEnvs();
   });
@@ -40,9 +39,11 @@ describe("DAWQLY route render smoke tests", () => {
       },
     });
 
-    render(<RouterProvider router={router} />);
+    await router.load();
+    const markup = renderToStaticMarkup(<RouterProvider router={router} />);
 
-    expect(await screen.findByRole("main")).toBeInTheDocument();
-    expect(screen.getAllByRole("heading", { level: 1 }).length).toBeGreaterThan(0);
+    expect(markup).toContain("<main");
+    expect(markup).toMatch(/<h1\b/);
+    expect(markup).toContain("DAWQLY");
   });
 });
