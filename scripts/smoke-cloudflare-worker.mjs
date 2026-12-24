@@ -28,7 +28,7 @@ async function serveStaticAsset(request) {
   }
 
   const filePath = resolve(publicDirectory, relativePath);
-  if (!filePath.startsWith(\`\${publicDirectory}/\`)) {
+  if (!filePath.startsWith(`${publicDirectory}/`)) {
     return new Response("Forbidden", { status: 403 });
   }
 
@@ -67,7 +67,7 @@ async function main() {
 
   async function request(path, expectedStatus, expectHtml = false) {
     const response = await worker.fetch(
-      new Request(\`https://dawqly-preview-smoke.invalid\${path}\`, {
+      new Request(`https://dawqly-preview-smoke.invalid${path}`, {
         headers: { accept: "text/html" },
       }),
       env,
@@ -75,12 +75,12 @@ async function main() {
     );
     const body = await response.text();
     if (response.status !== expectedStatus) {
-      throw new Error(\`\${path}: expected HTTP \${expectedStatus}, received \${response.status}.\`);
+      throw new Error(`${path}: expected HTTP ${expectedStatus}, received ${response.status}.`);
     }
-    if (!body.length) throw new Error(\`\${path}: response body is empty.\`);
+    if (!body.length) throw new Error(`${path}: response body is empty.`);
     const contentType = response.headers.get("content-type") ?? "";
     if (expectHtml && !contentType.includes("text/html")) {
-      throw new Error(\`\${path}: expected HTML, received \${contentType}.\`);
+      throw new Error(`${path}: expected HTML, received ${contentType}.`);
     }
     return { response, body, contentType };
   }
@@ -107,7 +107,7 @@ async function main() {
     ];
     for (const [name, value] of requiredHeaders) {
       if (!(response.headers.get(name) ?? "").includes(value)) {
-        throw new Error(\`\${route}: missing or incorrect \${name} header.\`);
+        throw new Error(`${route}: missing or incorrect ${name} header.`);
       }
     }
   }
@@ -127,7 +127,7 @@ async function main() {
     if (asset.endsWith(".js")) javascriptAssets += 1;
     if (asset.endsWith(".css")) stylesheetAssets += 1;
     if (result.contentType.includes("text/html")) {
-      throw new Error(\`\${asset}: an asset request returned HTML.\`);
+      throw new Error(`${asset}: an asset request returned HTML.`);
     }
   }
   if (javascriptAssets === 0 || stylesheetAssets === 0) {
@@ -157,7 +157,7 @@ async function main() {
   await request("/__dawqly_missing_route_smoke_test__", 404, true);
 
   console.log(
-    \`Cloudflare Worker smoke test passed: \${routes.length} SSR routes, \${assets.size} referenced assets, \${publicAssets.length} PWA/static assets, 404 boundary and security headers.\`,
+    `Cloudflare Worker smoke test passed: ${routes.length} SSR routes, ${assets.size} referenced assets, ${publicAssets.length} PWA/static assets, 404 boundary and security headers.`,
   );
 }
 
