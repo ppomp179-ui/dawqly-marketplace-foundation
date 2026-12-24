@@ -47,9 +47,6 @@ const RESTAURANT = {
   menuItems: [],
 };
 
-
-import type { RestaurantOrder } from "@/lib/restaurant-orders";
-
 const DELIVERY_ORDER: RestaurantOrder = {
   id: ORDER_ID,
   restaurant_id: RESTAURANT_ID,
