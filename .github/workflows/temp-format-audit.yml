@@ -1,0 +1,42 @@
+name: Temporary DAWQLY audit formatter
+
+on:
+  push:
+    branches:
+      - docs/verified-state-2026-12-24-after-pr134
+    paths:
+      - "docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md"
+
+permissions:
+  contents: write
+
+jobs:
+  format-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out documentation branch
+        uses: actions/checkout@v4
+        with:
+          ref: docs/verified-state-2026-12-24-after-pr134
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+      - name: Format audit using repository Prettier
+        run: bunx prettier --write docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md
+      - name: Commit formatting
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Audit already formatted."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md
+          git commit -m "style: format current route readiness audit"
+          git pull --rebase origin docs/verified-state-2026-12-24-after-pr134
+          git push origin HEAD:docs/verified-state-2026-12-24-after-pr134
