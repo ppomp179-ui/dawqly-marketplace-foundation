@@ -1,0 +1,32 @@
+name: Temporary audit document formatting
+
+on:
+  pull_request:
+    paths:
+      - "docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md"
+      - ".github/workflows/format-audit-document.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  format-audit-document:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Format audit document with repository Prettier
+        run: |
+          bunx prettier --write docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md
+          echo "----- FORMATTED_AUDIT_START -----"
+          cat docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md
+          echo "----- FORMATTED_AUDIT_END -----"
