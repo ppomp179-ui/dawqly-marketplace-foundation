@@ -512,6 +512,38 @@ describe("restaurant workspace feature gate and data adapter", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it.each(["khan-yunis", "rafah"] as const)(
+    "accepts the %s governorate in authenticated branch creation",
+    async (serviceArea) => {
+      const branch: WorkspaceBranch = {
+        id: "a1000000-0000-4000-8000-000000000099",
+        restaurant_id: RESTAURANT_ID,
+        name_ar: "فرع تجريبي",
+        name_en: "Test branch",
+        public_address_ar: "",
+        public_address_en: "",
+        timezone: "Asia/Gaza",
+        service_area: serviceArea,
+        is_published: false,
+        accepts_dine_in: false,
+      };
+      const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([branch]));
+
+      await expect(
+        createWorkspaceBranch(
+          CONFIG,
+          RESTAURANT_ID,
+          { name_ar: "فرع تجريبي", name_en: "Test branch", service_area: serviceArea },
+          fetcher,
+        ),
+      ).resolves.toEqual(branch);
+      expect(JSON.parse(String(fetcher.mock.calls[0]?.[1]?.body))).toMatchObject({
+        restaurant_id: RESTAURANT_ID,
+        service_area: serviceArea,
+      });
+    },
+  );
+
   it("rejects invalid branch timezone and oversized address before network access", async () => {
     const fetcher = vi.fn<typeof fetch>();
     await expect(
