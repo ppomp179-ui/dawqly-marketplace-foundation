@@ -48,7 +48,7 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 ## Next release sequence
 
-1. Finish the post-merge main CI run for PR #118 and preserve the exact tested main commit.
+1. Preserve the verified main commit and keep CI green. The post-merge CI and Cloudflare compatibility dry run for PR #118 are already successful; the next deployment gate is the explicitly approved demo-only Cloudflare Preview.
 2. Configure the Cloudflare Preview credential through secure account settings, never through chat or committed files; explicitly deploy only the demo-mode Preview.
 3. Run browser/mobile acceptance against Preview and hosted Staging using synthetic identities and a synthetic restaurant: public discovery for all five governorates, branch/menu editing, image upload boundaries, customer auth, delivery and dine-in checkout, price-tampering rejection, idempotency, order lifecycle, audit logs and manual-transfer review.
 4. Review the 11 Staging SECURITY DEFINER Advisor warnings with the function-by-function authorization test results; rehearse backup/restore and the full forward/rollback sequence.
@@ -183,7 +183,8 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - [ ] Specify the 3D/AR product experience, asset format, device support and accessibility fallback.
 - [ ] Create approved 3D models/photography for a limited set of pilot menu items.
 - [ ] Build a mobile-first viewer with fast-loading fallback and no impact on normal menu/checkout.
-- [ ] Select a preview host, configure public Supabase URL/publishable key, HTTPS and secure server-side secrets.
+- [x] Select Cloudflare Workers as the hosting target and add a gated demo-only Preview workflow.
+- [ ] Configure the user-owned deploy token through GitHub Actions Secrets, deploy the demo Preview, and verify HTTPS, routes, PWA, logs and rollback. Do not put secrets in the client bundle.
 - [ ] Complete mobile, weak-network, accessibility, privacy and security acceptance.
 - [ ] Recruit a small approved Gaza pilot group; define restaurant onboarding, support, training and incident response.
 - [ ] Track order acceptance latency, completion/cancellation rate, catalogue accuracy, support load and uptime.
