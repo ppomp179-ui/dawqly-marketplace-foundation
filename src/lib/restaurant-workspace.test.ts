@@ -469,7 +469,12 @@ describe("restaurant workspace feature gate and data adapter", () => {
       accepts_dine_in: true,
     });
 
-    const published = { ...branch, service_area: "gaza" as const, is_published: true, accepts_dine_in: false };
+    const published = {
+      ...branch,
+      service_area: "gaza" as const,
+      is_published: true,
+      accepts_dine_in: false,
+    };
     const updateFetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(jsonResponse([published]));
     await expect(
       updateWorkspaceBranch(

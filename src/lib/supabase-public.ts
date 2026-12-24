@@ -106,7 +106,9 @@ export async function fetchPublishedRestaurants(
 ): Promise<PublicRestaurantRecord[]> {
   const serviceArea = options?.serviceArea;
   if (serviceArea !== undefined && !isLocationId(serviceArea)) {
-    throw new PublicCatalogError("A valid service area is required to read the restaurant directory.");
+    throw new PublicCatalogError(
+      "A valid service area is required to read the restaurant directory.",
+    );
   }
   const filters: Record<string, string> = { is_published: "eq.true" };
   const select =
@@ -678,7 +680,9 @@ export async function fetchPublishedRestaurantCatalog(
   const restaurantFilter = { restaurant_id: `eq.${restaurantId}` };
   const serviceArea = options?.serviceArea;
   if (serviceArea !== undefined && !isLocationId(serviceArea)) {
-    throw new PublicCatalogError("A valid service area is required to read the restaurant catalogue.");
+    throw new PublicCatalogError(
+      "A valid service area is required to read the restaurant catalogue.",
+    );
   }
   const selectedMenuItemIds =
     options?.menuItemIds === undefined ? null : normalizeCartMenuItemIds(options.menuItemIds);

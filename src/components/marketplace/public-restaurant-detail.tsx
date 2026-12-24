@@ -595,7 +595,9 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                         type="checkbox"
                                         className="size-4 shrink-0 accent-primary"
                                         checked={isSelected}
-                                        disabled={!item.is_available || data.catalog.branches.length === 0}
+                                        disabled={
+                            !item.is_available || data.catalog.branches.length === 0
+                          }
                                         onChange={(event) =>
                                           toggleRemovedIngredient(
                                             item.id,

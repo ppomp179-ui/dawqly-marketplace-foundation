@@ -5,10 +5,9 @@ import { filterRestaurants } from "@/lib/marketplace";
 
 describe("restaurant service-area filtering", () => {
   it("returns only demo restaurants assigned to each selected Gaza area", () => {
-    expect(filterRestaurants(restaurants, { serviceArea: "gaza" }).map((item) => item.slug)).toEqual([
-      "sofrat-al-balad",
-      "sugar-and-sesame",
-    ]);
+    expect(
+      filterRestaurants(restaurants, { serviceArea: "gaza" }).map((item) => item.slug),
+    ).toEqual(["sofrat-al-balad", "sugar-and-sesame"]);
     expect(
       filterRestaurants(restaurants, { serviceArea: "north-gaza" }).map((item) => item.slug),
     ).toEqual(["ajeena", "raseef-seven"]);

@@ -48,7 +48,12 @@ export function PublicRestaurantDirectory({ initialQuery = "" }: { initialQuery?
       return () => controller.abort();
     }
 
-    fetchPublishedRestaurants({ page: 0, pageSize: PAGE_SIZE, serviceArea: locationId, signal: controller.signal })
+    fetchPublishedRestaurants({
+      page: 0,
+      pageSize: PAGE_SIZE,
+      serviceArea: locationId,
+      signal: controller.signal,
+    })
       .then((rows) => {
         if (!active) return;
         setRestaurants(rows);
