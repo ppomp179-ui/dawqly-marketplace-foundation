@@ -14,7 +14,7 @@ INSERT INTO public.branches(
   ('f3300000-0000-4000-8000-000000000001', 'f3200000-0000-4000-8000-000000000001', 'فرع غزة', 'Gaza Branch', 'gaza', true),
   ('f3300000-0000-4000-8000-000000000002', 'f3200000-0000-4000-8000-000000000002', 'فرع الشمال', 'North Branch', 'north-gaza', true),
   ('f3300000-0000-4000-8000-000000000003', 'f3200000-0000-4000-8000-000000000003', 'فرع دير البلح', 'Deir Branch', 'deir-al-balah', true),
-  ('f3300000-0000-4000-8000-000000000004', 'f3200000-0000-4000-8000-000000000004', 'فرع قديم', 'Legacy Branch', NULL, true);
+  ('f3300000-0000-4000-8000-000000000004', 'f3200000-0000-4000-8000-000000000004', 'فرع قديم', 'Legacy Branch', NULL, false);
 
 DO $service_area$
 DECLARE
@@ -36,6 +36,19 @@ BEGIN
     RAISE EXCEPTION 'Unsupported service area values must be rejected';
   END IF;
 
+  v_rejected := false;
+  BEGIN
+    UPDATE public.branches
+    SET is_published = true
+    WHERE id = 'f3300000-0000-4000-8000-000000000004';
+  EXCEPTION WHEN check_violation THEN
+    v_rejected := true;
+  END;
+
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'An unclassified branch must not be published or re-published';
+  END IF;
+
   IF (
     SELECT count(*)
     FROM public.branches
@@ -53,8 +66,9 @@ BEGIN
     SELECT 1 FROM public.branches
     WHERE id = 'f3300000-0000-4000-8000-000000000004'
       AND service_area IS NULL
+      AND NOT is_published
   ) THEN
-    RAISE EXCEPTION 'Legacy unclassified branches must remain nullable until verified';
+    RAISE EXCEPTION 'Legacy unclassified branches must remain unpublished until verified';
   END IF;
 
   IF NOT EXISTS (
@@ -64,6 +78,16 @@ BEGIN
       AND indexname = 'branches_service_area_publication_idx'
   ) THEN
     RAISE EXCEPTION 'Service-area discovery index is missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_constraint
+    WHERE conrelid = 'public.branches'::regclass
+      AND conname = 'branches_published_service_area_required'
+      AND NOT convalidated
+  ) THEN
+    RAISE EXCEPTION 'Published branch area guard must be installed and preserve unclassified legacy rows';
   END IF;
 END
 $service_area$;

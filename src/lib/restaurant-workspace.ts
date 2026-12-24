@@ -444,8 +444,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     !isText(value["public_address_ar"], 500) ||
     !isText(value["public_address_en"], 500) ||
     !isText(value["timezone"], 64) ||
-    (value["service_area"] !== undefined &&
-      value["service_area"] !== null &&
+    (value["service_area"] !== null &&
       (typeof value["service_area"] !== "string" || !isLocationId(value["service_area"]))) ||
     typeof value["is_published"] !== "boolean" ||
     typeof value["accepts_dine_in"] !== "boolean"
@@ -460,8 +459,7 @@ function parseBranch(value: Record<string, unknown>, restaurantId: string): Work
     public_address_ar: value["public_address_ar"],
     public_address_en: value["public_address_en"],
     timezone: value["timezone"],
-    service_area:
-      value["service_area"] === undefined ? null : (value["service_area"] as LocationId | null),
+    service_area: value["service_area"] as LocationId | null,
     is_published: value["is_published"],
     accepts_dine_in: value["accepts_dine_in"],
   };

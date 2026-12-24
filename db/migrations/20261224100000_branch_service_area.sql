@@ -12,11 +12,15 @@ ALTER TABLE public.branches
     OR service_area IN ('gaza', 'north-gaza', 'deir-al-balah')
   );
 
+ALTER TABLE public.branches
+  ADD CONSTRAINT branches_published_service_area_required
+  CHECK (NOT is_published OR service_area IS NOT NULL) NOT VALID;
+
 CREATE INDEX branches_service_area_publication_idx
   ON public.branches (service_area, restaurant_id)
   WHERE is_published AND service_area IS NOT NULL;
 
 COMMENT ON COLUMN public.branches.service_area IS
-  'Canonical Gaza service area: gaza, north-gaza, or deir-al-balah. NULL means not yet classified and is excluded from area-filtered public discovery.';
+  'Canonical Gaza service area: gaza, north-gaza, or deir-al-balah. NULL legacy rows stay outside discovery; new or changed published branches must have a service area.';
 
 COMMIT;

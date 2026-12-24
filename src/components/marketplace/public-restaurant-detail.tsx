@@ -595,9 +595,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                                         type="checkbox"
                                         className="size-4 shrink-0 accent-primary"
                                         checked={isSelected}
-                                        disabled={
-                            !item.is_available || data.catalog.branches.length === 0
-                          }
+                                        disabled={!item.is_available}
                                         onChange={(event) =>
                                           toggleRemovedIngredient(
                                             item.id,
@@ -641,7 +639,7 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
                         <Button
                           type="button"
                           className="mt-5 w-full"
-                          disabled={!item.is_available}
+                          disabled={!item.is_available || data.catalog.branches.length === 0}
                           onClick={() => onAddLiveCartItem(item.id)}
                         >
                           {isArabic ? "إضافة إلى السلة" : "Add to cart"}

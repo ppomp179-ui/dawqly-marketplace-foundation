@@ -487,8 +487,7 @@ function isPublicBranchRecord(value: unknown): value is PublicBranchRecord {
     typeof value["public_address_ar"] === "string" &&
     typeof value["public_address_en"] === "string" &&
     isNonEmptyString(value["timezone"]) &&
-    (value["service_area"] === undefined ||
-      value["service_area"] === null ||
+    (value["service_area"] === null ||
       (typeof value["service_area"] === "string" && isLocationId(value["service_area"]))) &&
     typeof value["accepts_dine_in"] === "boolean" &&
     value["is_published"] === true
