@@ -2,13 +2,13 @@
 
 **Audit date:** 2026-12-24
 
-**Audit base:** `main` after PR #118 — `307af8c43f9e6ee12441f877280bfe04762e40f3`
+**Audit base:** `main` after PR #121 — `ff81199c4071a929a2e05df97fda730dd02ceac4`
 
 **Purpose:** distinguish working prototype interactions, guarded live integrations, and remaining launch blockers. This is an engineering audit and test plan, not proof of hosted end-to-end acceptance.
 
 ## Executive result
 
-DAWQLY has eight declared routes, bilingual Arabic-first RTL/English LTR UI, local demo browsing/cart, public Supabase catalogue reads, customer account/order-history UI, restaurant workspace/order queue, platform-admin moderation, PWA shell/offline fallback and a manual bank/e-wallet transfer foundation. PRs #104–#106 merged the database/API/operations UI; PR #108's bounded receipt upload is included in the foundation merge. PRs #109/#110 cover all eight routes and the unknown-route 404 boundary; PR #112 covers footer links/anchors. PR #116 added all five official Gaza Strip governorates to branch-level discovery and hosted Staging. PR #117 fixed the synthetic checkout-versus-price-edit test so its row-lock wait stays below the authenticated PostgREST statement timeout. PR #118 replaces the unavailable partner-onboarding disabled button with an accessible status message and tests the real exploration link.
+DAWQLY has eight declared routes, bilingual Arabic-first RTL/English LTR UI, local demo browsing/cart, public Supabase catalogue reads, customer account/order-history UI, restaurant workspace/order queue, platform-admin moderation, PWA shell/offline fallback and a manual bank/e-wallet transfer foundation. PRs #104–#106 merged the database/API/operations UI; PR #108's bounded receipt upload is included in the foundation merge. PRs #109/#110 cover all eight routes and the unknown-route 404 boundary; PR #112 covers footer links/anchors. PR #116 added all five official Gaza Strip governorates to branch-level discovery and hosted Staging. PR #117 fixed the synthetic checkout-versus-price-edit test so its row-lock wait stays below the authenticated PostgREST statement timeout. PR #118 replaces the unavailable partner-onboarding disabled button with an accessible status message and tests the real exploration link. PR #120 adds SSR render checks for all eight routes; PR #121 checks rendered anchors for usable href values and resolves same-origin links against the actual route tree.
 
 The public demo dataset is explicitly fictional. Live catalogue, Auth, guest checkout, order history, restaurant operations, live checkout and transfer payment remain behind independent opt-in gates. Guarded screens explain why a feature is unavailable; no demo action creates a real order or payment. This is a tested engineering foundation, not yet a live marketplace.
 
@@ -183,3 +183,17 @@ Main head after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 ## No-change boundary
 
 This audit document does not apply migrations, create merchant data, enable live checkout, merge code, or deploy the site. The three payment migrations and the five-governorate expansion were applied to Staging only. Production remains unchanged.
+
+## Final code and hosted-security verification — 24 December 2026
+
+- Main after PR #121: ff81199c4071a929a2e05df97fda730dd02ceac4.
+- PR #120 post-merge main CI passed 45 test files / 343 tests; its Cloudflare Workers compatibility dry-run also passed.
+- PR #121 added rendered-link integrity assertions. All rendered anchors must have non-empty href values, and all same-origin paths must match a declared route rather than fall through to the root 404. PR #121 CI and Cloudflare dry-run passed before merge.
+- Direct hosted execution of db/tests/security-definer-rpc-review.sql against DAWQLY-Staging returned an explicit PASS. The script checks 20 SECURITY DEFINER routines and negative authorization boundaries inside one transaction ending in ROLLBACK; it leaves no test records or objects behind.
+- Staging Advisor still shows 11 authenticated-callable SECURITY DEFINER warnings for documented RPCs. These remain visible for final human exception sign-off. Critical-severity Advisor query returned no critical findings.
+- Latest Staging inventory: 32 migration entries, 22/22 public tables with RLS, five governorates supported, and zero Auth users/restaurants/memberships/branches/menu items/orders/payment methods/payment submissions/storage objects.
+- Production is unchanged on two migrations; orders and restaurant payment-method tables are absent and business-data counts remain zero.
+- Cloudflare lists only the unrelated bybit-bridge Worker. No DAWQLY Worker is deployed. Read-only Vercel project/deployment lookup also returned zero results.
+- The SSR checks do not replace client-side browser/mobile acceptance. No live hosted customer-to-restaurant order lifecycle, file upload, real merchant transfer review or mobile acceptance has passed yet. Keep all live flags OFF and do not call the product production-ready.
+
+Current detailed snapshot: [verified project state after PR #121](verified-project-state-2026-12-24-after-pr121.md).

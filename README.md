@@ -1,7 +1,7 @@
 # DAWQLY Marketplace
 
 > **Verified 2026-12-24 against GitHub, DAWQLY-Staging, DAWQLY-Production and the connected Cloudflare account.**
-> Current `main` after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
+> Current `main` after PR #121: `ff81199c4071a929a2e05df97fda730dd02ceac4`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
 > route and launch-readiness audit. PRs #109 and #110 cover all eight application routes and the
@@ -17,7 +17,7 @@
 > has zero Auth users, restaurants, branches, catalogue rows or orders. Production remains on its
 > original two migration entries and has not been changed. No DAWQLY Worker or public deployment
 > exists. Checkout, transfer payment, restaurant onboarding and order operations remain gated.
-> The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the safety gate. The project is **not production-ready**.
+> The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the safety gate. PR #120 main CI [51628052450](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052450) passed 45 files / 343 tests and the Cloudflare dry run [51628052495](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052495) passed. PR #121 CI [51630158333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158333) and Cloudflare dry run [51630158309](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158309) also passed before merge. The project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -52,7 +52,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - Branch-area migration `20261224145856` adds the nullable `branches.service_area` field, the first supported-region check, a not-valid guard requiring a region on published branches, and a partial discovery index. Follow-up migration `20261224160930` expands the check to all five governorates without removing the legacy NULL state or the publication guard. The guarded rollback refuses to remove Khan Yunis/Rafah while branches use either value. SQL and direct PostgREST integration tests cover all five areas, reject unsupported values and preserve tenant isolation; all synthetic fixtures are rolled back.
 - Staging's historical migration ledger contains a preserved intermediate ingredient-removal entry (`20261221155912`) that is not a separate migration file in the current repository. The ledger was not manually rewritten; the clean local reset passes the repository's migration-ledger test.
 - Current data inventory: 14 currency rows; zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or receipt objects. There is no real merchant or customer data in Staging.
-- Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for existing admin/onboarding/checkout/order RPCs. These are covered by function authorization review and negative integration tests, but remain visible for final human security review. Advisor no longer reports payment-related unindexed foreign keys or multiple permissive payment policies. Thirty unused-index notices are informational and expected while the database has no operational workload.
+- Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for documented admin/onboarding/checkout/order entrypoints. The 20-routine function-by-function review SQL passed directly on hosted Staging on 24 December inside a transaction ending with ROLLBACK; negative subject, anonymous-user, role and cross-tenant cases passed. The warnings remain visible for human exception sign-off, not suppressed. The latest critical-severity Advisor query returned no critical findings. Advisor no longer reports payment-related unindexed foreign keys or multiple permissive payment policies. Thirty unused-index notices are informational and expected while the database has no operational workload.
 
 ### DAWQLY-Production
 
@@ -66,7 +66,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
 - No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration; the least-privilege token must be created by the account owner and stored only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
 - The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). Supabase Local/PostgREST tests now verify branch discovery independently for North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah, and verify an unsupported area returns no restaurant. The UI also has a regression test that represents unavailable partner onboarding as status text, not a dead button.
-- No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update and transfer journey remains a release gate.
+- No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update, image upload and transfer journey remains a release gate. SSR rendering and internal route-link checks do not replace actual browser interaction acceptance.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
 
 See [the manual-transfer implementation and Staging verification report](docs/manual-transfer-payments-2026-12-23.md) and [the route, interaction and launch-readiness audit](docs/phase3-route-interaction-launch-readiness-audit-2026-12-23.md).
@@ -183,5 +183,6 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/phase-2-public-catalog-ui.md — live catalogue configuration.
 - docs/secure-order-ci-verification.md — disposable checkout SQL verification evidence.
 - docs/production-readiness-audit-2026-12-20.md — historical read-only Production findings and release blockers.
+- docs/verified-project-state-2026-12-24-after-pr121.md — current repository, route/link tests, hosted Staging security review, Production and hosting verification.
 - docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
