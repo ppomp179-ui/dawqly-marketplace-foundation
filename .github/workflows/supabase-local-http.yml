@@ -116,6 +116,12 @@ jobs:
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/secure-checkout-ci-smoke.sql
 
+      - name: Verify all five Gaza governorate service areas
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f db/tests/branch-service-area.sql
+
       - name: Review SECURITY DEFINER RPC grants and authorization boundaries
         shell: bash
         run: |
