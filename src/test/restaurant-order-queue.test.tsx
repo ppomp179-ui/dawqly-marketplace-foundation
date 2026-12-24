@@ -146,7 +146,6 @@ describe("RestaurantOrderQueue audit visibility", () => {
     expect(mocks.fetchRestaurantOrderAuditEvents).toHaveBeenCalledTimes(1);
   });
 
-
   it("accepts a delivery order, refreshes the queue and confirms the updated state", async () => {
     const acceptedOrder = { ...DELIVERY_ORDER, status: "accepted" as const };
     mocks.fetchRestaurantOrders
