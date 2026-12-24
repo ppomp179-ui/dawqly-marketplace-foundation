@@ -114,9 +114,7 @@ async function main() {
 
   const home = await request("/", 200, true);
   const assets = new Set(
-    [...home.body.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map(
-      (match) => match[1],
-    ),
+    [...home.body.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)].map((match) => match[1]),
   );
   if (assets.size === 0) throw new Error("The home page did not reference any built assets.");
 
