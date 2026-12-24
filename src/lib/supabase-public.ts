@@ -131,18 +131,38 @@ export async function fetchPublishedRestaurants(
 /** Fetch one published restaurant by a validated public URL slug. */
 export async function fetchPublishedRestaurantBySlug(
   slug: string,
-  options?: Pick<PublicCatalogPageOptions, "signal">,
+  options?: Pick<PublicCatalogPageOptions, "signal" | "serviceArea">,
 ): Promise<PublicRestaurantRecord | null> {
   const normalizedSlug = slug.trim().toLowerCase();
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalizedSlug)) {
     throw new PublicCatalogError("A valid restaurant slug is required.");
   }
+  const serviceArea = options?.serviceArea;
+  if (serviceArea !== undefined && !isLocationId(serviceArea)) {
+    throw new PublicCatalogError("A valid service area is required to read the restaurant.");
+  }
+  const filters: Record<string, string> = {
+    slug: "eq." + normalizedSlug,
+    is_published: "eq.true",
+  };
+  const select =
+    serviceArea === undefined
+      ? "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published"
+      : "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published,branches!inner(service_area)";
+  if (serviceArea !== undefined) {
+    filters["branches.is_published"] = "eq.true";
+    filters["branches.service_area"] = "eq." + serviceArea;
+  }
   const rows = await fetchPublicRows(
     "restaurants",
-    "id,slug,name_ar,name_en,description_ar,description_en,currency_code,cover_image_path,is_published",
-    { slug: "eq." + normalizedSlug, is_published: "eq.true" },
+    select,
+    filters,
     "name_ar.asc",
-    { page: 0, pageSize: 1, ...(options?.signal ? { signal: options.signal } : {}) },
+    {
+      page: 0,
+      pageSize: 1,
+      ...(options?.signal ? { signal: options.signal } : {}),
+    },
     isPublicRestaurantRecord,
     { defaultPageSize: 1, maxPageSize: 1 },
   );

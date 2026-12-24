@@ -821,6 +821,19 @@ describe("public catalog client", () => {
       expect(fetchMock.mock.calls[0]?.[1]?.headers).toMatchObject({ Range: "0-0" });
     });
 
+    it("returns null when no published branch serves the selected service area", async () => {
+      fetchMock.mockResolvedValue(jsonResponse([]));
+
+      await expect(
+        fetchPublishedRestaurantBySlug("demo-restaurant", { serviceArea: "north-gaza" }),
+      ).resolves.toBeNull();
+
+      const url = fetchMock.mock.calls[0]?.[0] as URL;
+      expect(url.searchParams.get("select")).toContain("branches!inner(service_area)");
+      expect(url.searchParams.get("branches.is_published")).toBe("eq.true");
+      expect(url.searchParams.get("branches.service_area")).toBe("eq.north-gaza");
+    });
+
     it("returns null when the slug is not publicly visible", async () => {
       fetchMock.mockResolvedValue(jsonResponse([]));
       await expect(fetchPublishedRestaurantBySlug("not-published")).resolves.toBeNull();

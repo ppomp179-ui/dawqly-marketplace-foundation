@@ -68,7 +68,10 @@ export function PublicRestaurantDetail({ slug }: { slug: string }) {
       return () => controller.abort();
     }
 
-    fetchPublishedRestaurantBySlug(slug, { signal: controller.signal })
+    fetchPublishedRestaurantBySlug(slug, {
+      signal: controller.signal,
+      serviceArea: locationId,
+    })
       .then(async (restaurant) => {
         if (!restaurant) return null;
         const catalog = await fetchPublishedRestaurantCatalog(
