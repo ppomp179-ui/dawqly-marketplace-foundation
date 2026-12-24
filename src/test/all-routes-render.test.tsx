@@ -72,6 +72,41 @@ describe("DAWQLY route render smoke tests", () => {
       }
     }
 
+    for (const link of links) {
+      const accessibleName =
+        link.getAttribute("aria-label")?.trim() ||
+        link.textContent?.trim() ||
+        [...link.querySelectorAll("img[alt]")].map((image) => image.getAttribute("alt")?.trim()).filter(Boolean).join(" ");
+      expect(
+        accessibleName,
+        `Every rendered link must have an accessible name: ${link.getAttribute("href")}`,
+      ).toBeTruthy();
+    }
+
+    const controls = [
+      ...renderedDocument.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        'input:not([type="hidden"]), select, textarea',
+      ),
+    ];
+    for (const control of controls) {
+      const id = control.getAttribute("id");
+      const associatedLabel = control.closest("label") ||
+        (id ? renderedDocument.querySelector(`label[for="${CSS.escape(id)}"]`) : null);
+      const labelledBy = control.getAttribute("aria-labelledby");
+      const hasLabelledByText = labelledBy
+        ? labelledBy.split(/\\s+/).some((labelId) =>
+            Boolean(renderedDocument.getElementById(labelId)?.textContent?.trim()),
+          )
+        : false;
+      const accessibleName =
+        control.getAttribute("aria-label")?.trim() ||
+        (associatedLabel instanceof HTMLLabelElement ? associatedLabel.textContent?.trim() : "") ||
+        (hasLabelledByText ? "aria-labelledby" : "");
+      expect(
+        accessibleName,
+        `Every rendered form control must have an accessible name: ${control.outerHTML.slice(0, 180)}`,
+      ).toBeTruthy();
+    }
     const buttons = [...renderedDocument.querySelectorAll("button")];
     for (const button of buttons) {
       const accessibleName =
