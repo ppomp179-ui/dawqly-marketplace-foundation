@@ -1,18 +1,23 @@
 # DAWQLY Marketplace
 
-> **Verified 2026-12-24 against GitHub, DAWQLY-Staging and the connected hosting accounts.**
-> Current `main` after PR #114: `0419cb41c2a8ddf43bc2fca110a0db47bbd8089e`.
+> **Verified 2026-12-24 against GitHub, DAWQLY-Staging, DAWQLY-Production and the connected Cloudflare account.**
+> Current `main` after PR #118: `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 > PRs #104–#106 (database foundation, typed API and customer/restaurant/admin UI) are merged into
 > `main`. PR #108's receipt-upload cap is included in the #104 merge; PR #107 contains the
 > route and launch-readiness audit. PRs #109 and #110 cover all eight application routes and the
-> unknown-route 404 fallback; PR #112 verifies footer links and section anchors. PR #114 adds
-> canonical branch service areas and region-aware live/demo discovery, restaurant details and cart
-> revalidation. Its migration is applied to DAWQLY-Staging only. Staging has 31 migration-ledger
-> entries and all 22 public tables retain RLS. Production remains untouched with its original two
-> migration entries. CI, disposable PostgreSQL rollback tests, Supabase Local Auth/PostgREST HTTP
-> integration and Cloudflare Workers dry-run checks passed. No real merchant, payment destination,
-> customer order or transfer is configured. No DAWQLY Worker is deployed, and the project is
-> **not production-ready**.
+> unknown-route 404 fallback; PR #112 verifies footer links and section anchors.
+> PR #114 introduced branch service-area filtering; PR #116 expanded the shared registry and
+> database constraint to all five official Gaza Strip governorates. The expansion is applied to
+> DAWQLY-Staging only. PR #117 fixed a concurrency test that previously held a catalogue row lock
+> for the same eight seconds as the authenticated PostgREST statement timeout; the HTTP integration
+> suite passed on the next main run. PR #118 replaced a disabled partner-onboarding button with a
+> non-interactive status message and added a regression test.
+>
+> Staging has 32 hosted migration-ledger entries and all 22 public tables retain RLS, but it still
+> has zero Auth users, restaurants, branches, catalogue rows or orders. Production remains on its
+> original two migration entries and has not been changed. No DAWQLY Worker or public deployment
+> exists. Checkout, transfer payment, restaurant onboarding and order operations remain gated.
+> The project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -21,7 +26,7 @@ DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace 
 Demo mode remains the default. The application has several implemented features behind independent opt-in gates:
 
 - **Demo marketplace:** fictional restaurant/menu fixtures and a browser-local cart draft for preview. It does not create real orders.
-- **Live public catalogue:** when VITE_DAWQLY_CATALOG_MODE=live is configured, the homepage, directory and restaurant detail routes read published catalogue records through a read-only Supabase/PostgREST adapter. Loading, error, empty and not-found states are explicit; a failed live query does not silently fall back to demo fixtures. The location selector now filters demo and live discovery by normalized branch service area: Gaza, North Gaza or Deir al-Balah. Restaurant details, eligible branches, branch-specific hours/delivery zones and cart revalidation use the same selected area. Restaurant owners/managers assign a branch area in the workspace; an unclassified legacy branch is excluded from area results and cannot be newly published until classified. The migration is applied on Staging only; Production still has no `service_area` column.
+- **Live public catalogue:** when VITE_DAWQLY_CATALOG_MODE=live is configured, the homepage, directory and restaurant detail routes read published catalogue records through a read-only Supabase/PostgREST adapter. Loading, error, empty and not-found states are explicit; a failed live query does not silently fall back to demo fixtures. The location selector filters demo and live discovery by the five official Gaza Strip governorates: North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah. Restaurant details, eligible branches, branch-specific hours/delivery zones and cart revalidation use the same selected governorate. Restaurant owners/managers assign a governorate to each branch in the workspace; an unclassified legacy branch is excluded from area results and cannot be newly published until classified. This is a governorate-level discovery filter; the actual neighbourhoods/localities served by each branch remain restaurant-managed delivery zones, rather than a hard-coded global list. The five-value constraint is applied on Staging only; Production still has no `service_area` column.
 - **Customer accounts:** bilingual sign-up/sign-in, email-confirmation handling, tab-scoped session restore/refresh and logout are behind VITE_DAWQLY_AUTH_MODE=live.
 - **Guest Auth foundation:** a CAPTCHA-protected Supabase Anonymous Auth session can be created from the checkout UI when VITE_DAWQLY_GUEST_CHECKOUT=true and a public Turnstile site key is configured. The session uses the same authenticated customer order path and is restricted by database guards from creating restaurants, managing memberships or changing restaurant order status. Guest sessions are tab-scoped and are not recoverable after logout or browser storage is cleared. The UI remains hidden by default.
 - **Customer profile and saved addresses:** profile editing and private address CRUD are implemented using authenticated requests and ownership policies.
@@ -38,13 +43,13 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 ### DAWQLY-Staging
 
 - Project `mpgutfjcfuaudzddkuhw` is healthy on PostgreSQL 17.12.
-- Hosted migration ledger: 31 entries; the latest entry is `20261224145856 branch_service_area`.
+- Hosted migration ledger: 32 entries; the latest entry is `20261224160930 expand_gaza_service_areas`. The repository's clean-reset ledger test covers 31 current migration files; Staging preserves one historical ingredient-removal ledger entry that is not a separate repository migration file.
 - All 22 public application tables have RLS enabled.
 - Three payment migrations are applied: `manual_transfer_payment_foundation` (ledger version `20261223155957`), `payment_rls_and_fk_optimization` (`20261223160905`), and `payment_evidence_upload_cap` (`20261223184228`).
 - The payment foundation includes `restaurant_payment_methods`, `payment_submissions`, `orders.payment_method_id`, and a private 5 MiB evidence bucket. A server-side Storage trigger shares the payment-submission advisory lock, requires the signed-in order customer, rejects further uploads after transfer submission, and caps evidence at five files per order.
 - Ten payment foreign-key covering indexes are installed. Authenticated payment destination/submission read policies and destination update policy are consolidated without widening access; anonymous verified-destination visibility remains a separate policy.
 - The hosted manual-transfer fraud/RLS suite, payment index/policy suite, and the evidence-upload cap assertions passed inside transactions ending in `ROLLBACK`.
-- Branch-area migration `20261224145856` adds the nullable `branches.service_area` field, the supported-region check, a not-valid guard requiring a region on published branches, and a partial discovery index. Its Staging SQL test rejected unsupported regions and publication without a region; all synthetic rows were rolled back.
+- Branch-area migration `20261224145856` adds the nullable `branches.service_area` field, the first supported-region check, a not-valid guard requiring a region on published branches, and a partial discovery index. Follow-up migration `20261224160930` expands the check to all five governorates without removing the legacy NULL state or the publication guard. The guarded rollback refuses to remove Khan Yunis/Rafah while branches use either value. SQL and direct PostgREST integration tests cover all five areas, reject unsupported values and preserve tenant isolation; all synthetic fixtures are rolled back.
 - Staging's historical migration ledger contains a preserved intermediate ingredient-removal entry (`20261221155912`) that is not a separate migration file in the current repository. The ledger was not manually rewritten; the clean local reset passes the repository's migration-ledger test.
 - Current data inventory: 14 currency rows; zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or receipt objects. There is no real merchant or customer data in Staging.
 - Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for existing admin/onboarding/checkout/order RPCs. These are covered by function authorization review and negative integration tests, but remain visible for final human security review. Advisor no longer reports payment-related unindexed foreign keys or multiple permissive payment policies. Thirty unused-index notices are informational and expected while the database has no operational workload.
@@ -60,7 +65,7 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
 - A Cloudflare Preview deployment workflow exists, but requires a user-owned API token stored in GitHub Actions Secrets and an explicit deployment opt-in. No token was created or requested in this work.
 - No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration; the least-privilege token must be created by the account owner and stored only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
-- The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). PR #114 adds direct Supabase Local/PostgREST checks proving Gaza and North Gaza discovery is isolated and an area with no matching branch returns no restaurant.
+- The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). Supabase Local/PostgREST tests now verify branch discovery independently for North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah, and verify an unsupported area returns no restaurant. The UI also has a regression test that represents unavailable partner onboarding as status text, not a dead button.
 - No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. A real restaurant onboarding, customer order, restaurant status update and transfer journey remains a release gate.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
 
