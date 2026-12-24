@@ -138,6 +138,61 @@ describe("PlatformAdminDashboard publication readiness", () => {
     );
   });
 
+  it("publishes a complete restaurant and reloads its publication state", async () => {
+    mocks.fetchPlatformAdminRestaurants
+      .mockResolvedValueOnce(RESTAURANTS)
+      .mockResolvedValueOnce([{ ...RESTAURANTS[0], is_published: true }, RESTAURANTS[1]]);
+
+    render(<PlatformAdminDashboard />);
+
+    const readyTitle = await screen.findByText("Ready Restaurant");
+    const readyCard = readyTitle.closest("div.rounded-xl.border");
+    const publishButton = within(readyCard as HTMLElement).getByRole("button", {
+      name: "Approve and publish",
+    });
+
+    fireEvent.click(publishButton);
+
+    await waitFor(() =>
+      expect(mocks.setPlatformRestaurantPublication).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: USER_ID }),
+        COMPLETE_ID,
+        true,
+      ),
+    );
+
+    expect(await screen.findByText("Restaurant publication state updated.")).toBeInTheDocument();
+    expect(mocks.fetchPlatformAdminRestaurants).toHaveBeenCalledTimes(2);
+
+    const publishedTitle = await screen.findByText("Ready Restaurant");
+    const publishedCard = publishedTitle.closest("div.rounded-xl.border");
+    expect(
+      within(publishedCard as HTMLElement).getByRole("button", { name: "Unpublish" }),
+    ).toBeEnabled();
+  });
+
+  it("shows a safe publication error and keeps the restaurant unpublished when approval fails", async () => {
+    mocks.setPlatformRestaurantPublication.mockRejectedValueOnce(new Error("publication rejected"));
+
+    render(<PlatformAdminDashboard />);
+
+    const readyTitle = await screen.findByText("Ready Restaurant");
+    const readyCard = readyTitle.closest("div.rounded-xl.border");
+    fireEvent.click(
+      within(readyCard as HTMLElement).getByRole("button", { name: "Approve and publish" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "The publication state was not changed. The restaurant may not meet the publication requirements.",
+      ),
+    ).toBeInTheDocument();
+    expect(mocks.fetchPlatformAdminRestaurants).toHaveBeenCalledTimes(1);
+    expect(
+      within(readyCard as HTMLElement).getByRole("button", { name: "Approve and publish" }),
+    ).toBeEnabled();
+  });
+
   it("shows aggregate operational counters for platform administrators", async () => {
     render(<PlatformAdminDashboard />);
 
