@@ -63,7 +63,7 @@ function RestaurantDetailPage() {
   return <DemoRestaurantDetailPage slug={slug} />;
 }
 
-function DemoRestaurantDetailPage({ slug }: { slug: string }) {
+export function DemoRestaurantDetailPage({ slug }: { slug: string }) {
   const restaurant = getRestaurant(slug);
   const { t, locale, localize } = useLocale();
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
