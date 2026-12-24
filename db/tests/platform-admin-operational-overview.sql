@@ -30,9 +30,9 @@ INSERT INTO public.restaurants(id, slug, name_ar, name_en, currency_code, is_pub
   ('b2200000-0000-4000-8000-000000000002', 'ops-ready', 'جاهز', 'Ready', 'ILS', false),
   ('b2200000-0000-4000-8000-000000000003', 'ops-draft', 'مسودة', 'Draft', 'ILS', false);
 
-INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, timezone, is_published, accepts_dine_in) VALUES
-  ('b2300000-0000-4000-8000-000000000001', 'b2200000-0000-4000-8000-000000000001', 'فرع', 'Branch', 'Asia/Gaza', true, true),
-  ('b2300000-0000-4000-8000-000000000002', 'b2200000-0000-4000-8000-000000000002', 'فرع', 'Branch', 'Asia/Gaza', true, false);
+INSERT INTO public.branches(id, restaurant_id, name_ar, name_en, timezone, service_area, is_published, accepts_dine_in) VALUES
+  ('b2300000-0000-4000-8000-000000000001', 'b2200000-0000-4000-8000-000000000001', 'فرع', 'Branch', 'Asia/Gaza', 'gaza', true, true),
+  ('b2300000-0000-4000-8000-000000000002', 'b2200000-0000-4000-8000-000000000002', 'فرع', 'Branch', 'Asia/Gaza', 'north-gaza', true, false);
 
 INSERT INTO public.categories(id, restaurant_id, name_ar, name_en, is_published) VALUES
   ('b2400000-0000-4000-8000-000000000001', 'b2200000-0000-4000-8000-000000000001', 'أقسام', 'Items', true),
