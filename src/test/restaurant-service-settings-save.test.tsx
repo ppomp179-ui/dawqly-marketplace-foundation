@@ -142,21 +142,16 @@ describe("RestaurantServiceSettings save flows", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "حفظ المنطقة" }));
 
-    await waitFor(() => {
-      expect(mocks.createWorkspaceDeliveryZone).toHaveBeenCalledWith(
-        CONFIG,
-        RESTAURANT_ID,
-        2,
-        {
-          branch_id: BRANCH_ID,
-          name_ar: "النصيرات",
-          name_en: "Nuseirat",
-          delivery_fee: "4.50",
-          minimum_order: "20.00",
-          is_published: false,
-        },
-      );
-    });
+    await waitFor(() =>
+      expect(mocks.createWorkspaceDeliveryZone).toHaveBeenCalledWith(CONFIG, RESTAURANT_ID, 2, {
+        branch_id: BRANCH_ID,
+        name_ar: "النصيرات",
+        name_en: "Nuseirat",
+        delivery_fee: "4.50",
+        minimum_order: "20.00",
+        is_published: false,
+      }),
+    );
     expect(onRefresh).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole("status")).toHaveTextContent("تم حفظ الإعدادات.");
   });
