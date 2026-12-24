@@ -1,10 +1,10 @@
 # DAWQLY manual bank and wallet transfer payments
 
-**Status:** schema migrations and SQL/local-Supabase verification passed; migration stack applied to DAWQLY-Staging only; typed API and UI remain draft/unmerged; not deployed  
-**Implementation branch:** `feature/manual-transfer-payment-foundation`  
-**Migrations:** `20261223120000_manual_transfer_payment_foundation.sql` and `20261223161000_payment_rls_and_fk_optimization.sql`  
-**Production:** not applied; no real payment was initiated or verified  
-**DAWQLY-Staging:** migration applied successfully on 23 December 2026; authenticated browser acceptance remains pending
+**Status (verified 24 December 2026):** database foundation, typed API and customer/restaurant/platform-admin UI are merged into `main` via PRs #104–#106; receipt-upload cap hardening is included via PR #108. All three payment migrations are applied to DAWQLY-Staging only. SQL/RLS and local Auth/PostgREST verification passed; hosted authenticated browser, image/file upload and real-merchant acceptance remain pending. All transfer/payment feature flags remain OFF. No DAWQLY public Worker is deployed.  
+**Implementation:** merged into `main`; original implementation branch retained as history.  
+**Migrations:** `20261223120000_manual_transfer_payment_foundation.sql`, `20261223161000_payment_rls_and_fk_optimization.sql`, and `20261223193000_payment_evidence_upload_cap.sql`.  
+**Production:** no payment migration/schema/configuration changes; no real payment was initiated or verified.  
+**DAWQLY-Staging:** all three migrations applied and SQL/RLS suites passed; zero merchant payment destinations, submissions or evidence objects remain after tests.
 
 ## 1. Product decision
 
