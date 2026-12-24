@@ -48,7 +48,7 @@ describe("DAWQLY route render smoke tests", () => {
     const markup = renderToStaticMarkup(<RouterProvider router={router} />);
 
     expect(markup).toContain("<main");
-    expect(markup).toMatch(/<h1\\b/);
+    expect(markup).toMatch(/<h1\b/);
     expect(markup).toContain("DAWQLY");
 
     const renderedDocument = new DOMParser().parseFromString(markup, "text/html");
