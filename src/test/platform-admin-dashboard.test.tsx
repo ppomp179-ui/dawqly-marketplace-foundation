@@ -138,14 +138,10 @@ describe("PlatformAdminDashboard publication readiness", () => {
     );
   });
 
-
   it("publishes a complete restaurant and reloads its publication state", async () => {
     mocks.fetchPlatformAdminRestaurants
       .mockResolvedValueOnce(RESTAURANTS)
-      .mockResolvedValueOnce([
-        { ...RESTAURANTS[0], is_published: true },
-        RESTAURANTS[1],
-      ]);
+      .mockResolvedValueOnce([{ ...RESTAURANTS[0], is_published: true }, RESTAURANTS[1]]);
 
     render(<PlatformAdminDashboard />);
 
