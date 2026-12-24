@@ -36,7 +36,6 @@ The authoritative source is GitHub `main`: `85202a24796647ce3cb10a8a013920ae4923
 7. Build 3D/AR, AI call center, payment gateway, dispatch, subscriptions and notifications as separately scoped phases.
 
 ## Hosted DAWQLY-Staging
-## Hosted DAWQLY-Staging
 
 Project ref: `mpgutfjcfuaudzddkuhw`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
@@ -59,25 +58,6 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - It has zero Auth users, restaurants, memberships, branches, catalogue rows and orders.
 - Its historical client-role table grants are broader than the intended least-privilege matrix, including TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN. RLS does not protect against TRUNCATE. This remains a release blocker; do not apply only the ACL migration or enable live operations on this baseline.
 - Production has not received branch-area or payment migrations, seed data, permission changes, Auth configuration changes or feature-flag changes.
-
-## Hosting and application release status
-
-- The target host remains Cloudflare Workers. The connected Cloudflare account lists only the unrelated `bybit-bridge` Worker; there is no DAWQLY Worker, Preview Worker, Pages project or custom domain.
-- Cloudflare compatibility dry-run is not a deployment. The Preview job after PR #134 was skipped. A direct Cloudflare Workers Builds repository-connection attempt returned HTTP 404 indicating the Git provider/repository connection is missing. The connected Vercel integration also could not access this repository; no Vercel project/deployment was created.
-- The Preview path still requires the account owner to establish the GitHub provider connection, create a least-privilege Cloudflare Workers deployment token outside chat, store it as GitHub Actions secret `CLOUDFLARE_API_TOKEN`, store `CLOUDFLARE_ACCOUNT_ID` as a repository variable, and explicitly opt in to the demo-only Preview workflow.
-- Demo mode remains the default. Demo restaurant/menu fixtures and local cart data are fictional and do not create orders.
-- Live catalogue, Auth, guest checkout, order history, live order submission, restaurant operations and manual-transfer UI are separately gated. Do not enable them just because their UI or SQL exists.
-- The 3D/AR menu viewer, AI phone/WhatsApp call center, payment gateway/capture/refund, subscription billing, courier assignment/tracking, table QR/session management and automated customer/restaurant notifications are not operational services.
-
-## Next release sequence
-
-1. Preserve main at `92e782a` and keep CI green. The latest 51-file / 377-test run passed after PR #134; route, button, form, search, customization, cart, order, admin, workspace and account interactions have component-level automated coverage. The next deployment gate is a demo-only Cloudflare Preview.
-2. Configure the Cloudflare Preview credential through secure account settings, never through chat or committed files; explicitly deploy only the demo-mode Preview.
-3. Run browser/mobile acceptance against Preview and hosted Staging using synthetic identities and a synthetic restaurant: public discovery for all five governorates, branch/menu editing, image upload boundaries, customer auth, delivery and dine-in checkout, price-tampering rejection, idempotency, order lifecycle, audit logs and manual-transfer review.
-4. Review the 11 Staging SECURITY DEFINER Advisor warnings with the function-by-function authorization test results; rehearse backup/restore and the full forward/rollback sequence.
-5. Reconcile Production's schema and historical ACL baseline as one ordered release plan. Do not enable Production flags or apply migrations until backup, rollback, security and browser acceptance are signed off.
-6. Add approved real restaurant content only after branch ownership, operating hours, catalogue, service areas, prices and delivery zones are verified with each merchant.
-7. Build 3D/AR, AI call-center, dispatch, subscriptions and notification services as separate product phases after the core marketplace pilot is stable.
 
 **PWA clarification:** the current service worker caches the static app shell and offline fallback only. It does not persist private records, create offline orders or synchronize orders after reconnection.
 
@@ -232,8 +212,6 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 4. Rehearse Production backup/restore, migration and least-privilege ACL rollout; obtain explicit owner approval.
 5. Build the remaining Phase 6–7 and 3D/AR/dispatch services as separate milestones.
 6. Run a limited pilot; keep live Production flags disabled until the pilot launch checklist is signed off.
-
-**PWA clarification:** the current service worker caches the static app shell and offline fallback only. It does not support offline private data, offline order placement or synchronization.
 
 **Safety rule:** never copy service-role keys or privileged secrets into browser-visible `VITE_*` variables. Do not apply migrations, seed data or enable checkout in Production as part of this roadmap.
 
