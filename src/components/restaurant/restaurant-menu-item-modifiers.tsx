@@ -224,19 +224,20 @@ export function RestaurantMenuItemModifiers({
 
   async function toggleGroup(assignment: WorkspaceMenuItemModifierGroup) {
     const nextPublished = !assignment.is_published;
+    if (nextPublished) {
+      const eligibleOptions = assignment.group.options.filter(
+        (option) => option.is_available && option.is_published,
+      ).length;
+      if (eligibleOptions < assignment.group.min_selections) {
+        setFeedback({ kind: "error", message: copy.requiredOptionsMissing });
+        return;
+      }
+    }
     await runMutation(async () => {
-      if (nextPublished) {
-        const eligibleOptions = assignment.group.options.filter(
-          (option) => option.is_available && option.is_published,
-        ).length;
-        if (eligibleOptions < assignment.group.min_selections) {
-          throw new Error(copy.requiredOptionsMissing);
-        }
-        if (!assignment.group.is_published) {
-          await updateWorkspaceModifierGroup(config, restaurantId, assignment.group.id, {
-            is_published: true,
-          });
-        }
+      if (nextPublished && !assignment.group.is_published) {
+        await updateWorkspaceModifierGroup(config, restaurantId, assignment.group.id, {
+          is_published: true,
+        });
       }
       await updateWorkspaceMenuItemModifierGroup(config, restaurantId, assignment, nextPublished);
     });
