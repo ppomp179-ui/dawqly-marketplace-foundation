@@ -22,7 +22,9 @@ function seedCart() {
 }
 
 function readStoredCart(): CartDraft {
-  return JSON.parse(window.localStorage.getItem("dawqly-cart-draft") ?? '{"lines":[]}') as CartDraft;
+  return JSON.parse(
+    window.localStorage.getItem("dawqly-cart-draft") ?? '{"lines":[]}',
+  ) as CartDraft;
 }
 
 function renderCart() {
@@ -50,17 +52,13 @@ describe("DemoCartPage quantity and removal controls", () => {
 
     await waitFor(() => expect(itemCard.getByText("1")).toBeInTheDocument());
 
-    fireEvent.click(
-      itemCard.getByRole("button", { name: `زيادة كمية ${item.name.ar}` }),
-    );
+    fireEvent.click(itemCard.getByRole("button", { name: `زيادة كمية ${item.name.ar}` }));
     await waitFor(() => {
       expect(itemCard.getByText("2")).toBeInTheDocument();
       expect(readStoredCart().lines[0]?.quantity).toBe(2);
     });
 
-    fireEvent.click(
-      itemCard.getByRole("button", { name: `تقليل كمية ${item.name.ar}` }),
-    );
+    fireEvent.click(itemCard.getByRole("button", { name: `تقليل كمية ${item.name.ar}` }));
     await waitFor(() => {
       expect(itemCard.getByText("1")).toBeInTheDocument();
       expect(readStoredCart().lines[0]?.quantity).toBe(1);
@@ -74,9 +72,7 @@ describe("DemoCartPage quantity and removal controls", () => {
     const article = screen.getByRole("heading", { name: item.name.ar }).closest("article");
     expect(article).not.toBeNull();
 
-    fireEvent.click(
-      within(article!).getByRole("button", { name: `حذف ${item.name.ar}` }),
-    );
+    fireEvent.click(within(article!).getByRole("button", { name: `حذف ${item.name.ar}` }));
 
     expect(await screen.findByText("السلة فارغة")).toBeInTheDocument();
     await waitFor(() => expect(readStoredCart().lines).toHaveLength(0));
