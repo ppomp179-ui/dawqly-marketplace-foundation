@@ -21,6 +21,29 @@ const pagePaths = [
   "/how-it-works",
 ] as const;
 
+function getAccessibleName(element: Element, document: Document): string {
+  const ariaLabel = element.getAttribute("aria-label")?.trim();
+  if (ariaLabel) return ariaLabel;
+
+  const labelledBy = element.getAttribute("aria-labelledby");
+  const referencedText = labelledBy
+    ?.split(/\s+/)
+    .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+    .filter(Boolean)
+    .join(" ");
+  if (referencedText) return referencedText;
+
+  const id = element.getAttribute("id");
+  const label =
+    element.closest("label") ??
+    (id ? [...document.querySelectorAll("label")].find((candidate) => candidate.htmlFor === id) : null);
+  const labelText = label?.textContent?.trim();
+  if (labelText) return labelText;
+
+  const imageAlt = [...element.querySelectorAll("img[alt]")].map((image) => image.getAttribute("alt")?.trim() ?? "").filter(Boolean).join(" ");
+  return imageAlt || element.textContent?.trim() || "";
+}
+
 describe("DAWQLY route render smoke tests", () => {
   afterEach(() => {
     window.localStorage.clear();
@@ -61,6 +84,10 @@ describe("DAWQLY route render smoke tests", () => {
         href?.trim(),
         `Link must have a usable href: ${link.textContent?.trim()}`,
       ).toBeTruthy();
+      expect(
+        getAccessibleName(link, renderedDocument),
+        `Every rendered link must have an accessible name: ${href}`,
+      ).toBeTruthy();
 
       if (href?.startsWith("/")) {
         const pathname = new URL(href, "https://dawqly.test").pathname;
@@ -72,53 +99,29 @@ describe("DAWQLY route render smoke tests", () => {
       }
     }
 
-    for (const link of links) {
-      const accessibleName =
-        link.getAttribute("aria-label")?.trim() ||
-        link.textContent?.trim() ||
-        [...link.querySelectorAll("img[alt]")].map((image) => image.getAttribute("alt")?.trim()).filter(Boolean).join(" ");
-      expect(
-        accessibleName,
-        `Every rendered link must have an accessible name: ${link.getAttribute("href")}`,
-      ).toBeTruthy();
-    }
-
     const controls = [
       ...renderedDocument.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
         'input:not([type="hidden"]), select, textarea',
       ),
     ];
     for (const control of controls) {
-      const id = control.getAttribute("id");
-      const associatedLabel = control.closest("label") ||
-        (id ? renderedDocument.querySelector(`label[for="${CSS.escape(id)}"]`) : null);
-      const labelledBy = control.getAttribute("aria-labelledby");
-      const hasLabelledByText = labelledBy
-        ? labelledBy.split(/\\s+/).some((labelId) =>
-            Boolean(renderedDocument.getElementById(labelId)?.textContent?.trim()),
-          )
-        : false;
-      const accessibleName =
-        control.getAttribute("aria-label")?.trim() ||
-        (associatedLabel instanceof HTMLLabelElement ? associatedLabel.textContent?.trim() : "") ||
-        (hasLabelledByText ? "aria-labelledby" : "");
       expect(
-        accessibleName,
+        getAccessibleName(control, renderedDocument),
         `Every rendered form control must have an accessible name: ${control.outerHTML.slice(0, 180)}`,
       ).toBeTruthy();
     }
+
     const buttons = [...renderedDocument.querySelectorAll("button")];
     for (const button of buttons) {
-      const accessibleName =
-        button.getAttribute("aria-label")?.trim() || button.textContent?.trim();
-      expect(accessibleName, "Every rendered button must have an accessible name").toBeTruthy();
+      expect(
+        getAccessibleName(button, renderedDocument),
+        "Every rendered button must have an accessible name",
+      ).toBeTruthy();
     }
 
     const disabledButtons = buttons
       .filter((button) => button.disabled)
-      .map(
-        (button) => button.getAttribute("aria-label") || button.textContent?.trim() || "<unnamed>",
-      );
+      .map((button) => getAccessibleName(button, renderedDocument) || "<unnamed>");
     expect(
       disabledButtons,
       `Initial route render must not expose inactive buttons on ${path}`,
