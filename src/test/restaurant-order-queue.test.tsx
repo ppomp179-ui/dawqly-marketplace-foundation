@@ -1,4 +1,5 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { RestaurantOrder } from "@/lib/restaurant-orders";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -44,6 +45,40 @@ const RESTAURANT = {
   categories: [],
   ingredients: [],
   menuItems: [],
+};
+
+const DELIVERY_ORDER: RestaurantOrder = {
+  id: ORDER_ID,
+  restaurant_id: RESTAURANT_ID,
+  branch_id: "ab100000-0000-4000-8000-000000000005",
+  delivery_zone_id: "ab100000-0000-4000-8000-000000000006",
+  fulfillment_type: "delivery",
+  status: "pending",
+  currency_code: "ILS",
+  customer_name: "Test Customer",
+  customer_phone: "+970599000000",
+  delivery_address: "Gaza test address",
+  customer_note: "",
+  subtotal: "68.00",
+  delivery_fee: "10.00",
+  total: "78.00",
+  created_at: "2026-12-24T10:00:00.000Z",
+  updated_at: "2026-12-24T10:00:00.000Z",
+  currency_minor_units: 2,
+  items: [
+    {
+      id: "ab100000-0000-4000-8000-000000000007",
+      order_id: ORDER_ID,
+      menu_item_id: null,
+      item_name_ar: "وجبة اختبار",
+      item_name_en: "Test meal",
+      unit_price: "68.00",
+      quantity: 1,
+      selected_options: [],
+      removed_ingredients: [],
+      line_total: "68.00",
+    },
+  ],
 };
 
 const EVENT = {
@@ -109,6 +144,94 @@ describe("RestaurantOrderQueue audit visibility", () => {
 
     expect(await screen.findByText("Order status audit history")).toBeInTheDocument();
     expect(mocks.fetchRestaurantOrderAuditEvents).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a delivery order, refreshes the queue and confirms the updated state", async () => {
+    const acceptedOrder = { ...DELIVERY_ORDER, status: "accepted" as const };
+    mocks.fetchRestaurantOrders
+      .mockResolvedValueOnce([DELIVERY_ORDER])
+      .mockResolvedValueOnce([acceptedOrder]);
+
+    render(<RestaurantOrderQueue restaurant={RESTAURANT} />);
+
+    expect(await screen.findByText("Pending review")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Accept order" }));
+
+    await waitFor(() => {
+      expect(mocks.transitionRestaurantOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: USER_ID }),
+        ORDER_ID,
+        "pending",
+        "accepted",
+        undefined,
+        "delivery",
+      );
+    });
+
+    expect(await screen.findByText("Accepted")).toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Order status updated.");
+    expect(mocks.fetchRestaurantOrders).toHaveBeenCalledTimes(2);
+    expect(mocks.fetchRestaurantOrders).toHaveBeenLastCalledWith(
+      expect.objectContaining({ userId: USER_ID }),
+      RESTAURANT_ID,
+      { limit: 50 },
+    );
+  });
+
+  it("uses the dine-in served action instead of starting a delivery", async () => {
+    const readyDineInOrder: RestaurantOrder = {
+      ...DELIVERY_ORDER,
+      fulfillment_type: "dine_in",
+      delivery_zone_id: null,
+      delivery_address: "",
+      delivery_fee: "0.00",
+      subtotal: "68.00",
+      total: "68.00",
+      status: "ready",
+    };
+    const servedOrder = { ...readyDineInOrder, status: "completed" as const };
+    mocks.fetchRestaurantOrders
+      .mockResolvedValueOnce([readyDineInOrder])
+      .mockResolvedValueOnce([servedOrder]);
+
+    render(<RestaurantOrderQueue restaurant={RESTAURANT} />);
+
+    expect(await screen.findByText("Test Customer")).toBeInTheDocument();
+    const orderCard = screen.getByText("Test Customer").closest("article");
+    expect(orderCard).not.toBeNull();
+    expect(within(orderCard!).getByText("Ready")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mark served" }));
+
+    await waitFor(() => {
+      expect(mocks.transitionRestaurantOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ userId: USER_ID }),
+        ORDER_ID,
+        "ready",
+        "completed",
+        undefined,
+        "dine_in",
+      );
+    });
+
+    expect(await screen.findByText("Served")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start delivery" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("status")).toHaveTextContent("Order status updated.");
+  });
+
+  it("shows a safe error and preserves the current status when a transition fails", async () => {
+    mocks.fetchRestaurantOrders.mockResolvedValueOnce([DELIVERY_ORDER]);
+    mocks.transitionRestaurantOrder.mockRejectedValueOnce(new Error("permission denied"));
+
+    render(<RestaurantOrderQueue restaurant={RESTAURANT} />);
+
+    expect(await screen.findByText("Pending review")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Accept order" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not load orders or update their status. Check the session and permissions.",
+    );
+    expect(screen.getByText("Pending review")).toBeInTheDocument();
+    expect(mocks.fetchRestaurantOrders).toHaveBeenCalledTimes(1);
   });
 
   it("does not load or render owner/manager audit history for an editor", async () => {
