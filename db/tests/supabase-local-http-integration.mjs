@@ -594,9 +594,22 @@ seed({
   assert(
     deirDirectory.status === 200 &&
       Array.isArray(deirDirectory.json) &&
-      deirDirectory.json.length === 0,
-    "PostgREST returns no restaurants when no published branch serves the selected governorate",
+      deirDirectory.json.length === 1 &&
+      deirDirectory.json[0]?.slug === "http-tenant-b" &&
+      deirDirectory.json[0]?.branches?.[0]?.service_area === "deir-al-balah",
+    "PostgREST filters published restaurant discovery to Deir al-Balah branches",
     `HTTP ${deirDirectory.status}, rows ${Array.isArray(deirDirectory.json) ? deirDirectory.json.length : "invalid"}`,
+  );
+
+  const unknownAreaDirectory = await http(
+    "/rest/v1/restaurants?select=id,slug,branches!inner(service_area)&is_published=eq.true&branches.is_published=eq.true&branches.service_area=eq.not-a-governorate",
+  );
+  assert(
+    unknownAreaDirectory.status === 200 &&
+      Array.isArray(unknownAreaDirectory.json) &&
+      unknownAreaDirectory.json.length === 0,
+    "PostgREST returns no restaurant for an unsupported service-area value",
+    `HTTP ${unknownAreaDirectory.status}, rows ${Array.isArray(unknownAreaDirectory.json) ? unknownAreaDirectory.json.length : "invalid"}`,
   );
 
   const memberships = await http("/rest/v1/restaurant_memberships?select=user_id");
@@ -607,7 +620,7 @@ seed({
   );
 
   const publicCatalogTables = [
-    { name: "branches", expectedCount: 2 },
+    { name: "branches", expectedCount: 5 },
     { name: "categories", expectedCount: 2 },
     { name: "menu_items", expectedCount: 2 },
     { name: "menu_item_modifier_groups", expectedCount: 1 },
