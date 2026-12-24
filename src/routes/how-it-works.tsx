@@ -25,7 +25,7 @@ export const Route = createFileRoute("/how-it-works")({
   component: HowItWorksPage,
 });
 
-function HowItWorksPage() {
+export function HowItWorksPage() {
   const { t, locale } = useLocale();
   const Arrow = locale === "ar" ? ArrowLeft : ArrowRight;
   const icons = [Search, SlidersHorizontal, ShoppingBag];
@@ -113,13 +113,12 @@ function HowItWorksPage() {
             <p className="mt-5 max-w-2xl text-sm leading-8 text-primary-foreground/75">
               {t.partnerHowBody}
             </p>
-            <Button
-              variant="amber"
-              disabled
-              className="mt-7 h-auto min-h-11 whitespace-normal px-5 py-3 text-center"
+            <p
+              role="status"
+              className="mt-7 inline-flex min-h-11 items-center rounded-xl border border-primary-foreground/15 bg-primary-foreground/5 px-5 py-3 text-sm font-semibold leading-6 text-primary-foreground/75"
             >
               {t.partnerDisabled}
-            </Button>
+            </p>
           </div>
         </div>
       </section>
