@@ -1,56 +1,64 @@
-# DAWQLY execution roadmap — verified 2026-12-22 after PR #92 merge
+# DAWQLY execution roadmap — verified 2026-12-24 after PR #118
 
 ## Current release decision
 
-**Not ready for public production launch or real customer orders.**
+**Not ready for public production launch or real customer orders.** The repository contains a substantial marketplace foundation, but the hosted Production database is still on its initial two-migration baseline, neither Staging nor Production contains real restaurant/customer records, and no DAWQLY Worker is deployed.
 
-Authoritative evidence and the detailed route/database/hosting inventory: [final engineering report](docs/DAWQLY-FINAL-ENGINEERING-REPORT.md).
+The authoritative code is the GitHub `main` branch. The current main commit is `307af8c43f9e6ee12441f877280bfe04762e40f3`.
 
-The current `main` branch contains the marketplace, secure-order and catalogue-image foundation. PR #89 added function-by-function `SECURITY DEFINER` boundary tests; PR #90 added per-account order-submission limits; PR #92 added tenant-scoped public restaurant/menu image storage and upload UI. All three are merged. The current main HEAD at this verification is `f568fbf49cb8338a186e49b6572e1f366f176c68`, with 23 ordered migrations. The repository CI, disposable PostgreSQL suite, local Supabase Auth/PostgREST integration and Cloudflare compatibility dry run passed for the PR #92 code before merge. The post-merge main CI, local Supabase Auth/PostgREST integration and Cloudflare dry run all passed. The Preview deployment was skipped by the intentional safety guard.
+## Latest verified repository changes
 
-This is a major engineering milestone, not an end-to-end production launch. Staging now has the order-rate-limit and catalogue-image migrations applied and verified. It still has no Auth users or restaurant/catalogue data. Production remains on its original two-migration baseline and has not been modified. The guarded Cloudflare Preview workflow remains skipped until secure credentials and explicit opt-in are configured; no DAWQLY Worker has been published. The blueprint's 3D/AR viewer, AI call center, payments, subscriptions, notifications, table sessions and courier tracking are not operational.
+- PRs #104–#106 merged the database foundation, typed APIs, and customer/restaurant/platform-admin UI. PR #108's bounded receipt-upload hardening is included in the #104 merge.
+- PRs #109 and #110 added coverage for all eight declared routes and the unknown-route 404 boundary. PR #112 verified footer links and section anchors.
+- PR #114 introduced branch service-area filtering. PR #116 expanded the shared service-area registry, database constraint, SQL tests and direct PostgREST checks to all five official Gaza Strip governorates: North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah.
+- PR #117 corrected a concurrency-test timeout boundary. The authenticated Supabase role has an 8-second statement timeout; the test had held a catalogue row lock for 8 seconds. The simulated lock hold is now 3 seconds, while the test still verifies that checkout waits for the row lock and then snapshots the committed price. The post-merge main CI and Supabase Local Auth/PostgREST integration passed on commit `e56e5e23b2f55330567c04c6f5ba76593498d76a`.
+- PR #118 replaced the disabled partner-onboarding button with a non-interactive status message and added regression tests proving the real exploration link remains functional. Its PR-head CI and Cloudflare Workers dry run passed before merge. The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and main Cloudflare dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; the guarded Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped.
 
-## Verified repository, CI and Staging state
-
-- Main commit: `d4d9e7830282ca26711759291ce85ae755beb71a` (23 ordered migration files).
-- PR #89 (SECURITY DEFINER review), PR #90 (per-account order limits) and PR #92 (catalogue image Storage) are merged.
-- Main CI [51114129414](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129414): success.
-- Main local Supabase Auth/PostgREST [51114129247](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129247): success.
-- Main Cloudflare Workers compatibility dry run [51114129138](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129138): success.
-- Main Cloudflare Preview deployment [51114129507](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51114129507): skipped by safety gate; no deployment took place.
-- PR #92 exact merged source SHA `980d38caf5204cc8b7674435be520accaf66ae20`: all four checks passed, including 36 unit-test files / 267 tests, PostgreSQL migration/RLS/rollback, Supabase local Auth/PostgREST/Storage, and Worker dry run.
-
-### Hosted DAWQLY-Staging
+## Hosted DAWQLY-Staging
 
 Project ref: `mpgutfjcfuaudzddkuhw`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
-The three earlier forward migrations (publication_guard_advisory_lock, platform_admin_publication_readiness_metrics, align_ingredient_snapshot_contract) remain in the preserved hosted ledger. On 22 December 2026, two additional migrations were applied through Supabase's migration mechanism:
+- 32 hosted migration-ledger entries. The latest is version `20261224160930`, name `expand_gaza_service_areas`.
+- All 22 public application tables have RLS enabled.
+- `branches.service_area` accepts `north-gaza`, `gaza`, `deir-al-balah`, `khan-yunis` and `rafah`. The published-branch guard remains in place; old unclassified branches stay outside discovery until a restaurant verifies their governorate.
+- The repository's clean local-reset ledger test expects the 31 current migration files. Staging retains one historical ingredient-removal ledger entry (`20261221155912`) that is not a separate migration file; no hosted ledger rows were manually rewritten.
+- The hosted data inventory remains empty apart from reference currency rows: zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or evidence objects.
+- The three manual-transfer migrations remain applied on Staging only. Transfer UI and checkout features remain gated OFF pending authenticated browser, storage and real-merchant acceptance.
+- Supabase Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings for the documented RPC entrypoints. The repository function-by-function authorization review and negative SQL/HTTP integration checks passed, but the warnings remain visible for final human security review.
 
-4. 20261221230000_order_submission_rate_limit.
-5. 20261222100000_catalog_image_storage.
+The five governorates are the branch-level discovery filter. Neighbourhoods and localities actually served by a restaurant are selected and maintained through that branch's delivery zones; the project does not claim a static global neighbourhood list is complete.
 
-Staging now has 24 migration-ledger entries. The historical two-entry split for ingredient customization was preserved; no migration-ledger rows were rewritten manually. The two newest migrations are present and verified.
+## Hosted DAWQLY-Production
 
-Read-only inventory after testing:
+Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
-- 19 public application tables, RLS enabled on 19/19.
-- 14 currency rows.
-- Zero Auth users, restaurants, memberships, branches, categories, menu items, ingredients, modifier groups, addresses, orders or order items.
-- The dawqly-public-catalog Storage bucket is public for restaurant/menu imagery only, capped at 5 MiB with JPEG/PNG/WebP/AVIF; zero objects are present.
-- restaurants.cover_image_path and menu_items.image_path are present.
-- Storage object RLS is enabled; no Storage object SELECT policies exist. The only DAWQLY catalogue object policies are tenant-scoped INSERT and DELETE.
-- No Edge Functions registered.
-- anon has no table-write privileges; client roles have zero TRUNCATE, REFERENCES or TRIGGER privileges on public application tables.
+- Production remains unchanged on its original two migration entries and 16 public tables with RLS enabled.
+- It does not have the orders/order_items schema, the five-governorate `service_area` column, payment tables or catalogue image storage.
+- It has zero Auth users, restaurants, memberships, branches, catalogue rows and orders.
+- Its historical client-role table grants are broader than the intended least-privilege matrix, including TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN. RLS does not protect against TRUNCATE. This remains a release blocker; do not apply only the ACL migration or enable live operations on this baseline.
+- Production has not received branch-area or payment migrations, seed data, permission changes, Auth configuration changes or feature-flag changes.
 
-Hosted Staging SQL tests passed for: ingredient snapshots/idempotency/price invariance, delivery and dine-in checkout, branch eligibility and order lifecycle, modifier tenant isolation, platform-admin moderation, publication readiness/advisory locking, anonymous Auth limits, Auth profiles, customer addresses, SECURITY DEFINER ACL/search_path, tenant isolation, negative checkout validation, order indexes, read-policy consolidation and schema/RPC smoke checks. Synthetic fixtures were rolled back; Staging remains empty of test customers, restaurants and orders. The two latest Staging tests also passed: the order-submission rate-limit suite (including rolling windows, retry exemption, cross-account isolation and failed-validation exemption), and catalogue-image Storage RLS tests (owner/manager/editor scopes, cross-tenant denial, and no object listing). The merged SECURITY DEFINER function-by-function review also returned an explicit PASS on hosted Staging; all synthetic records were rolled back.
+## Hosting and application release status
 
-Staging still reports seven authenticated-callable SECURITY DEFINER RPC warnings. The merged function-by-function review passed on Staging and the definitions use fixed search_path, deny anon execution and contain role/tenant checks. Keep the warnings in the formal security register rather than suppressing them or revoking required API execution grants; real hosted Auth/browser acceptance is still open. Fourteen unused-index notices are informational until a representative workload exists.
+- The target host remains Cloudflare Workers. The connected Cloudflare account lists only the unrelated `bybit-bridge` Worker; there is no DAWQLY Worker, Preview Worker or custom domain.
+- Cloudflare Workers compatibility dry-run is not a deployment. The gated Preview workflow is skipped until the account owner stores a narrowly scoped `CLOUDFLARE_API_TOKEN` GitHub Actions secret and `CLOUDFLARE_ACCOUNT_ID` repository variable, then explicitly opts in. The current Cloudflare OAuth connection cannot create or manage API tokens.
+- Demo mode remains the default. Demo restaurant/menu fixtures and local cart data are fictional and do not create orders.
+- Live catalogue, Auth, guest checkout, order history, live order submission, restaurant operations and manual-transfer UI are separately gated. Do not enable them just because their UI or SQL exists.
+- The 3D/AR menu viewer, AI phone/WhatsApp call center, payment gateway/capture/refund, subscription billing, courier assignment/tracking, table QR/session management and automated customer/restaurant notifications are not operational services.
 
-### Production
+## Next release sequence
 
-The connected `DAWQLY-Production` project remains unchanged on its original two migration entries. The prior read-only inspection found 16 public tables with RLS enabled, 14 currency records, no Auth users/restaurants/catalogue/order data, broad historical table privileges and two authenticated SECURITY DEFINER warnings (`create_restaurant`, `set_restaurant_member`). No Production DDL, migration, seed, permission change, Auth setting or feature flag was performed.
+1. Preserve the verified main commit and keep CI green. The post-merge CI and Cloudflare compatibility dry run for PR #118 are already successful; the next deployment gate is the explicitly approved demo-only Cloudflare Preview.
+2. Configure the Cloudflare Preview credential through secure account settings, never through chat or committed files; explicitly deploy only the demo-mode Preview.
+3. Run browser/mobile acceptance against Preview and hosted Staging using synthetic identities and a synthetic restaurant: public discovery for all five governorates, branch/menu editing, image upload boundaries, customer auth, delivery and dine-in checkout, price-tampering rejection, idempotency, order lifecycle, audit logs and manual-transfer review.
+4. Review the 11 Staging SECURITY DEFINER Advisor warnings with the function-by-function authorization test results; rehearse backup/restore and the full forward/rollback sequence.
+5. Reconcile Production's schema and historical ACL baseline as one ordered release plan. Do not enable Production flags or apply migrations until backup, rollback, security and browser acceptance are signed off.
+6. Add approved real restaurant content only after branch ownership, operating hours, catalogue, service areas, prices and delivery zones are verified with each merchant.
+7. Build 3D/AR, AI call-center, dispatch, subscriptions and notification services as separate product phases after the core marketplace pilot is stable.
 
-Production has not received the order-rate-limit or catalogue-image migrations. Its current schema has no orders/order_items tables, no catalogue images and no restaurant data. No Production changes are authorized by this verification.
+**PWA clarification:** the current service worker caches the static app shell and offline fallback only. It does not persist private records, create offline orders or synchronize orders after reconnection.
+
+**Security rule:** never expose a Supabase service-role/secret key in a `VITE_*` variable or client bundle. Never run repository migrations, seeds, permission changes or live feature flags against Production as part of routine development.
 
 ## Blueprint phases 0–8
 
@@ -91,7 +99,8 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 - [x] Platform-admin moderation RPC and readiness metrics.
 - [x] Staging SQL acceptance and disposable rollback tests passed.
 - [x] Complete the repository function-by-function SECURITY DEFINER review and disposable negative-authorization tests (PR #89).
-- [ ] Re-run the review against hosted Staging and refresh the Security Advisor register after the next approved staging migration rollout.
+- [x] Review SECURITY DEFINER functions on hosted Staging; the dedicated SQL authorization review and negative cases passed. Supabase Advisor still reports 11 authenticated-callable warnings for intentional API entrypoints; retain them for documented human sign-off rather than suppressing them.
+- [x] Expand branch-level discovery to all five official Gaza Strip governorates; the hosted Staging constraint and PostgREST discovery support North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah.
 - [ ] Run hosted Staging Auth/PostgREST acceptance with disposable real Auth identities and actual JWTs.
 - [ ] Rehearse backup/restore and the full forward/rollback sequence for Production.
 - [ ] Reconcile Production's two-entry baseline and broad historical ACLs; deploy no schema until explicit release approval.
@@ -103,10 +112,10 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 - [x] Public PostgREST catalogue reader with response validation and pagination.
 - [x] Published restaurant listing and slug-based restaurant detail.
 - [x] Public data is read-only and does not silently fall back to demo content on errors.
-- [x] Tenant-scoped restaurant cover/menu item image upload and public rendering code is merged; hosted Storage enablement remains a Staging gate.
-- [ ] Apply the catalogue image migration and bucket only to Staging, then accept owner/manager/editor role boundaries before considering Production.
+- [x] Tenant-scoped restaurant cover/menu item image upload and public rendering code is merged.
+- [x] Catalogue image schema and the 5 MiB public catalogue bucket are applied to Staging; SQL/Storage RLS tests cover owner/manager/editor boundaries and cross-tenant denials.
 - [x] Tenant-scoped cover/menu image paths, Storage RLS and restaurant-workspace image upload UI are implemented in main.
-- [ ] Apply the catalogue-image migration and bucket configuration to Staging through the approved release process; test hosted upload/delete/read policies.
+- [ ] Complete hosted browser upload/delete/render acceptance with separate owner/manager/editor identities; the Staging bucket currently contains zero image objects.
 - [ ] Add a small approved Staging catalogue: restaurants, branches, categories, items, modifiers, ingredients, hours and delivery zones.
 - [ ] Test anonymous public reads and published/unpublished visibility through browser/mobile views.
 - [ ] Collect and approve production restaurant content, photos, terms and operating hours before importing it.
@@ -137,6 +146,7 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 - [x] Customer order-history and restaurant-queue readers.
 - [x] Per-account order submission limit (5 per 10 minutes and 20 per 24 hours), shared by Delivery and Dine-in; local tests cover retries, failed validation and rolling windows.
 - [x] Local Auth/PostgREST and disposable SQL regression coverage, including Storage and RPC boundaries.
+- [x] HTTP concurrency regression confirms checkout waits for a concurrent catalogue price edit, resumes after commit and stores the newly committed price snapshot; the synthetic wait is kept below the 8-second authenticated statement timeout.
 - [ ] Complete hosted Auth/JWT and browser acceptance for the already-migrated order-rate-limit and Storage controls using separate owner/manager/editor/customer identities.
 - [ ] Complete hosted browser tests with real customer and restaurant accounts.
 - [ ] Add table/seat references, table QR/session management and waiter/table assignment.
@@ -149,6 +159,7 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 
 - [x] Platform-admin restaurant moderation and approval.
 - [x] Database-derived branch/category/menu readiness counts and publish eligibility.
+- [x] Manual bank/e-wallet transfer foundation, typed API and customer/restaurant/platform-admin review UI; private evidence uploads are capped at five files per order on Staging. All transfer/payment UI remains feature-gated OFF until hosted browser and real-merchant acceptance.
 - [ ] Subscription plans, billing status, restaurant entitlement and usage metering.
 - [ ] Payment provider integration, settlement and financial reporting.
 - [ ] Automated customer/restaurant notifications (email/SMS/push/in-app) with retry and delivery logs.
@@ -172,7 +183,8 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 - [ ] Specify the 3D/AR product experience, asset format, device support and accessibility fallback.
 - [ ] Create approved 3D models/photography for a limited set of pilot menu items.
 - [ ] Build a mobile-first viewer with fast-loading fallback and no impact on normal menu/checkout.
-- [ ] Select a preview host, configure public Supabase URL/publishable key, HTTPS and secure server-side secrets.
+- [x] Select Cloudflare Workers as the hosting target and add a gated demo-only Preview workflow.
+- [ ] Configure the user-owned deploy token through GitHub Actions Secrets, deploy the demo Preview, and verify HTTPS, routes, PWA, logs and rollback. Do not put secrets in the client bundle.
 - [ ] Complete mobile, weak-network, accessibility, privacy and security acceptance.
 - [ ] Recruit a small approved Gaza pilot group; define restaurant onboarding, support, training and incident response.
 - [ ] Track order acceptance latency, completion/cancellation rate, catalogue accuracy, support load and uptime.
@@ -186,8 +198,8 @@ Production has not received the order-rate-limit or catalogue-image migrations. 
 4. Production remains at its original two migrations and has no order tables/RPCs or business data.
 5. Staging has the migrated schema and catalogue image bucket, but it still has zero Auth users, restaurants and menu records; no real images or orders exist.
 6. Hosted real-user Auth, browser checkout and full restaurant pilot acceptance remain open.
-7. The seven Staging SECURITY DEFINER warnings have passed the merged function-by-function SQL review on hosted Staging; real Auth/browser acceptance and final documented exception sign-off remain outstanding.
-8. Payments, subscriptions, notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are unbuilt.
+7. Supabase Advisor currently reports 11 authenticated-callable SECURITY DEFINER warnings on Staging. The function-by-function review and negative SQL/HTTP tests passed, but final human exception sign-off and hosted Auth/browser acceptance remain open.
+8. Manual bank/e-wallet transfer foundation is implemented but disabled pending acceptance. Payment gateway/capture/refund, subscriptions, automated notifications, AI call-center/WhatsApp, 3D/AR, QR/table sessions and courier tracking are not operational.
 
 ## Release sequence
 
