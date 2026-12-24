@@ -1,10 +1,10 @@
-# DAWQLY execution roadmap — verified 2026-12-24 after PR #118
+# DAWQLY execution roadmap — verified 2026-12-24 after PR #121
 
 ## Current release decision
 
 **Not ready for public production launch or real customer orders.** The repository contains a substantial marketplace foundation, but the hosted Production database is still on its initial two-migration baseline, neither Staging nor Production contains real restaurant/customer records, and no DAWQLY Worker is deployed.
 
-The authoritative code is the GitHub `main` branch. The current main commit is `307af8c43f9e6ee12441f877280bfe04762e40f3`.
+The authoritative code is the GitHub `main` branch. The current main commit is `ff81199c4071a929a2e05df97fda730dd02ceac4`.
 
 ## Latest verified repository changes
 
@@ -13,6 +13,7 @@ The authoritative code is the GitHub `main` branch. The current main commit is `
 - PR #114 introduced branch service-area filtering. PR #116 expanded the shared service-area registry, database constraint, SQL tests and direct PostgREST checks to all five official Gaza Strip governorates: North Gaza, Gaza, Deir al-Balah, Khan Yunis and Rafah.
 - PR #117 corrected a concurrency-test timeout boundary. The authenticated Supabase role has an 8-second statement timeout; the test had held a catalogue row lock for 8 seconds. The simulated lock hold is now 3 seconds, while the test still verifies that checkout waits for the row lock and then snapshots the committed price. The post-merge main CI and Supabase Local Auth/PostgREST integration passed on commit `e56e5e23b2f55330567c04c6f5ba76593498d76a`.
 - PR #118 replaced the disabled partner-onboarding button with a non-interactive status message and added regression tests proving the real exploration link remains functional. Its PR-head CI and Cloudflare Workers dry run passed before merge. The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and main Cloudflare dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; the guarded Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped.
+- PR #120 added SSR render smoke tests for all eight declared routes through the real root route/layout. PR #121 inspects every rendered anchor, rejects empty href values and ensures each same-origin internal URL matches a declared TanStack route instead of the 404 boundary. PR #120 CI [51628052450](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052450) passed 45 test files / 343 tests and its Cloudflare dry run [51628052495](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51628052495) passed. PR #121 CI [51630158333](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158333) and dry run [51630158309](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51630158309) also passed before merge.
 
 ## Hosted DAWQLY-Staging
 
@@ -24,7 +25,7 @@ Project ref: `mpgutfjcfuaudzddkuhw`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 - The repository's clean local-reset ledger test expects the 31 current migration files. Staging retains one historical ingredient-removal ledger entry (`20261221155912`) that is not a separate migration file; no hosted ledger rows were manually rewritten.
 - The hosted data inventory remains empty apart from reference currency rows: zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or evidence objects.
 - The three manual-transfer migrations remain applied on Staging only. Transfer UI and checkout features remain gated OFF pending authenticated browser, storage and real-merchant acceptance.
-- Supabase Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings for the documented RPC entrypoints. The repository function-by-function authorization review and negative SQL/HTTP integration checks passed, but the warnings remain visible for final human security review.
+- Supabase Advisor still reports 11 authenticated-callable SECURITY DEFINER warnings for documented RPC entrypoints. The function-by-function review SQL was executed directly against hosted Staging on 24 December in a transaction ending in ROLLBACK and returned an explicit PASS; it validates 20 routines and negative subject, anonymous identity, role and tenant-boundary cases. The warnings remain visible for human exception sign-off. The latest critical-severity Advisor query returned no critical findings.
 
 The five governorates are the branch-level discovery filter. Neighbourhoods and localities actually served by a restaurant are selected and maintained through that branch's delivery zones; the project does not claim a static global neighbourhood list is complete.
 
@@ -40,7 +41,7 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 ## Hosting and application release status
 
-- The target host remains Cloudflare Workers. The connected Cloudflare account lists only the unrelated `bybit-bridge` Worker; there is no DAWQLY Worker, Preview Worker or custom domain.
+- The target host remains Cloudflare Workers. The connected Cloudflare account lists only the unrelated `bybit-bridge` Worker; there is no DAWQLY Worker, Preview Worker or custom domain. A separate read-only Vercel lookup returned zero DAWQLY projects and zero deployment records.
 - Cloudflare Workers compatibility dry-run is not a deployment. The gated Preview workflow is skipped until the account owner stores a narrowly scoped `CLOUDFLARE_API_TOKEN` GitHub Actions secret and `CLOUDFLARE_ACCOUNT_ID` repository variable, then explicitly opts in. The current Cloudflare OAuth connection cannot create or manage API tokens.
 - Demo mode remains the default. Demo restaurant/menu fixtures and local cart data are fictional and do not create orders.
 - Live catalogue, Auth, guest checkout, order history, live order submission, restaurant operations and manual-transfer UI are separately gated. Do not enable them just because their UI or SQL exists.
@@ -48,7 +49,7 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 ## Next release sequence
 
-1. Preserve the verified main commit and keep CI green. The post-merge CI and Cloudflare compatibility dry run for PR #118 are already successful; the next deployment gate is the explicitly approved demo-only Cloudflare Preview.
+1. Preserve main at `ff81199` and keep CI green. PR #120 and PR #121 route-render/internal-link assertions passed CI and Cloudflare compatibility dry-run; the next deployment gate is the explicitly approved demo-only Cloudflare Preview.
 2. Configure the Cloudflare Preview credential through secure account settings, never through chat or committed files; explicitly deploy only the demo-mode Preview.
 3. Run browser/mobile acceptance against Preview and hosted Staging using synthetic identities and a synthetic restaurant: public discovery for all five governorates, branch/menu editing, image upload boundaries, customer auth, delivery and dine-in checkout, price-tampering rejection, idempotency, order lifecycle, audit logs and manual-transfer review.
 4. Review the 11 Staging SECURITY DEFINER Advisor warnings with the function-by-function authorization test results; rehearse backup/restore and the full forward/rollback sequence.
@@ -213,3 +214,6 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 **PWA clarification:** the current service worker caches the static app shell and offline fallback only. It does not support offline private data, offline order placement or synchronization.
 
 **Safety rule:** never copy service-role keys or privileged secrets into browser-visible `VITE_*` variables. Do not apply migrations, seed data or enable checkout in Production as part of this roadmap.
+
+
+Current detailed snapshot: [verified project state after PR #121](docs/verified-project-state-2026-12-24-after-pr121.md).
