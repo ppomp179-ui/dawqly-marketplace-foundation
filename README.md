@@ -17,7 +17,7 @@
 > has zero Auth users, restaurants, branches, catalogue rows or orders. Production remains on its
 > original two migration entries and has not been changed. No DAWQLY Worker or public deployment
 > exists. Checkout, transfer payment, restaurant onboarding and order operations remain gated.
-> The project is **not production-ready**.
+> The post-merge main CI [51623354140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354140) and Cloudflare Workers dry run [51623354084](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354084) also passed; Preview deployment [51623354053](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51623354053) was skipped by the safety gate. The project is **not production-ready**.
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
