@@ -28,7 +28,6 @@ describe("restaurant service-area filtering", () => {
   });
 });
 
-
 describe("Gaza governorate service-area registry", () => {
   it("contains all five official Gaza Strip governorates in north-to-south order", () => {
     expect(locations.map((location) => location.id)).toEqual([
