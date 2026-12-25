@@ -258,9 +258,11 @@ async function main() {
       name: "ابحث في المطاعم والأطباق التجريبية",
     });
     await restaurantSearch.fill("بيتزا الحديقة");
-    await restaurantSearch.press("Enter");
+    assert.equal(await restaurantSearch.inputValue(), "بيتزا الحديقة");
+    await page.getByRole("button", { name: "بحث", exact: true }).click();
     await page.waitForFunction(
       () => new URL(window.location.href).searchParams.get("q") === "بيتزا الحديقة",
+      { timeout: 10_000 },
     );
     await expectVisible(
       page.getByText("عجينة", { exact: true }),
