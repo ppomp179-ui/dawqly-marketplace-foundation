@@ -21,7 +21,10 @@ describe("security headers", () => {
     expect(csp["form-action"]).toBe("'self'");
     expect(csp["frame-ancestors"]).toBe("'none'");
     expect(csp["object-src"]).toBe("'none'");
-    expect(csp["script-src"]).toBe("'self' 'unsafe-inline'");
+    expect(csp["script-src"]).toBe(
+      "'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    );
+    expect(csp["frame-src"]).toBe("'self' https://challenges.cloudflare.com");
     expect(csp["connect-src"]).toBe("'self'");
     expect(csp["img-src"]).toBe("'self' data: https://images.unsplash.com");
     expect(csp["style-src"]).toContain("https://fonts.googleapis.com");
@@ -96,6 +99,8 @@ describe("security headers", () => {
     const csp = directives(headers["content-security-policy"] ?? "");
 
     expect(csp["script-src"]).toContain("'unsafe-eval'");
+    expect(csp["script-src"]).toContain("https://challenges.cloudflare.com");
+    expect(csp["frame-src"]).toBe("'self' https://challenges.cloudflare.com");
     expect(csp["connect-src"]).toContain("ws:");
     expect(csp["frame-ancestors"]).toBe("'none'");
     expect(headers["strict-transport-security"]).toBeUndefined();
