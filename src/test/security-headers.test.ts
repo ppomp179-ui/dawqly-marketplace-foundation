@@ -21,9 +21,10 @@ describe("security headers", () => {
     expect(csp["form-action"]).toBe("'self'");
     expect(csp["frame-ancestors"]).toBe("'none'");
     expect(csp["object-src"]).toBe("'none'");
-    expect(csp["script-src"]).toBe("'self' 'unsafe-inline'");
+    expect(csp["script-src"]).toBe("'self' 'unsafe-inline' https://challenges.cloudflare.com");
+    expect(csp["frame-src"]).toBe("'self' https://challenges.cloudflare.com");
     expect(csp["connect-src"]).toBe("'self'");
-    expect(csp["img-src"]).toContain("https://images.unsplash.com");
+    expect(csp["img-src"]).toBe("'self' data: https://images.unsplash.com");
     expect(csp["style-src"]).toContain("https://fonts.googleapis.com");
     expect(csp["font-src"]).toContain("https://fonts.gstatic.com");
   });
@@ -37,6 +38,11 @@ describe("security headers", () => {
     expect(csp["connect-src"]).toBe("'self' https://project-ref.supabase.co");
     expect(csp["connect-src"]).not.toContain("custom");
     expect(csp["connect-src"]).not.toContain("ignored");
+    expect(csp["img-src"]).toBe(
+      "'self' data: https://images.unsplash.com https://project-ref.supabase.co",
+    );
+    expect(csp["img-src"]).not.toContain("custom");
+    expect(csp["img-src"]).not.toContain("ignored");
   });
 
   it("does not widen production connect-src for untrusted or insecure URLs", () => {
@@ -49,6 +55,7 @@ describe("security headers", () => {
       const headers = getSecurityHeaders({ supabaseUrl });
       const csp = directives(headers["content-security-policy"] ?? "");
       expect(csp["connect-src"]).toBe("'self'");
+      expect(csp["img-src"]).toBe("'self' data: https://images.unsplash.com");
     }
   });
 
@@ -59,12 +66,16 @@ describe("security headers", () => {
     });
     const devCsp = directives(devHeaders["content-security-policy"] ?? "");
     expect(devCsp["connect-src"]).toBe("'self' http://127.0.0.1:54321 ws: wss:");
+    expect(devCsp["img-src"]).toBe(
+      "'self' data: https://images.unsplash.com http://127.0.0.1:54321",
+    );
 
     const productionHeaders = getSecurityHeaders({
       supabaseUrl: "http://127.0.0.1:54321",
     });
     const productionCsp = directives(productionHeaders["content-security-policy"] ?? "");
     expect(productionCsp["connect-src"]).toBe("'self'");
+    expect(productionCsp["img-src"]).toBe("'self' data: https://images.unsplash.com");
   });
 
   it("sets baseline browser hardening headers and HSTS in production", () => {
@@ -86,6 +97,8 @@ describe("security headers", () => {
     const csp = directives(headers["content-security-policy"] ?? "");
 
     expect(csp["script-src"]).toContain("'unsafe-eval'");
+    expect(csp["script-src"]).toContain("https://challenges.cloudflare.com");
+    expect(csp["frame-src"]).toBe("'self' https://challenges.cloudflare.com");
     expect(csp["connect-src"]).toContain("ws:");
     expect(csp["frame-ancestors"]).toBe("'none'");
     expect(headers["strict-transport-security"]).toBeUndefined();

@@ -1,7 +1,7 @@
 export type SecurityHeaderOptions = {
   /** Dev mode relaxes CSP only for Vite HMR (websocket and eval). Never use in production. */
   isDev?: boolean;
-  /** The configured Supabase project URL; only its validated origin is added to connect-src. */
+  /** The configured Supabase project URL; its validated origin is added only to required browser resource directives. */
   supabaseUrl?: string;
 };
 
@@ -11,7 +11,6 @@ const COMMON_DIRECTIVES = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "img-src 'self' data: https://images.unsplash.com",
   "font-src 'self' https://fonts.gstatic.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
 ];
@@ -39,12 +38,34 @@ function getSupabaseConnectOrigin(
   }
 }
 
+function getSupabaseResourceOrigin(
+  options: SecurityHeaderOptions,
+  isDev: boolean,
+): string | undefined {
+  return getSupabaseConnectOrigin(options.supabaseUrl, isDev);
+}
+
 function getConnectSources(options: SecurityHeaderOptions, isDev: boolean): string {
-  const supabaseOrigin = getSupabaseConnectOrigin(options.supabaseUrl, isDev);
+  const supabaseOrigin = getSupabaseResourceOrigin(options, isDev);
   return [
     "'self'",
     ...(supabaseOrigin ? [supabaseOrigin] : []),
     ...(isDev ? ["ws:", "wss:"] : []),
+  ].join(" ");
+}
+
+/**
+ * Public catalogue images are served from this project's Supabase Storage origin.
+ * Reuse the same strict origin validation as connect-src; never allow a caller-supplied
+ * path, query, arbitrary hostname or insecure remote origin through CSP.
+ */
+function getImageSources(options: SecurityHeaderOptions, isDev: boolean): string {
+  const supabaseOrigin = getSupabaseResourceOrigin(options, isDev);
+  return [
+    "'self'",
+    "data:",
+    "https://images.unsplash.com",
+    ...(supabaseOrigin ? [supabaseOrigin] : []),
   ].join(" ");
 }
 
@@ -60,7 +81,11 @@ export function getSecurityHeaders(options: SecurityHeaderOptions = {}): Record<
   const isDev = options.isDev === true;
   const csp = [
     ...COMMON_DIRECTIVES,
-    isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
+    `img-src ${getImageSources(options, isDev)}`,
+    isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
+      : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    "frame-src 'self' https://challenges.cloudflare.com",
     `connect-src ${getConnectSources(options, isDev)}`,
   ].join("; ");
   const headers: Record<string, string> = {
