@@ -66,6 +66,11 @@ jobs:
       - name: Lint
         run: bun run lint
 
+      - name: Format report with the repository Prettier version (temporary diagnostic)
+        run: |
+          bunx prettier --write docs/verified-project-state-2026-12-25-after-pr143.md
+          cat docs/verified-project-state-2026-12-25-after-pr143.md
+
       - name: Format check
         run: bun run format:check
 
