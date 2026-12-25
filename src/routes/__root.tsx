@@ -15,8 +15,11 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { LocaleProvider } from "@/contexts/locale-context";
 import { AuthProvider } from "@/contexts/auth-context";
+import { getRootStylesheetLink } from "@/lib/root-head-links";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerPwaServiceWorker } from "@/lib/pwa";
+
+const appCssLink = getRootStylesheetLink(appCss);
 
 function NotFoundComponent() {
   return (
@@ -103,7 +106,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#183A32" },
     ],
     links: [
-      { rel: "stylesheet", href: appCss },
+      ...(appCssLink ? [appCssLink] : []),
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "preconnect", href: "https://images.unsplash.com" },
