@@ -455,6 +455,21 @@ describe("LiveCartCheckout", () => {
     expect(mocks.submitCheckout).not.toHaveBeenCalled();
   });
 
+  it("keeps saved-address and manual-address controls uniquely labelled", async () => {
+    render(<LiveCartCheckout />);
+
+    const savedAddressSelect = await screen.findByLabelText("Use a saved address");
+    expect(savedAddressSelect.tagName).toBe("SELECT");
+    expect(savedAddressSelect).toHaveAttribute("id", "live-checkout-saved-address");
+
+    const manualAddressInput = await screen.findByLabelText("Full delivery address");
+    expect(manualAddressInput.tagName).toBe("INPUT");
+    expect(manualAddressInput).toHaveAttribute("id", "live-checkout-address");
+
+    const ids = [...document.querySelectorAll<HTMLElement>("[id]")].map((element) => element.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it("submits a dine-in order without requiring a delivery zone or address", async () => {
     render(<LiveCartCheckout />);
 

@@ -1097,11 +1097,14 @@ export function LiveCartCheckout() {
                   ) : null}
                   {fulfillmentType === "delivery" && addresses.length > 0 ? (
                     <div className="space-y-2">
-                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">
+                      <label
+                        htmlFor="live-checkout-saved-address"
+                        className="text-sm font-semibold"
+                      >
                         {copy.savedAddress}
                       </label>
                       <select
-                        id="live-checkout-address"
+                        id="live-checkout-saved-address"
                         value={selectedAddressId}
                         onChange={(event) => chooseAddress(event.target.value)}
                         className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm"
