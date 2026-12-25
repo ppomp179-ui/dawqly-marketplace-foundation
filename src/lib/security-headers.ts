@@ -38,7 +38,10 @@ function getSupabaseConnectOrigin(
   }
 }
 
-function getSupabaseResourceOrigin(options: SecurityHeaderOptions, isDev: boolean): string | undefined {
+function getSupabaseResourceOrigin(
+  options: SecurityHeaderOptions,
+  isDev: boolean,
+): string | undefined {
   return getSupabaseConnectOrigin(options.supabaseUrl, isDev);
 }
 
