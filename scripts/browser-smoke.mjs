@@ -172,7 +172,6 @@ async function auditRouteControls(page, origin, route) {
     `Visible links on ${route} must have a destination and accessible name.`,
   );
   assert.deepEqual(unnamedButtons, [], `Visible buttons on ${route} must have an accessible name.`);
-  );
 
   for (const link of controls.links) {
     let destination;
