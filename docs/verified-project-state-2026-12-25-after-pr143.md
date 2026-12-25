@@ -23,12 +23,10 @@
 
 ## 2. التغييرات المدمجة بعد PR #139
 
-| PR                                                                            | التغيير                                                                                                                               | النتيجة                                                                               |
-| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [#140](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/140) | منع تمرير عنوان CSS فارغ إلى عنصر stylesheet في SSR، إضافة اختبار رجوعي، وترقية إجراءات GitHub Actions إلى إصدارات متوافقة مع Node 24 | مدمج؛ اجتازت الاختبارات الأربع، ومنها PostgreSQL وSupabase المحلي وCloudflare dry-run |
-| [#141](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/141) | إضافة اختبار Chromium يتعامل مع Worker المولّد ويختبر الصفحات والـ404 والتخصيص والسلة واللغة والتنقل والحواجز الأمنية                 | مدمج                                                                                  |
-| [#142](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/142) | توسيع اختبار المتصفح إلى نافذة الحساب عندما يكون Auth معطلاً، البحث عن طبق عربي، حفظ المحافظة وتصفية نطاق الخدمة، ومسار التذييل       | مدمج                                                                                  |
-| [#143](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/143) | تدقيق جميع الروابط والأزرار الظاهرة في الصفحات الثماني: اسم قابل للوصول، وجهة موجودة، ونجاح الروابط الداخلية                          | مدمج                                                                                  |
+- **PR #140 — [التفاصيل](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/140):** منع تمرير عنوان CSS فارغ إلى عنصر stylesheet في SSR، وإضافة اختبار رجوعي، وترقية إجراءات GitHub Actions إلى إصدارات متوافقة مع Node 24. دُمج بعد نجاح PostgreSQL وSupabase المحلي وCloudflare dry-run.
+- **PR #141 — [التفاصيل](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/141):** إضافة اختبار Chromium يتعامل مع Worker المولّد ويختبر الصفحات و404 والتخصيص والسلة واللغة والتنقل والحواجز الأمنية. دُمج.
+- **PR #142 — [التفاصيل](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/142):** توسيع اختبار المتصفح إلى نافذة الحساب عندما يكون Auth معطلاً، والبحث عن طبق عربي، وحفظ المحافظة وتصفية نطاق الخدمة، ومسار التذييل. دُمج.
+- **PR #143 — [التفاصيل](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/pull/143):** تدقيق جميع الروابط والأزرار الظاهرة في الصفحات الثماني، والتأكد من وجود اسم قابل للوصول ووجهة صحيحة للروابط الداخلية. دُمج.
 
 ### ملفات التنفيذ الأساسية في هذه الدفعة
 
@@ -67,16 +65,14 @@
 
 ## 4. نتائج CI المرتبطة بالحالة الحالية
 
-| الفحص            | النتيجة في 25-12                                                              |
-| ---------------- | ----------------------------------------------------------------------------- |
-| Dependency audit | لا توجد ثغرات ضمن 517 حزمة                                                    |
-| Build            | ناجح                                                                          |
-| Worker smoke     | 8 SSR routes، 17 asset references، 6 PWA/static assets، 404، security headers |
-| Chromium         | ناجح؛ جميع السيناريوهات المذكورة أعلاه                                        |
-| TypeScript       | ناجح                                                                          |
-| ESLint           | ناجح                                                                          |
-| Prettier         | ناجح                                                                          |
-| Vitest           | 53 ملفاً / 394 اختباراً ناجحاً                                                |
+- **Dependency audit:** لا توجد ثغرات ضمن 517 حزمة.
+- **Build:** ناجح.
+- **Worker smoke:** 8 SSR routes، و17 asset references، و6 PWA/static assets، و404، وsecurity headers.
+- **Chromium:** ناجح؛ جميع السيناريوهات المذكورة أعلاه.
+- **TypeScript:** ناجح.
+- **ESLint:** ناجح.
+- **Prettier:** ناجح.
+- **Vitest:** 53 ملفاً و394 اختباراً ناجحاً.
 
 رابط تشغيل CI على آخر `main`: [51792946479](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51792946479).
 
