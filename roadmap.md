@@ -1,14 +1,12 @@
-# DAWQLY execution roadmap — verified 25 December 2026 after PR #145
+# DAWQLY execution roadmap — verified 25 December 2026 after PR #147
 
 ## Current release decision
 
-**Not ready for public Production launch or real customer orders.** The core Demo routes and controls pass generated-Worker Chromium tests, but no hosted Auth identity, merchant catalogue, live image upload, hosted checkout acceptance or public Preview deployment exists. Production remains on its original two migrations and has an unsafe historical client ACL baseline.
+**Not ready for public Production launch or real customer orders.** The Demo application routes and controls pass generated-Worker Chromium tests, but no hosted Auth identity, merchant catalogue, live image upload, hosted checkout acceptance or public Preview deployment exists. Production remains on its original two-migration baseline and has an unsafe historical client ACL baseline.
 
-The authoritative source is GitHub main: 93c4b017d79305ced9aa521e7652bb2a7fd1f4e2.
+The authoritative source is GitHub main: 1398ff471c517283fbedb5ebbe9af4a0afd6cc28.
 
-Main CI after PR #145 [51797845557](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845557) and Supabase Local [51797845681](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845681) both passed. PR #145 also passed 53 Vitest files / 394 tests, no vulnerabilities in 517 packages, the 88-step disposable PostgreSQL migration/ACL/rollback suite, and 29 local Supabase Auth/PostgREST/RLS steps.
-
-## Repository changes after PR #139
+Main CI after PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) passed: 53 test files / 394 tests, no vulnerabilities in 517 packages, Worker smoke, Chromium, TypeScript, ESLint and Prettier. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed. The deployment job was skipped because the Preview safety gate remains disabled.
 
 ## Repository changes after PR #139
 
@@ -18,6 +16,8 @@ Main CI after PR #145 [51797845557](https://github.com/ppomp179-ui/dawqly-market
 - **PR #143** added a visible-control audit on all eight core routes: links need destinations and accessible names, buttons need accessible names, and same-origin links must resolve with HTTP 200.
 - **PR #144** added a root hydration marker and made Chromium wait for client hydration before interactions after navigation; it refreshed the documentation and verified handover.
 - **PR #145** added the read-only `production-acl-preflight-readonly.sql` report for table RLS, effective structural privileges, SECURITY DEFINER execution and default ACLs; CI runs it against the fully migrated disposable PostgreSQL database before rollback. It also updated the Staging/Production handover and release blockers.
+- **PR #146** updated the README and roadmap to the post-#145 main commit.
+- **PR #147** fixed CSP so public catalogue images from the configured Supabase Storage origin can load and Cloudflare Turnstile can load its required script/frame resources; no production `unsafe-eval` or broad `connect-src` allowance was introduced.
 - These PRs improved Demo/client acceptance and release documentation; they do not constitute live-merchant acceptance or a public deployment.
 
 ## Latest verified repository changes
@@ -233,4 +233,4 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 **Safety rule:** never copy service-role keys or privileged secrets into browser-visible `VITE_*` variables. Do not apply migrations, seed data or enable checkout in Production as part of this roadmap.
 
-Current detailed snapshot: [verified project state after PR #144](docs/verified-project-state-2026-12-25-after-pr144.md). The read-only ACL preflight added by PR #145 is `db/tests/production-acl-preflight-readonly.sql`; the after-PR-143 and 24 December snapshots remain available as historical evidence.
+Current detailed snapshot: [verified project state after PR #147](docs/verified-project-state-2026-12-25-after-pr147.md). The read-only ACL preflight added by PR #145 is `db/tests/production-acl-preflight-readonly.sql`; the after-PR-144 and 24 December snapshots remain available as historical evidence.
