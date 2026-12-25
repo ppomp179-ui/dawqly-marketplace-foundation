@@ -34,9 +34,9 @@
 | #142 | اختبار الحساب عند تعطيل Auth، البحث العربي، المحافظات، وروابط التذييل                   | مدمج   |
 | #143 | تدقيق الروابط والأزرار الظاهرة في المسارات الثمانية                                     | مدمج   |
 | #144 | علامة hydration readiness لمنع تفاعل Chromium قبل جاهزية React، وتحديث وثائق التسليم    | مدمج   |
-| #145 | إضافة تقرير ACL آمن للقراءة فقط وتشغيله في PostgreSQL مؤقت ضمن CI                         | مدمج   |
-| #146 | تحديث README والـroadmap إلى أحدث main بعد PR #145                                       | مدمج   |
-| #147 | إصلاح CSP لصور Supabase Storage ومصدر Cloudflare Turnstile                                 | مدمج   |
+| #145 | إضافة تقرير ACL آمن للقراءة فقط وتشغيله في PostgreSQL مؤقت ضمن CI                       | مدمج   |
+| #146 | تحديث README والـroadmap إلى أحدث main بعد PR #145                                      | مدمج   |
+| #147 | إصلاح CSP لصور Supabase Storage ومصدر Cloudflare Turnstile                              | مدمج   |
 
 ### آخر CI وartifact
 
