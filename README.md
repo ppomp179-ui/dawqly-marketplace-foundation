@@ -1,14 +1,15 @@
 # DAWQLY Marketplace
 
 > **Verified 25 December 2026 against GitHub CI, Supabase Staging/Production, and Cloudflare inventory.**
-> Current main: 93c4b017d79305ced9aa521e7652bb2a7fd1f4e2 (after PR #145).
+> Current main: 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (after PR #147).
 > PR #140 fixed the empty SSR stylesheet URL and upgraded GitHub Actions dependencies. PRs #141–#143 added Chromium coverage for routes, key interactions, account/Auth-disabled messaging, Arabic search, service-area filters, and route-wide link/button integrity.
 > PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation.
-> PR #145 added the read-only Production ACL preflight and wired it into disposable PostgreSQL migration CI; it also refreshed the hosted Staging/Production security report.
-> Main CI after PR #145 [51797845557](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845557) and Supabase Local Auth/PostgREST [51797845681](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845681) both passed. The PR checks also passed 53 Vitest files / 394 tests, no vulnerabilities in 517 packages, the 88-step disposable PostgreSQL migration/ACL/rollback suite, and 29 local Supabase HTTP/Auth/RLS checks.
-> The retained demo Worker artifact from the last application build is dawqly-cloudflare-preview-bundle (ID 17852033709, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc). It is a CI artifact, **not a deployed site**. The gated Preview deployment job was skipped.
-> **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations; a direct read-only audit found broad structural privileges for anon and authenticated on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed during this verification.
-> Current handover: [verified project state after PR #144](docs/verified-project-state-2026-12-25-after-pr144.md).
+> PR #145 added the read-only Production ACL preflight to the disposable PostgreSQL migration CI; PR #146 refreshed the project reference to the then-current main.
+> PR #147 fixed two CSP blockers: the configured Supabase origin is now allowed for public catalogue images, and Cloudflare Turnstile's required script/frame origin is allowed without widening production connect-src or enabling unsafe-eval.
+> Main CI after PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) passed: no vulnerabilities in 517 packages, TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke and Chromium. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed.
+> The retained demo Worker artifact is dawqly-cloudflare-preview-bundle (ID 17853923535, SHA-256 ccb67964692e29b8bf44d330c0b6c117c8a5c3c92b0be4c70f83d2de402d79e5). It is a CI artifact, **not a deployed site**. The Preview deployment job was skipped by the explicit safety gate.
+> **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations and retains broad structural client privileges on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed.
+> Current handover: [verified project state after PR #147](docs/verified-project-state-2026-12-25-after-pr147.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -186,5 +187,6 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
 
-- docs/verified-project-state-2026-12-25-after-pr144.md — current source of truth: PR #144, main CI/artifact, hosted Staging review, read-only Production ACL findings and Cloudflare deployment gate.
+- docs/verified-project-state-2026-12-25-after-pr144.md — historical state snapshot before PRs #145–#147.
+- docs/verified-project-state-2026-12-25-after-pr147.md — current verified source of truth: latest main SHA, CSP fixes, CI, hosted Staging/Production security review and remaining launch blockers.
 - db/tests/production-acl-preflight-readonly.sql — read-only report for RLS coverage, structural grants, SECURITY DEFINER function ACLs and default privileges; runs in READ ONLY / ROLLBACK and is wired into the disposable full-schema PostgreSQL CI path.
