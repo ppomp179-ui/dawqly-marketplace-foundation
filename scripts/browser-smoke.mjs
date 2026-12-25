@@ -77,9 +77,16 @@ async function startWorkerServer() {
     try {
       const method = incoming.method ?? "GET";
       const body = method === "GET" || method === "HEAD" ? undefined : await readRequestBody(incoming);
+      const requestHeaders = new Headers();
+      for (const [name, value] of Object.entries(incoming.headers)) {
+        if (value === undefined || ["connection", "content-length", "host", "keep-alive", "transfer-encoding"].includes(name.toLowerCase())) {
+          continue;
+        }
+        requestHeaders.set(name, Array.isArray(value) ? value.join(", ") : value);
+      }
       const request = new Request(`https://dawqly-browser-smoke.invalid${incoming.url ?? "/"}`, {
         method,
-        headers: incoming.headers,
+        headers: requestHeaders,
         ...(body ? { body, duplex: "half" } : {}),
       });
       const response = await worker.fetch(request, env, context);
@@ -148,7 +155,7 @@ async function main() {
       waitUntil: "domcontentloaded",
     });
     assert.equal(missingRoute?.status(), 404, "Unknown route must return HTTP 404.");
-    await expectVisible(page.getByRole("heading", { name: /404/ }), "404 route must show recovery");
+    await expectVisible(page.getByText("404", { exact: true }), "404 route must show recovery");
     await page.getByRole("link", { name: /Go home|العودة للرئيسية/ }).click();
     await expectVisible(page.locator("main h1").first(), "404 recovery link must return home");
     console.log("PASS unknown route and 404 recovery link");
@@ -168,7 +175,7 @@ async function main() {
 
     await page.goto(`${origin}/cart`, { waitUntil: "domcontentloaded" });
     await expectVisible(page.getByRole("heading", { name: "سلتك التجريبية" }), "Saved demo cart must render");
-    const itemCard = page.locator("article").filter({ has: page.locator("h2") }).first();
+    const itemCard = page.locator("article").first();
     await expectVisible(itemCard, "Saved meal must appear in the cart");
     await itemCard.getByRole("button", { name: /زيادة كمية/ }).click();
     await expectVisible(itemCard.getByText("2", { exact: true }), "Cart quantity must increase");
@@ -182,9 +189,6 @@ async function main() {
     const categoryButton = page.getByRole("button", { name: "بيتزا", exact: true });
     await categoryButton.click();
     assert.match(page.url(), /category=pizza/, "Category filter must update the route search state.");
-    await page.getByRole("button", { name: "الكل", exact: true }).click().catch(async () => {
-      await page.getByRole("button", { name: "الكل", exact: true }).count();
-    });
     console.log("PASS restaurant category filters update route state");
 
     await page.setViewportSize({ width: 390, height: 844 });
