@@ -154,7 +154,10 @@ async function auditRouteControls(page, origin, route) {
       .filter(isVisible)
       .map((button) => ({
         name: accessibleName(button),
-        disabled: button instanceof HTMLButtonElement ? button.disabled : button.getAttribute("aria-disabled") === "true",
+        disabled:
+          button instanceof HTMLButtonElement
+            ? button.disabled
+            : button.getAttribute("aria-disabled") === "true",
       }));
 
     return { links, buttons };
@@ -168,10 +171,7 @@ async function auditRouteControls(page, origin, route) {
     [],
     `Visible links on ${route} must have a destination and accessible name.`,
   );
-  assert.deepEqual(
-    unnamedButtons,
-    [],
-    `Visible buttons on ${route} must have an accessible name.`,
+  assert.deepEqual(unnamedButtons, [], `Visible buttons on ${route} must have an accessible name.`);
   );
 
   for (const link of controls.links) {
