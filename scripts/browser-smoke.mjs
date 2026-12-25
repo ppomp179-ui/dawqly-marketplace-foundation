@@ -11,7 +11,9 @@ const serverEntry = resolve(outputDirectory, "server/index.mjs");
 const packageRoot = process.env.PLAYWRIGHT_PACKAGE_ROOT;
 
 if (!packageRoot) {
-  throw new Error("PLAYWRIGHT_PACKAGE_ROOT must point to the isolated Playwright node_modules directory.");
+  throw new Error(
+    "PLAYWRIGHT_PACKAGE_ROOT must point to the isolated Playwright node_modules directory.",
+  );
 }
 
 const require = createRequire(resolve(packageRoot, "package.json"));
@@ -33,7 +35,9 @@ async function serveStaticAsset(request) {
   let relativePath;
 
   try {
-    relativePath = normalize(decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname));
+    relativePath = normalize(
+      decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname),
+    );
   } catch {
     return new Response("Bad request", { status: 400 });
   }
@@ -76,10 +80,16 @@ async function startWorkerServer() {
   const server = createServer(async (incoming, outgoing) => {
     try {
       const method = incoming.method ?? "GET";
-      const body = method === "GET" || method === "HEAD" ? undefined : await readRequestBody(incoming);
+      const body =
+        method === "GET" || method === "HEAD" ? undefined : await readRequestBody(incoming);
       const requestHeaders = new Headers();
       for (const [name, value] of Object.entries(incoming.headers)) {
-        if (value === undefined || ["connection", "content-length", "host", "keep-alive", "transfer-encoding"].includes(name.toLowerCase())) {
+        if (
+          value === undefined ||
+          ["connection", "content-length", "host", "keep-alive", "transfer-encoding"].includes(
+            name.toLowerCase(),
+          )
+        ) {
           continue;
         }
         requestHeaders.set(name, Array.isArray(value) ? value.join(", ") : value);
@@ -165,21 +175,43 @@ async function main() {
     const dialog = page.getByRole("dialog");
     await expectVisible(dialog, "Meal customizer must open");
     const modifiers = dialog.locator("fieldset button[aria-pressed]");
-    assert.equal(await modifiers.count(), 3, "Garden pizza must expose all three sample modifiers.");
+    assert.equal(
+      await modifiers.count(),
+      3,
+      "Garden pizza must expose all three sample modifiers.",
+    );
     const modifier = modifiers.nth(0);
     await expectVisible(modifier, "Meal customizer must expose the first selectable option");
     await modifier.click();
-    await page.waitForFunction(() => document.querySelector('[role="dialog"] fieldset button[aria-pressed="true"]') !== null);
-    assert.equal(await modifier.getAttribute("aria-pressed"), "true", "Modifier selection must toggle on.");
+    await page.waitForFunction(
+      () => document.querySelector('[role="dialog"] fieldset button[aria-pressed="true"]') !== null,
+    );
+    assert.equal(
+      await modifier.getAttribute("aria-pressed"),
+      "true",
+      "Modifier selection must toggle on.",
+    );
     await dialog.getByRole("button", { name: "حفظ العرض التجريبي" }).click();
     await dialog.waitFor({ state: "hidden", timeout: 10_000 });
-    await expectVisible(page.getByRole("status"), "Saving a demo customization must announce its result");
-    const savedDemoCart = await page.evaluate(() => JSON.parse(localStorage.getItem("dawqly-cart-draft") ?? '{"lines":[]}'));
-    assert.deepEqual(savedDemoCart.lines[0]?.selectedModifiers, ["No olives"], "Selected modifier must persist to the local demo cart.");
+    await expectVisible(
+      page.getByRole("status"),
+      "Saving a demo customization must announce its result",
+    );
+    const savedDemoCart = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem("dawqly-cart-draft") ?? '{"lines":[]}'),
+    );
+    assert.deepEqual(
+      savedDemoCart.lines[0]?.selectedModifiers,
+      ["No olives"],
+      "Selected modifier must persist to the local demo cart.",
+    );
     console.log("PASS meal customization opens, selects an option and saves");
 
     await page.goto(`${origin}/cart`, { waitUntil: "domcontentloaded" });
-    await expectVisible(page.getByRole("heading", { name: "سلتك التجريبية" }), "Saved demo cart must render");
+    await expectVisible(
+      page.getByRole("heading", { name: "سلتك التجريبية" }),
+      "Saved demo cart must render",
+    );
     const itemCard = page.locator("article").first();
     await expectVisible(itemCard, "Saved meal must appear in the cart");
     await itemCard.getByRole("button", { name: /زيادة كمية/ }).click();
@@ -187,13 +219,20 @@ async function main() {
     await itemCard.getByRole("button", { name: /تقليل كمية/ }).click();
     await expectVisible(itemCard.getByText("1", { exact: true }), "Cart quantity must decrease");
     await itemCard.getByRole("button", { name: /حذف/ }).click();
-    await expectVisible(page.getByText("السلة فارغة"), "Removing the cart line must empty the cart");
+    await expectVisible(
+      page.getByText("السلة فارغة"),
+      "Removing the cart line must empty the cart",
+    );
     console.log("PASS cart quantity, removal and persisted draft controls");
 
     await page.goto(`${origin}/restaurants`, { waitUntil: "domcontentloaded" });
     const categoryButton = page.getByRole("button", { name: "بيتزا", exact: true });
     await categoryButton.click();
-    assert.match(page.url(), /category=pizza/, "Category filter must update the route search state.");
+    assert.match(
+      page.url(),
+      /category=pizza/,
+      "Category filter must update the route search state.",
+    );
     console.log("PASS restaurant category filters update route state");
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -221,11 +260,20 @@ async function main() {
     console.log("PASS Arabic RTL and English LTR language switching");
 
     await page.goto(`${origin}/orders`, { waitUntil: "domcontentloaded" });
-    await expectVisible(page.getByText("سجل الطلبات غير مفعّل حالياً"), "Order history must fail closed in demo build");
+    await expectVisible(
+      page.getByText("سجل الطلبات غير مفعّل حالياً"),
+      "Order history must fail closed in demo build",
+    );
     await page.goto(`${origin}/restaurant-dashboard`, { waitUntil: "domcontentloaded" });
-    await expectVisible(page.getByText(/تسجيل الدخول غير مفعّل|سجّل الدخول/), "Restaurant workspace must explain the sign-in gate");
+    await expectVisible(
+      page.getByText(/تسجيل الدخول غير مفعّل|سجّل الدخول/),
+      "Restaurant workspace must explain the sign-in gate",
+    );
     await page.goto(`${origin}/platform-admin`, { waitUntil: "domcontentloaded" });
-    await expectVisible(page.getByText(/مسؤولي المنصة فقط/), "Platform administration must deny untrusted visitors");
+    await expectVisible(
+      page.getByText(/مسؤولي المنصة فقط/),
+      "Platform administration must deny untrusted visitors",
+    );
     console.log("PASS protected operations pages remain gated and explain access requirements");
 
     assert.deepEqual(runtimeErrors, [], `Browser runtime errors: ${runtimeErrors.join(" | ")}`);
