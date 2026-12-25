@@ -3,7 +3,8 @@
 **تاريخ الفحص:** 25 ديسمبر 2026  
 **المستودع:** ppomp179-ui/dawqly-marketplace-foundation  
 **الفرع الأساسي:** main  
-**آخر Commit:** 1398ff471c517283fbedb5ebbe9af4a0afd6cc28  
+**آخر Commit تغييرات التطبيق والأمن:** 1398ff471c517283fbedb5ebbe9af4a0afd6cc28  
+**آخر Commit على main:** 88464d8c9ed02838aa86f1ef35cfa5ee78725ce2 (PR #148 توثيقي فقط).  
 **قرار الإطلاق:** غير جاهز للإطلاق العام أو استقبال طلبات إنتاجية.
 
 ## 1. الخلاصة التنفيذية
@@ -12,8 +13,9 @@
 
 **المثبت بالأدلة:**
 
-- PRs #144 و#145 و#146 و#147 مدمجة في main.
-- Main CI بعد PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) نجح بالكامل، وCloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) نجح.
+- PRs #144 و#145 و#146 و#147 و#148 مدمجة في main؛ PR #148 غيّر الوثائق فقط.
+- Main CI بعد التغيير البرمجي في PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) نجح بالكامل، وCloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) نجح.
+- Main CI بعد PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51802549036) نجح على Commit 88464d8؛ 53 ملف اختبار و394 اختباراً ناجحاً.
 - تدقيق 517 حزمة لم يجد ثغرات معلنة.
 - نجح TypeScript وESLint وPrettier و53 ملف اختبار / 394 اختبار Vitest.
 - نجح Worker smoke: ثمانية مسارات SSR، و17 مرجعاً للأصول، وستة ملفات PWA/static، واختبار 404 وترويسات الأمان.
