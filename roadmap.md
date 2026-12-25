@@ -1,12 +1,12 @@
-# DAWQLY execution roadmap — verified 25 December 2026 after PR #148
+# DAWQLY execution roadmap — verified 25 December 2026 after PR #149
 
 ## Current release decision
 
 **Not ready for public Production launch or real customer orders.** The Demo application routes and controls pass generated-Worker Chromium tests, but no hosted Auth identity, merchant catalogue, live image upload, hosted checkout acceptance or public Preview deployment exists. Production remains on its original two-migration baseline and has an unsafe historical client ACL baseline.
 
-Latest GitHub main: 88464d8c9ed02838aa86f1ef35cfa5ee78725ce2. The latest application/security code change is 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (PR #147); PR #148 only refreshed documentation.
+Latest application/security code change: PR #147, commit 1398ff471c517283fbedb5ebbe9af4a0afd6cc28. PRs #148 and #149 update documentation only and do not change runtime code.
 
-Main CI after PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51802549036) passed: 53 test files / 394 tests, no vulnerabilities in 517 packages, Worker smoke, Chromium, TypeScript, ESLint and Prettier. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed for the application-code change. The deployment job was skipped because the Preview safety gate remains disabled.
+Main CI after PR #149 [51803164258](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51803164258) passed: 53 test files / 394 tests, no vulnerabilities in 517 packages, Worker smoke, Chromium, TypeScript, ESLint and Prettier. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed for the application-code change. The deployment job remains skipped because the Preview safety gate is disabled.
 
 ## Repository changes after PR #139
 
@@ -19,6 +19,7 @@ Main CI after PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-market
 - **PR #146** updated the README and roadmap to the post-#145 main commit.
 - **PR #147** fixed CSP so public catalogue images from the configured Supabase Storage origin can load and Cloudflare Turnstile can load its required script/frame resources; no production `unsafe-eval` or broad `connect-src` allowance was introduced.
 - **PR #148** refreshed the verified README/roadmap/report, corrected the duplicate roadmap heading, and documented the current application-code baseline separately from the documentation-only main commit.
+- **PR #149** clarified that the application/security code baseline remains PR #147 while subsequent PRs update documentation only.
 - These PRs improved Demo/client acceptance and release documentation; they do not constitute live-merchant acceptance or a public deployment.
 
 ## Latest verified repository changes
