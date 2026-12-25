@@ -164,13 +164,18 @@ async function main() {
     await page.getByRole("button", { name: "تخصيص تجريبي" }).first().click();
     const dialog = page.getByRole("dialog");
     await expectVisible(dialog, "Meal customizer must open");
-    const modifier = dialog.locator('button[aria-pressed="false"]').first();
-    await expectVisible(modifier, "Meal customizer must expose at least one selectable option");
+    const modifiers = dialog.locator("fieldset button[aria-pressed]");
+    assert.equal(await modifiers.count(), 3, "Garden pizza must expose all three sample modifiers.");
+    const modifier = modifiers.nth(0);
+    await expectVisible(modifier, "Meal customizer must expose the first selectable option");
     await modifier.click();
+    await page.waitForFunction(() => document.querySelector('[role="dialog"] fieldset button[aria-pressed="true"]') !== null);
     assert.equal(await modifier.getAttribute("aria-pressed"), "true", "Modifier selection must toggle on.");
     await dialog.getByRole("button", { name: "حفظ العرض التجريبي" }).click();
     await dialog.waitFor({ state: "hidden", timeout: 10_000 });
     await expectVisible(page.getByRole("status"), "Saving a demo customization must announce its result");
+    const savedDemoCart = await page.evaluate(() => JSON.parse(localStorage.getItem("dawqly-cart-draft") ?? '{"lines":[]}'));
+    assert.deepEqual(savedDemoCart.lines[0]?.selectedModifiers, ["No olives"], "Selected modifier must persist to the local demo cart.");
     console.log("PASS meal customization opens, selects an option and saves");
 
     await page.goto(`${origin}/cart`, { waitUntil: "domcontentloaded" });
