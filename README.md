@@ -1,13 +1,12 @@
 # DAWQLY Marketplace
 
 > **Verified 25 December 2026 against GitHub CI, Supabase Staging/Production, and Cloudflare inventory.**
-> Current main: 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (after PR #147).
+> Latest main: 88464d8c9ed02838aa86f1ef35cfa5ee78725ce2 (PR #148 is documentation-only). Latest application/security code change: 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (PR #147).
 > PR #140 fixed the empty SSR stylesheet URL and upgraded GitHub Actions dependencies. PRs #141–#143 added Chromium coverage for routes, key interactions, account/Auth-disabled messaging, Arabic search, service-area filters, and route-wide link/button integrity.
-> PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation.
-> PR #145 added the read-only Production ACL preflight to the disposable PostgreSQL migration CI; PR #146 refreshed the project reference to the then-current main.
-> PR #147 fixed two CSP blockers: the configured Supabase origin is now allowed for public catalogue images, and Cloudflare Turnstile's required script/frame origin is allowed without widening production connect-src or enabling unsafe-eval.
-> Main CI after PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) passed: no vulnerabilities in 517 packages, TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke and Chromium. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed.
-> The retained demo Worker artifact is dawqly-cloudflare-preview-bundle (ID 17853923535, SHA-256 ccb67964692e29b8bf44d330c0b6c117c8a5c3c92b0be4c70f83d2de402d79e5). It is a CI artifact, **not a deployed site**. The Preview deployment job was skipped by the explicit safety gate.
+> PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation. PR #145 added the read-only Production ACL preflight to disposable PostgreSQL migration CI. PR #146 and PR #148 refreshed the reference documentation.
+> PR #147 fixed two CSP blockers: the configured Supabase origin is allowed for public catalogue images, and Cloudflare Turnstile's required script/frame origin is allowed without widening production connect-src or enabling unsafe-eval.
+> Main CI after PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51802549036) passed: no vulnerabilities in 517 packages, TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke and Chromium. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed for the application-code change.
+> Latest demo Worker artifact: dawqly-cloudflare-preview-bundle (ID 17853939739, SHA-256 0dee2fb2ad67c2818d62d8b076582b3587b7fa91e0c2714809431d4bf0db305d). It is a CI artifact, **not a deployed site**. The Preview deployment job remains skipped by the explicit safety gate.
 > **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations and retains broad structural client privileges on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed.
 > Current handover: [verified project state after PR #147](docs/verified-project-state-2026-12-25-after-pr147.md).
 
