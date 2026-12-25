@@ -322,6 +322,10 @@ async function main() {
     await locationSelector.selectOption("north-gaza");
     await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
     await page.goto(`${origin}/restaurants`, { waitUntil: "domcontentloaded" });
+    await locationSelector.selectOption("rafah");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "rafah");
+    await locationSelector.selectOption("north-gaza");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
     const restaurantSearch = page.getByRole("searchbox", {
       name: "ابحث في المطاعم والأطباق التجريبية",
     });
