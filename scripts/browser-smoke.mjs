@@ -117,6 +117,16 @@ async function startWorkerServer() {
   return { server, origin: "http://127.0.0.1:4173" };
 }
 
+async function navigateAndWaitForHydration(page, url) {
+  const response = await page.goto(url, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(
+    () => document.documentElement.dataset["dawqlyHydrated"] === "true",
+    null,
+    { timeout: 10_000 },
+  );
+  return response;
+}
+
 async function expectVisible(locator, message) {
   await locator.waitFor({ state: "visible", timeout: 10_000 }).catch((error) => {
     throw new Error(`${message}: ${error.message}`);
@@ -222,7 +232,7 @@ async function main() {
     ];
 
     for (const route of routes) {
-      const response = await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
+      const response = await navigateAndWaitForHydration(page, `${origin}${route}`);
       assert.equal(response?.status(), 200, `${route} must return HTTP 200.`);
       await expectVisible(page.locator("main h1").first(), `${route} must render its page heading`);
       await auditRouteControls(page, origin, route);
@@ -238,7 +248,7 @@ async function main() {
     await expectVisible(page.locator("main h1").first(), "404 recovery link must return home");
     console.log("PASS unknown route and 404 recovery link");
 
-    await page.goto(`${origin}/restaurants/ajeena`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/restaurants/ajeena`);
     await page.getByRole("button", { name: "تخصيص تجريبي" }).first().click();
     const dialog = page.getByRole("dialog");
     await expectVisible(dialog, "Meal customizer must open");
@@ -275,7 +285,7 @@ async function main() {
     );
     console.log("PASS meal customization opens, selects an option and saves");
 
-    await page.goto(`${origin}/cart`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/cart`);
     await expectVisible(
       page.getByRole("heading", { name: "سلتك التجريبية" }),
       "Saved demo cart must render",
@@ -293,7 +303,7 @@ async function main() {
     );
     console.log("PASS cart quantity, removal and persisted draft controls");
 
-    await page.goto(`${origin}/restaurants`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/restaurants`);
     const categoryButton = page.getByRole("button", { name: "بيتزا", exact: true });
     await categoryButton.click();
     assert.match(
@@ -303,7 +313,7 @@ async function main() {
     );
     console.log("PASS restaurant category filters update route state");
 
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, origin);
     await page.getByRole("button", { name: "تسجيل الدخول" }).first().click();
     const accountDialog = page.getByRole("dialog");
     await expectVisible(accountDialog, "Account button must open the account dialog");
@@ -321,7 +331,11 @@ async function main() {
     const locationSelector = page.getByRole("combobox", { name: "الموقع" }).first();
     await locationSelector.selectOption("north-gaza");
     await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
-    await page.goto(`${origin}/restaurants`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/restaurants`);
+    await locationSelector.selectOption("rafah");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "rafah");
+    await locationSelector.selectOption("north-gaza");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
     const restaurantSearch = page.getByRole("searchbox", {
       name: "ابحث في المطاعم والأطباق التجريبية",
     });
@@ -353,7 +367,7 @@ async function main() {
     await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
     console.log("PASS location selection persists, filters service area and clears search filters");
 
-    await page.goto(`${origin}/how-it-works`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/how-it-works`);
     await page.locator("footer").getByRole("link", { name: "للمطاعم" }).click();
     await page.waitForFunction(() => window.location.hash === "#partner");
     await expectVisible(
@@ -363,7 +377,7 @@ async function main() {
     console.log("PASS footer links navigate to real page sections");
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, origin);
     const mobileMenuButton = page.locator('button[aria-controls="mobile-navigation"]');
     await mobileMenuButton.click();
     assert.equal(await mobileMenuButton.getAttribute("aria-expanded"), "true");
@@ -386,17 +400,17 @@ async function main() {
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
     console.log("PASS Arabic RTL and English LTR language switching");
 
-    await page.goto(`${origin}/orders`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/orders`);
     await expectVisible(
       page.getByText("سجل الطلبات غير مفعّل حالياً"),
       "Order history must fail closed in demo build",
     );
-    await page.goto(`${origin}/restaurant-dashboard`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/restaurant-dashboard`);
     await expectVisible(
       page.getByText(/تسجيل الدخول غير مفعّل|سجّل الدخول/),
       "Restaurant workspace must explain the sign-in gate",
     );
-    await page.goto(`${origin}/platform-admin`, { waitUntil: "domcontentloaded" });
+    await navigateAndWaitForHydration(page, `${origin}/platform-admin`);
     await expectVisible(
       page.getByText(/مسؤولي المنصة فقط/),
       "Platform administration must deny untrusted visitors",

@@ -143,6 +143,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useEffect(() => {
+    document.documentElement.dataset["dawqlyHydrated"] = "true";
     registerPwaServiceWorker();
   }, []);
 
