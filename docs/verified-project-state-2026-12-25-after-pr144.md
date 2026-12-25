@@ -136,6 +136,7 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 - يسرد default ACL entries في public وdawqly_private.
 - ينتهي بـROLLBACK.
 - لا ينفذ GRANT أو REVOKE أو ALTER أو DROP أو تغييرات بيانات.
+- أُضيف تشغيل الملف إلى secure-checkout-staging.yml على قاعدة PostgreSQL مؤقتة بعد تطبيق كامل سلسلة المخطط وقبل rollback النهائي؛ CI على PR #145 يتحقق من قابلية إعادة تشغيله في بيئة معزولة.
 
 يمكن إعادة استخدامه في مراجعة قبل أي خطة تغيير، لكنه تقرير تشخيصي وليس migration تصحيحياً.
 
