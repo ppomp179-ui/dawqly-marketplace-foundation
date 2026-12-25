@@ -66,14 +66,6 @@ jobs:
       - name: Lint
         run: bun run lint
 
-      - name: Normalize and capture the new PR #147 handover report
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'docs/verified-state-after-pr147'
-        run: |
-          bunx prettier --write docs/verified-project-state-2026-12-25-after-pr147.md
-          echo "----- NORMALIZED PR147 REPORT START -----"
-          cat docs/verified-project-state-2026-12-25-after-pr147.md
-          echo "----- NORMALIZED PR147 REPORT END -----"
-
       - name: Format check
         run: bun run format:check
 
