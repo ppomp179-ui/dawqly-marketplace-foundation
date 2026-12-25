@@ -123,6 +123,74 @@ async function expectVisible(locator, message) {
   });
 }
 
+async function auditRouteControls(page, origin, route) {
+  const controls = await page.evaluate(() => {
+    function isVisible(element) {
+      const style = window.getComputedStyle(element);
+      return (
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        element.getClientRects().length > 0
+      );
+    }
+
+    function accessibleName(element) {
+      const ariaLabel = element.getAttribute("aria-label")?.trim();
+      if (ariaLabel) return ariaLabel;
+      const title = element.getAttribute("title")?.trim();
+      if (title) return title;
+      const imageText = [...element.querySelectorAll("img[alt]")]
+        .map((image) => image.getAttribute("alt")?.trim() ?? "")
+        .filter(Boolean)
+        .join(" ");
+      return element.textContent?.trim() || imageText;
+    }
+
+    const links = [...document.querySelectorAll("a")].filter(isVisible).map((link) => ({
+      href: link.getAttribute("href") ?? "",
+      name: accessibleName(link),
+    }));
+    const buttons = [...document.querySelectorAll('button, [role="button"]')]
+      .filter(isVisible)
+      .map((button) => ({
+        name: accessibleName(button),
+        disabled: button instanceof HTMLButtonElement ? button.disabled : button.getAttribute("aria-disabled") === "true",
+      }));
+
+    return { links, buttons };
+  });
+
+  const unnamedLinks = controls.links.filter((link) => !link.href.trim() || !link.name?.trim());
+  const unnamedButtons = controls.buttons.filter((button) => !button.name?.trim());
+
+  assert.deepEqual(
+    unnamedLinks,
+    [],
+    `Visible links on ${route} must have a destination and accessible name.`,
+  );
+  assert.deepEqual(
+    unnamedButtons,
+    [],
+    `Visible buttons on ${route} must have an accessible name.`,
+  );
+
+  for (const link of controls.links) {
+    let destination;
+    try {
+      destination = new URL(link.href, origin);
+    } catch {
+      throw new Error(`Invalid link destination on ${route}: ${link.href}`);
+    }
+    if (destination.origin !== origin) continue;
+    const response = await page.request.get(destination.toString());
+    assert.equal(
+      response.status(),
+      200,
+      `Internal link ${link.href} from ${route} must resolve to a page or anchor target.`,
+    );
+  }
+}
+
 async function main() {
   const { server, origin } = await startWorkerServer();
   const browser = await chromium.launch({ headless: true });
@@ -158,7 +226,8 @@ async function main() {
       const response = await page.goto(`${origin}${route}`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, `${route} must return HTTP 200.`);
       await expectVisible(page.locator("main h1").first(), `${route} must render its page heading`);
-      console.log(`PASS route renders: ${route}`);
+      await auditRouteControls(page, origin, route);
+      console.log(`PASS route renders and controls audit: ${route}`);
     }
 
     const missingRoute = await page.goto(`${origin}/__dawqly_browser_missing_route__`, {
