@@ -235,6 +235,65 @@ async function main() {
     );
     console.log("PASS restaurant category filters update route state");
 
+    await page.goto(origin, { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "تسجيل الدخول" }).first().click();
+    const accountDialog = page.getByRole("dialog");
+    await expectVisible(accountDialog, "Account button must open the account dialog");
+    const accountGate = accountDialog.getByRole("status");
+    await expectVisible(accountGate, "Disabled Auth must explain the account gate");
+    assert.match(
+      await accountGate.innerText(),
+      /خدمة الحسابات غير مفعّلة/,
+      "The demo runtime must explain that account services are disabled.",
+    );
+    await page.keyboard.press("Escape");
+    await accountDialog.waitFor({ state: "hidden", timeout: 10_000 });
+    console.log("PASS account dialog opens, explains the disabled Auth gate and closes");
+
+    const locationSelector = page.getByRole("combobox", { name: "الموقع" }).first();
+    await locationSelector.selectOption("north-gaza");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
+    await page.goto(`${origin}/restaurants`, { waitUntil: "domcontentloaded" });
+    const restaurantSearch = page.getByRole("searchbox", {
+      name: "ابحث في المطاعم والأطباق التجريبية",
+    });
+    await restaurantSearch.fill("بيتزا الحديقة");
+    assert.equal(await restaurantSearch.inputValue(), "بيتزا الحديقة");
+    await page.getByRole("button", { name: "بحث", exact: true }).click();
+    await page.waitForFunction(
+      () => new URL(window.location.href).searchParams.get("q") === "بيتزا الحديقة",
+      { timeout: 10_000 },
+    );
+    await expectVisible(
+      page.getByText("عجينة", { exact: true }),
+      "Arabic dish search must return the restaurant that serves the dish.",
+    );
+    console.log("PASS Arabic dish search finds the correct restaurant and updates URL state");
+
+    await locationSelector.selectOption("rafah");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "rafah");
+    await expectVisible(
+      page.getByText("لا توجد نتائج بهذا البحث"),
+      "Changing service area must filter out restaurants outside that area.",
+    );
+    await page.getByRole("button", { name: "مسح البحث والتصفية" }).click();
+    await page.waitForFunction(() => {
+      const search = new URLSearchParams(window.location.search);
+      return !search.has("q") && !search.has("category");
+    });
+    await locationSelector.selectOption("north-gaza");
+    await page.waitForFunction(() => localStorage.getItem("dawqly-location") === "north-gaza");
+    console.log("PASS location selection persists, filters service area and clears search filters");
+
+    await page.goto(`${origin}/how-it-works`, { waitUntil: "domcontentloaded" });
+    await page.locator("footer").getByRole("link", { name: "للمطاعم" }).click();
+    await page.waitForFunction(() => window.location.hash === "#partner");
+    await expectVisible(
+      page.locator("#partner"),
+      "Footer restaurant-partner link must navigate to the partner section.",
+    );
+    console.log("PASS footer links navigate to real page sections");
+
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(origin, { waitUntil: "domcontentloaded" });
     const mobileMenuButton = page.locator('button[aria-controls="mobile-navigation"]');
