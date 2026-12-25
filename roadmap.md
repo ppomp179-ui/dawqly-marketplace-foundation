@@ -1,10 +1,20 @@
-# DAWQLY execution roadmap — verified 24 December 2026 after PR #139
+# DAWQLY execution roadmap — verified 25 December 2026 after PR #143
 
 ## Current release decision
 
-**Not ready for public Production launch or real customer orders.** Main CI passed 52 test files / 388 tests, and the generated Nitro Worker bundle now has local SSR/asset smoke evidence. However, no DAWQLY Preview/Worker is deployed; Staging has no real business inventory; Production remains on its initial two-migration baseline with historical broad client grants; and hosted Auth/browser/merchant acceptance remains open.
+**Not ready for public Production launch or real customer orders.** The code has stronger browser/route verification, but this does not replace hosted authentication, real merchant catalogue data, hosted upload acceptance, or an end-to-end live order test. No DAWQLY Preview/Worker is deployed; Staging has no business inventory; Production remains on its original two-migration baseline with historical broad client grants.
 
-The authoritative source is GitHub `main`: `85202a24796647ce3cb10a8a013920ae4923ac74`.
+The authoritative source is GitHub `main`: `ae2544e1384a2225812c177af29ec5e3cde94028`.
+
+Main CI after PR #143 [51792946479](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51792946479) passed: 53 test files / 394 tests, dependency audit (517 packages, no vulnerabilities), TypeScript, ESLint, Prettier, generated Worker smoke and the real Chromium route/link/button suite.
+
+## Repository changes after PR #139
+
+- **PR #140** fixed the blank CSS href observed in SSR tests, added a regression test and upgraded repository GitHub Actions to Node 24-compatible releases. Its PR suite also passed disposable PostgreSQL, local Supabase HTTP/Auth/RLS and Cloudflare dry-run checks.
+- **PR #141** added Chromium coverage against the locally served generated Worker: eight routes, 404 recovery, meal customization, modifier persistence, cart mutations, category filtering, mobile navigation, bilingual direction and protected-page gates.
+- **PR #142** added browser checks for the disabled Auth/account gate, Arabic dish search, governorate persistence and filtering, clear filters and the footer partner-section link.
+- **PR #143** added a visible-control audit on all eight core routes: links need destinations and accessible names, buttons need accessible names, and same-origin links must resolve with HTTP 200.
+- These PRs changed CI/browser verification only. They did not modify Supabase schema/data, feature flags, secrets, Production or Cloudflare resources; no Worker was deployed.
 
 ## Latest verified repository changes
 
@@ -215,4 +225,4 @@ Project ref: `ryilcsjaeykbtkcdmncr`, PostgreSQL 17.12, `ACTIVE_HEALTHY`.
 
 **Safety rule:** never copy service-role keys or privileged secrets into browser-visible `VITE_*` variables. Do not apply migrations, seed data or enable checkout in Production as part of this roadmap.
 
-Current detailed snapshot: [verified project state after PR #134](docs/verified-project-state-2026-12-24-after-pr134.md). The after-PR-121 snapshot remains available as historical evidence.
+Current detailed snapshot: [verified project state after PR #143](docs/verified-project-state-2026-12-25-after-pr143.md). The 24 December snapshots remain available as historical evidence.
