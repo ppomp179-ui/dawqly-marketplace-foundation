@@ -1,12 +1,12 @@
-# DAWQLY execution roadmap — verified 25 December 2026 after PR #147
+# DAWQLY execution roadmap — verified 25 December 2026 after PR #148
 
 ## Current release decision
 
 **Not ready for public Production launch or real customer orders.** The Demo application routes and controls pass generated-Worker Chromium tests, but no hosted Auth identity, merchant catalogue, live image upload, hosted checkout acceptance or public Preview deployment exists. Production remains on its original two-migration baseline and has an unsafe historical client ACL baseline.
 
-The authoritative source is GitHub main: 1398ff471c517283fbedb5ebbe9af4a0afd6cc28.
+Latest GitHub main: 88464d8c9ed02838aa86f1ef35cfa5ee78725ce2. The latest application/security code change is 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (PR #147); PR #148 only refreshed documentation.
 
-Main CI after PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) passed: 53 test files / 394 tests, no vulnerabilities in 517 packages, Worker smoke, Chromium, TypeScript, ESLint and Prettier. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed. The deployment job was skipped because the Preview safety gate remains disabled.
+Main CI after PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51802549036) passed: 53 test files / 394 tests, no vulnerabilities in 517 packages, Worker smoke, Chromium, TypeScript, ESLint and Prettier. Cloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) passed for the application-code change. The deployment job was skipped because the Preview safety gate remains disabled.
 
 ## Repository changes after PR #139
 
@@ -18,6 +18,7 @@ Main CI after PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-market
 - **PR #145** added the read-only `production-acl-preflight-readonly.sql` report for table RLS, effective structural privileges, SECURITY DEFINER execution and default ACLs; CI runs it against the fully migrated disposable PostgreSQL database before rollback. It also updated the Staging/Production handover and release blockers.
 - **PR #146** updated the README and roadmap to the post-#145 main commit.
 - **PR #147** fixed CSP so public catalogue images from the configured Supabase Storage origin can load and Cloudflare Turnstile can load its required script/frame resources; no production `unsafe-eval` or broad `connect-src` allowance was introduced.
+- **PR #148** refreshed the verified README/roadmap/report, corrected the duplicate roadmap heading, and documented the current application-code baseline separately from the documentation-only main commit.
 - These PRs improved Demo/client acceptance and release documentation; they do not constitute live-merchant acceptance or a public deployment.
 
 ## Latest verified repository changes
