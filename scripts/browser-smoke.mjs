@@ -33,7 +33,7 @@ async function serveStaticAsset(request) {
   let relativePath;
 
   try {
-    relativePath = normalize(decodeURIComponent(url.pathname).replace(/^\\/+/, ""));
+    relativePath = normalize(decodeURIComponent(url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname));
   } catch {
     return new Response("Bad request", { status: 400 });
   }
