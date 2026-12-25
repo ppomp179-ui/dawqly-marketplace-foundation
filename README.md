@@ -1,15 +1,13 @@
 # DAWQLY Marketplace
 
-> **Verified 25 December 2026 against GitHub, CI, and the connected Supabase/Cloudflare/Lovable/Vercel integrations.**
-> Current `main`: `ae2544e1384a2225812c177af29ec5e3cde94028` (after PR #143).
-> PR #140 fixed the empty SSR stylesheet href and upgraded the repository GitHub Actions to Node 24-compatible releases.
-> PR #141 added a real Chromium smoke gate against the generated Cloudflare Worker. PR #142 extended browser acceptance to the account/Auth-disabled state, Arabic dish search, governorate selection/filtering, and footer navigation.
-> PR #143 added route-wide integrity checks: every visible link and button on all eight core routes must have an accessible name; every same-origin link must resolve successfully.
-> Main CI [51792946479](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51792946479) passed on this SHA: dependency audit (no vulnerabilities in 517 packages), TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke (8 SSR routes, 17 referenced assets, six PWA/static assets, 404 and security headers), and Chromium browser/link/button checks.
-> Chromium coverage includes customization + cart persistence, cart quantity/removal, category filters, account gate, Arabic search, service-area filtering, footer partner link, mobile navigation/focus, Arabic RTL / English LTR, and protected operations pages. This proves the tested demo paths only; it does not certify every future live-auth/dashboard workflow.
-> **DAWQLY is not deployed and is not Production-ready.** No DAWQLY Worker/Preview has been published. Staging has schema and RLS but no hosted Auth users, restaurants, menu inventory, orders or storage objects. Production remains at its original two migration entries with missing order/payment schema and unsafe historical client-role grants.
-> Last hosted database verification: 25 December 2026. The application changes in PRs #140–#143 did not modify hosted databases or feature flags.
-> Current handover: [verified project state after PR #143](docs/verified-project-state-2026-12-25-after-pr143.md).
+> **Verified 25 December 2026 against GitHub CI, Supabase Staging/Production, and Cloudflare inventory.**
+> Current main: 31789d965c0327b6d63a71da557c6ed91eed8a14 (after PR #144).
+> PR #140 fixed the empty SSR stylesheet URL and upgraded GitHub Actions dependencies. PRs #141–#143 added Chromium coverage for routes, key interactions, account/Auth-disabled messaging, Arabic search, service-area filters, and route-wide link/button integrity.
+> PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation; it also refreshed the project handover.
+> Main CI [51795675128](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51795675128) passed: dependency audit (no vulnerabilities in 517 packages), TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke, Chromium, and generated Worker artifact retention. Cloudflare compatibility dry-run [51795675169](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51795675169) passed.
+> The retained demo Worker artifact is dawqly-cloudflare-preview-bundle (ID 17852033709, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc). It is a CI artifact, **not a deployed site**. The gated Preview deployment job was skipped.
+> **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations; a direct read-only audit found broad structural privileges for anon and authenticated on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed during this verification.
+> Current handover: [verified project state after PR #144](docs/verified-project-state-2026-12-25-after-pr144.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
@@ -30,7 +28,7 @@ Demo mode remains the default. The application has several implemented features 
 
 Never put a service-role key or any privileged secret in a VITE_* variable. Browser configuration must use a Supabase publishable key (or the supported legacy anon key).
 
-## Latest verified hosted environment snapshot — 2026-12-24
+## Latest verified hosted environment snapshot — 2026-12-25
 
 ### DAWQLY-Staging
 
@@ -44,19 +42,26 @@ Never put a service-role key or any privileged secret in a VITE_* variable. Brow
 - Branch-area migration `20261224145856` adds the nullable `branches.service_area` field, the first supported-region check, a not-valid guard requiring a region on published branches, and a partial discovery index. Follow-up migration `20261224160930` expands the check to all five governorates without removing the legacy NULL state or the publication guard. The guarded rollback refuses to remove Khan Yunis/Rafah while branches use either value. SQL and direct PostgREST integration tests cover all five areas, reject unsupported values and preserve tenant isolation; all synthetic fixtures are rolled back.
 - Staging's historical migration ledger contains a preserved intermediate ingredient-removal entry (`20261221155912`) that is not a separate migration file in the current repository. The ledger was not manually rewritten; the clean local reset passes the repository's migration-ledger test.
 - Current data inventory: 14 currency rows; zero Auth users, restaurants, profiles, memberships, branches, categories, menu items, orders, payment destinations, payment submissions or receipt objects. There is no real merchant or customer data in Staging.
-- Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for documented admin/onboarding/checkout/order entrypoints. The 20-routine function-by-function review SQL passed directly on hosted Staging on 24 December inside a transaction ending with ROLLBACK; negative subject, anonymous-user, role and cross-tenant cases passed. The warnings remain visible for human exception sign-off, not suppressed. The latest critical-severity Advisor query returned no critical findings. Advisor no longer reports payment-related unindexed foreign keys or multiple permissive payment policies. Thirty unused-index notices are informational and expected while the database has no operational workload.
+- Supabase Advisor reports 11 authenticated-callable SECURITY DEFINER warnings for documented admin/onboarding/checkout/order entrypoints. On 25 December, db/tests/security-definer-rpc-review.sql was executed directly on Staging and returned SECURITY DEFINER function-by-function review checks passed. It checked 20 routines plus negative subject, anonymous identity, role and cross-tenant/order-state cases and ended with ROLLBACK. The 11 Advisor warnings remain visible for documented human exception sign-off; a passing negative test does not remove the warnings or replace sign-off. No critical-severity finding was returned in the latest critical query.
+- A new read-only release preflight, db/tests/production-acl-preflight-readonly.sql, was executed in BEGIN TRANSACTION READ ONLY / ROLLBACK on Staging and Production. Staging has no effective TRUNCATE, REFERENCES, TRIGGER or MAINTAIN grants to anon or authenticated on current public tables. It does show inherited/default privileges attached to the Supabase-managed supabase_admin owner for future public objects; those defaults are not the same as current effective table grants and need a controlled review before future objects are created.
 
 ### DAWQLY-Production
 
-- Project `ryilcsjaeykbtkcdmncr` remains healthy and unchanged.
-- Production retains its original two migration entries and 16 public tables with RLS enabled; it has no `branches.service_area` column.
-- No payment or branch-area migration, payment table, payment destination, transfer submission or real customer/restaurant seed data was added to Production.
+- Project ryilcsjaeykbtkcdmncr is ACTIVE_HEALTHY on PostgreSQL 17.12.
+- Production retains its original two migration entries and 16 public tables; all 16 have RLS enabled. It has no orders/order_items schema, branches.service_area, payment tables, payment evidence bucket or catalogue image bucket.
+- Direct read-only row counts on 25 December found 14 currency rows and zero Auth users, restaurants, memberships, branches, categories, menu items, orders or Storage objects.
+- The direct ACL audit found that both anon and authenticated have effective TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN privileges on all 16 public tables: 64 such grants per role, 128 total. RLS does not protect against TRUNCATE; Production remains blocked.
+- The Production Security Advisor reports two authenticated-callable SECURITY DEFINER warnings (create_restaurant and set_restaurant_member). The read-only preflight also exposed broad default ACL entries for both postgres and Supabase-managed supabase_admin; defaults must be reconciled as part of the ordered ACL plan, not with an isolated change.
+- No Production DDL, data, ACL, Auth setting, feature flag, seed or Storage object was changed.
 
 ### Hosting and launch status
 
-- The intended hosting target is Cloudflare Workers. The connected Cloudflare account still has no DAWQLY Worker or custom domain; the existing `bybit-bridge` Worker is unrelated and was not changed.
-- A Cloudflare Preview deployment workflow exists, but requires a working Cloudflare GitHub repository connection, a user-owned API token stored in GitHub Actions Secrets, the account ID variable and explicit deployment opt-in. The Cloudflare provider connection attempt returned 404 and the Preview job remained skipped; no token was created or requested in this work.
-- No public DAWQLY deployment has been performed. The Cloudflare dry-run checks validate build compatibility only; they are not deployments. The connected Cloudflare OAuth session lacks API Tokens Read/Write scope, so it cannot mint the deployment credential through this integration. The Cloudflare Builds API also reported that the GitHub provider/repository connection is missing. The connected Vercel integration could not access this GitHub repository. The account owner must connect the repository and store a least-privilege token only as the GitHub Actions secret `CLOUDFLARE_API_TOKEN`.
+- The Cloudflare account currently lists only the unrelated bybit-bridge Worker. No DAWQLY Worker, Pages project or custom domain exists; bybit-bridge was not changed.
+- Main CI 51795675128 retained the generated bundle as dawqly-cloudflare-preview-bundle, artifact ID 17852033709, 820,010 bytes, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc, with one-day retention. This is not a deployment.
+- Cloudflare compatibility dry-run 51795675169 passed. The actual Preview deployment job 51795675158 was skipped by the workflow's explicit safety gate.
+- The workflow requires secret CLOUDFLARE_API_TOKEN, variable CLOUDFLARE_ACCOUNT_ID, and either manual workflow_dispatch approval or DAWQLY_CLOUDFLARE_PREVIEW_DEPLOY_ENABLED=true. GitHub Actions secret names/values could not be inspected through the current read connector, so their presence is unknown, not assumed absent.
+- Cloudflare's Worker-script inventory read succeeded. The connected session's /user/tokens/verify call returned HTTP 401, and no token was created. A least-privilege token must be configured by the repository/account owner in GitHub Actions secure settings; never paste it into chat.
+- A previous Cloudflare Builds provider-connection attempt returned 404 / error 8000008. The Preview workflow does not depend on that connection if the required GitHub Actions secret and variable are configured.
 - The route smoke suite covers all eight declared application pages, including `/orders` and `/platform-admin`, plus the root 404 fallback for unknown URLs (PRs #109 and #110). PRs #120–#124 additionally verify SSR route rendering, internal-link resolution, accessible names for all rendered buttons/links/form controls and the absence of initially disabled buttons across the eight route renders. Supabase Local/PostgREST tests cover the five-governorate discovery filter and reject unsupported areas.
 - No authenticated browser/mobile acceptance against a deployed Preview and hosted Staging has been completed. PRs #125–#134 add component interaction tests for search, customization, cart controls, order transitions, admin publication, restaurant settings/workspace content and account actions, but mocked API tests do not replace live browser acceptance. A real restaurant onboarding, customer order, image upload and transfer journey remains a release gate.
 - The 3D/AR menu and AI call-center/voice agent remain future product phases, not delivered runtime features.
@@ -69,7 +74,7 @@ See [the manual-transfer implementation and Staging verification report](docs/ma
 
 - The connected Production database has no Auth users, restaurants, memberships, branches, categories, menu items or order records. The live catalogue therefore has no restaurant data to display.
 - The order schema and submit_order/transition_order_status RPCs, including the out_for_delivery state, are in repository migrations, not in Production. Customer order history, live checkout submission and the restaurant order queue must remain disabled for Production.
-- The Production database currently grants broad table privileges to both anon and authenticated, including TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN on the 16 inspected public tables. RLS does not govern TRUNCATE. The least-privilege ACL migration exists in the repository but is not applied. This is a release blocker; do not enable live operations before the exact migration chain is staged and verified.
+- Production currently grants anon and authenticated TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN on all 16 inspected public tables (128 effective structural grants total). RLS does not govern TRUNCATE. The least-privilege ACL migration exists in the repository but is not applied. The read-only diagnostic also shows broad future defaults for postgres and supabase_admin; reconcile these carefully as part of a complete migration/default-ACL plan. This is a release blocker; do not enable live operations before the exact migration chain is staged and verified.
 - Guest checkout is implemented behind default-off environment flags, but is not operational in a public deployment until Anonymous Sign-Ins and Turnstile CAPTCHA are configured in the hosted Supabase Auth settings and a real public site key is supplied.
 - Table/seat assignment and table QR/session management are not implemented. Payment gateway/capture/refund, courier assignment/location tracking, automated restaurant/customer notifications, AI phone/WhatsApp agent and 3D/AR menu viewer are not implemented as operational services.
 - The PWA provides a cached static shell and offline fallback only. It does not persist private records or support offline ordering/synchronization.
@@ -179,3 +184,6 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/verified-project-state-2026-12-24-after-pr134.md — current repository, 51-file/377-test CI, interaction hardening, hosted Staging security review, Production and hosting verification.
 - docs/verified-project-state-2026-12-21-after-pr79.md — current repository, Staging acceptance, Production and hosting verification after PR #79.
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
+
+- docs/verified-project-state-2026-12-25-after-pr144.md — current source of truth: PR #144, main CI/artifact, hosted Staging review, read-only Production ACL findings and Cloudflare deployment gate.
+- db/tests/production-acl-preflight-readonly.sql — read-only report for RLS coverage, structural grants, SECURITY DEFINER function ACLs and default privileges; runs in READ ONLY / ROLLBACK and is wired into the disposable full-schema PostgreSQL CI path.

@@ -295,6 +295,10 @@ jobs:
           test "$count" = "1"
           echo "PASS: parallel retries returned order $order_a and created exactly one order row"
 
+      - name: Run read-only Production ACL preflight against the fully migrated disposable database
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/tests/production-acl-preflight-readonly.sql
+
       - name: Roll back five-governorate service-area expansion
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:55432/postgres" -v ON_ERROR_STOP=1 -f db/rollback/20261224154747_expand_gaza_service_areas.sql
