@@ -20,19 +20,8 @@ jobs:
           from pathlib import Path
           component = Path("src/components/marketplace/live-cart-checkout.tsx")
           text = component.read_text(encoding="utf-8")
-          old = '''                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">
-                        {copy.savedAddress}
-                      </label>
-                      <select
-                        id="live-checkout-address"'''
-          new = '''                      <label
-                        htmlFor="live-checkout-saved-address"
-                        className="text-sm font-semibold"
-                      >
-                        {copy.savedAddress}
-                      </label>
-                      <select
-                        id="live-checkout-saved-address"'''
+          old = '                      <label htmlFor="live-checkout-address" className="text-sm font-semibold">\n                        {copy.savedAddress}\n                      </label>\n                      <select\n                        id="live-checkout-address"'
+          new = '                      <label\n                        htmlFor="live-checkout-saved-address"\n                        className="text-sm font-semibold"\n                      >\n                        {copy.savedAddress}\n                      </label>\n                      <select\n                        id="live-checkout-saved-address"'
           assert text.count(old) == 1, text.count(old)
           component.write_text(text.replace(old, new), encoding="utf-8")
 
