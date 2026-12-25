@@ -1,14 +1,15 @@
 # DAWQLY Marketplace
 
-> **Verified 24 December 2026 against GitHub, hosted DAWQLY-Staging/Production, Cloudflare and Vercel integrations.**
-> Current `main`: `85202a24796647ce3cb10a8a013920ae4923ac74` (after PR #138).
-> PRs #129–#136 added interaction coverage for restaurant orders, admin publication, operating hours/delivery zones, branch/category/menu create/edit/publish, authentication, modifier groups/options, and ingredient assignments.
-> Main CI [51646321323](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51646321323) passed **52 test files / 388 tests**, dependency audit, Nitro Worker build and verified-artifact upload.
-> The generated Worker bundle was extracted and smoke-tested locally: eight SSR routes, 17 JS/CSS assets, six PWA/static assets, 404 boundary and security headers passed. This is **not a public deployment**.
-> The generic static-asset CSP no longer hard-codes the Production Supabase hostname. SSR CSP derives its allowed Supabase origin from the validated `VITE_SUPABASE_URL`.
-> Cloudflare still has no DAWQLY Worker. The GitHub repository connection request returned HTTP 404 / error 8000008 because the account is disconnected from its Git provider. The demo-only Preview still needs the account owner to connect the repository and configure a least-privilege deploy credential.
-> Staging has 32 migration-ledger entries and 22/22 public application tables under RLS, but no business inventory. Production remains unchanged on its initial two migrations and historical broad grants. **DAWQLY is not Production-ready.**
-> Current detail: [Preview bundle verification](docs/preview-bundle-verification-2026-12-24.md) and [verified project state after PR #134](docs/verified-project-state-2026-12-24-after-pr134.md).
+> **Verified 25 December 2026 against GitHub, CI, and the connected Supabase/Cloudflare/Lovable/Vercel integrations.**
+> Current `main`: `ae2544e1384a2225812c177af29ec5e3cde94028` (after PR #143).
+> PR #140 fixed the empty SSR stylesheet href and upgraded the repository GitHub Actions to Node 24-compatible releases.
+> PR #141 added a real Chromium smoke gate against the generated Cloudflare Worker. PR #142 extended browser acceptance to the account/Auth-disabled state, Arabic dish search, governorate selection/filtering, and footer navigation.
+> PR #143 added route-wide integrity checks: every visible link and button on all eight core routes must have an accessible name; every same-origin link must resolve successfully.
+> Main CI [51792946479](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51792946479) passed on this SHA: dependency audit (no vulnerabilities in 517 packages), TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke (8 SSR routes, 17 referenced assets, six PWA/static assets, 404 and security headers), and Chromium browser/link/button checks.
+> Chromium coverage includes customization + cart persistence, cart quantity/removal, category filters, account gate, Arabic search, service-area filtering, footer partner link, mobile navigation/focus, Arabic RTL / English LTR, and protected operations pages. This proves the tested demo paths only; it does not certify every future live-auth/dashboard workflow.
+> **DAWQLY is not deployed and is not Production-ready.** No DAWQLY Worker/Preview has been published. Staging has schema and RLS but no hosted Auth users, restaurants, menu inventory, orders or storage objects. Production remains at its original two migration entries with missing order/payment schema and unsafe historical client-role grants.
+> Last hosted database verification: 25 December 2026. The application changes in PRs #140–#143 did not modify hosted databases or feature flags.
+> Current handover: [verified project state after PR #143](docs/verified-project-state-2026-12-25-after-pr143.md).
 
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
