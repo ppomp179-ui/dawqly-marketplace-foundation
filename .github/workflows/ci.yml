@@ -35,11 +35,30 @@ jobs:
       - name: Full dependency audit
         run: bun audit
 
-      - name: Build and generate route tree
+      - name: Build and generate route tree in explicitly gated demo mode
+        env:
+          VITE_DAWQLY_CATALOG_MODE: demo
+          VITE_DAWQLY_AUTH_MODE: off
+          VITE_DAWQLY_ORDER_HISTORY_MODE: off
+          VITE_DAWQLY_LIVE_CHECKOUT: "false"
+          VITE_DAWQLY_GUEST_CHECKOUT: "false"
+          VITE_DAWQLY_MANUAL_TRANSFER_MODE: off
+          VITE_DAWQLY_RESTAURANT_ONBOARDING_MODE: off
+          VITE_DAWQLY_RESTAURANT_ORDERS_MODE: off
         run: bun run build
 
       - name: Smoke-test generated Cloudflare Worker routes and assets
         run: bun run smoke:worker
+
+      - name: Install isolated Playwright browser runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dawqly-browser" --no-save --no-package-lock playwright@1.66.1
+          "$RUNNER_TEMP/dawqly-browser/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Exercise the generated Cloudflare Worker in Chromium
+        env:
+          PLAYWRIGHT_PACKAGE_ROOT: ${{ runner.temp }}/dawqly-browser/node_modules
+        run: node scripts/browser-smoke.mjs
 
       - name: Typecheck
         run: bun run typecheck
