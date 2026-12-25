@@ -3,8 +3,8 @@
 **تاريخ الفحص:** 25 ديسمبر 2026  
 **المستودع:** ppomp179-ui/dawqly-marketplace-foundation  
 **الفرع الأساسي:** main  
-**آخر Commit تغييرات التطبيق والأمن:** 1398ff471c517283fbedb5ebbe9af4a0afd6cc28  
-**آخر Commit على main:** 88464d8c9ed02838aa86f1ef35cfa5ee78725ce2 (PR #148 توثيقي فقط).  
+**آخر Commit تغييرات التطبيق والأمن:** 1398ff471c517283fbedb5ebbe9af4a0afd6cc28 (PR #147).  
+**تغييرات لاحقة:** PRs #148 و#149 توثيقية فقط ولا تغيّر سلوك التطبيق.  
 **قرار الإطلاق:** غير جاهز للإطلاق العام أو استقبال طلبات إنتاجية.
 
 ## 1. الخلاصة التنفيذية
@@ -13,9 +13,9 @@
 
 **المثبت بالأدلة:**
 
-- PRs #144 و#145 و#146 و#147 و#148 مدمجة في main؛ PR #148 غيّر الوثائق فقط.
+- PRs #144 و#145 و#146 و#147 و#148 و#149 مدمجة في main؛ PRs #148 و#149 توثيقيتان فقط.
 - Main CI بعد التغيير البرمجي في PR #147 [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) نجح بالكامل، وCloudflare dry-run [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) نجح.
-- Main CI بعد PR #148 [51802549036](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51802549036) نجح على Commit 88464d8؛ 53 ملف اختبار و394 اختباراً ناجحاً.
+- Main CI بعد PR #149 [51803164258](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51803164258) نجح: 53 ملف اختبار و394 اختباراً، دون إخفاقات.
 - تدقيق 517 حزمة لم يجد ثغرات معلنة.
 - نجح TypeScript وESLint وPrettier و53 ملف اختبار / 394 اختبار Vitest.
 - نجح Worker smoke: ثمانية مسارات SSR، و17 مرجعاً للأصول، وستة ملفات PWA/static، واختبار 404 وترويسات الأمان.
@@ -44,14 +44,11 @@
 
 - CI بعد PR #147: [51801438615](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438615) — Success.
 - Cloudflare dry-run: [51801438602](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438602) — Success.
-- Cloudflare Preview deployment: [51801438607](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51801438607) — Skipped لأن بوابة النشر غير مفعلة.
-- Artifact: dawqly-cloudflare-preview-bundle.
-- Artifact ID: 17853923535.
-- الحجم: 820,235 bytes.
-- SHA-256: ccb67964692e29b8bf44d330c0b6c117c8a5c3c92b0be4c70f83d2de402d79e5.
-- احتفاظ CI به حتى 26 ديسمبر 2026 الساعة 14:43:34 UTC.
+- Main CI بعد PR #149: [51803164258](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51803164258) — Success، وتضمن بناء Worker وحفظ artifact مؤقت.
+- يتم الاحتفاظ بحزمة `dawqly-cloudflare-preview-bundle` كـartifact مؤقت في GitHub Actions، وتنتهي صلاحيتها بعد يوم واحد تقريباً. لا نثبت معرفاً ثابتاً لها في هذا التقرير لأن كل تشغيل رئيسي يولّد artifact جديداً.
+- Cloudflare Preview deployment ظل متخطياً بسبب بوابة النشر غير المفعلة.
 
-هذا الملف artifact من CI فقط؛ لا يعني أن الموقع أصبح منشوراً على workers.dev أو نطاق عام.
+حزمة CI artifact ليست موقعاً منشوراً على workers.dev أو نطاق عام؛ لم يتم نشر DAWQLY Worker حتى الآن.
 
 ### إصلاح CSP بعد PR #147
 
