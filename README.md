@@ -1,11 +1,12 @@
 # DAWQLY Marketplace
 
 > **Verified 25 December 2026 against GitHub CI, Supabase Staging/Production, and Cloudflare inventory.**
-> Current main: 31789d965c0327b6d63a71da557c6ed91eed8a14 (after PR #144).
+> Current main: 93c4b017d79305ced9aa521e7652bb2a7fd1f4e2 (after PR #145).
 > PR #140 fixed the empty SSR stylesheet URL and upgraded GitHub Actions dependencies. PRs #141–#143 added Chromium coverage for routes, key interactions, account/Auth-disabled messaging, Arabic search, service-area filters, and route-wide link/button integrity.
-> PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation; it also refreshed the project handover.
-> Main CI [51795675128](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51795675128) passed: dependency audit (no vulnerabilities in 517 packages), TypeScript, ESLint, Prettier, **53 Vitest files / 394 tests**, Worker smoke, Chromium, and generated Worker artifact retention. Cloudflare compatibility dry-run [51795675169](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51795675169) passed.
-> The retained demo Worker artifact is dawqly-cloudflare-preview-bundle (ID 17852033709, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc). It is a CI artifact, **not a deployed site**. The gated Preview deployment job was skipped.
+> PR #144 added a root hydration-ready marker so Chromium waits for the client application before interacting after navigation.
+> PR #145 added the read-only Production ACL preflight and wired it into disposable PostgreSQL migration CI; it also refreshed the hosted Staging/Production security report.
+> Main CI after PR #145 [51797845557](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845557) and Supabase Local Auth/PostgREST [51797845681](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51797845681) both passed. The PR checks also passed 53 Vitest files / 394 tests, no vulnerabilities in 517 packages, the 88-step disposable PostgreSQL migration/ACL/rollback suite, and 29 local Supabase HTTP/Auth/RLS checks.
+> The retained demo Worker artifact from the last application build is dawqly-cloudflare-preview-bundle (ID 17852033709, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc). It is a CI artifact, **not a deployed site**. The gated Preview deployment job was skipped.
 > **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations; a direct read-only audit found broad structural privileges for anon and authenticated on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed during this verification.
 > Current handover: [verified project state after PR #144](docs/verified-project-state-2026-12-25-after-pr144.md).
 
