@@ -11,6 +11,7 @@
 تمت متابعة البناء من PR #144، وأصبح دمجه مؤكداً. آخر CI على main نجح، والـWorker الذي ينتجه البناء محفوظ كـartifact في GitHub Actions. أُجريت كذلك مراجعة مباشرة للبيئتين المستضافتين Staging وProduction، بما يشمل عدّ البيانات، وتغطية RLS، وصلاحيات العميل الفعلية، وتحذيرات SECURITY DEFINER.
 
 **المثبت بالأدلة:**
+
 - PR #144 مدمج في main.
 - Main CI [51795675128](https://github.com/ppomp179-ui/dawqly-marketplace-foundation/actions/runs/51795675128) نجح بالكامل.
 - تدقيق 517 حزمة لم يجد ثغرات معلنة.
@@ -25,13 +26,13 @@
 
 ## 2. أحدث تغييرات GitHub
 
-| PR | التغيير | الحالة |
-|---|---|---|
-| #140 | إصلاح stylesheet href فارغ في SSR، اختبار رجوعي، وتحديث إجراءات CI المتوافقة مع Node 24 | مدمج |
-| #141 | إضافة Chromium smoke ضد Worker الناتج واختبار المسارات والسلة والتخصيص والتنقل | مدمج |
-| #142 | اختبار الحساب عند تعطيل Auth، البحث العربي، المحافظات، وروابط التذييل | مدمج |
-| #143 | تدقيق الروابط والأزرار الظاهرة في المسارات الثمانية | مدمج |
-| #144 | علامة hydration readiness لمنع تفاعل Chromium قبل جاهزية React، وتحديث وثائق التسليم | مدمج |
+| PR   | التغيير                                                                                 | الحالة |
+| ---- | --------------------------------------------------------------------------------------- | ------ |
+| #140 | إصلاح stylesheet href فارغ في SSR، اختبار رجوعي، وتحديث إجراءات CI المتوافقة مع Node 24 | مدمج   |
+| #141 | إضافة Chromium smoke ضد Worker الناتج واختبار المسارات والسلة والتخصيص والتنقل          | مدمج   |
+| #142 | اختبار الحساب عند تعطيل Auth، البحث العربي، المحافظات، وروابط التذييل                   | مدمج   |
+| #143 | تدقيق الروابط والأزرار الظاهرة في المسارات الثمانية                                     | مدمج   |
+| #144 | علامة hydration readiness لمنع تفاعل Chromium قبل جاهزية React، وتحديث وثائق التسليم    | مدمج   |
 
 ### آخر CI وartifact
 
@@ -51,6 +52,7 @@
 يشغل CI حزمة Worker الناتجة من .output/server/index.mjs في Runner محلي، ويستخدم Chromium headless. بناء CI يفرض وضع Demo مع تعطيل Auth وcheckout وguest checkout والتحويل اليدوي وإضافة المطاعم وتشغيل الطلبات.
 
 السيناريوهات الناجحة تشمل:
+
 1. فتح المسارات الثمانية الأساسية.
 2. 404 واستعادة رابط العودة للرئيسية.
 3. تخصيص الوجبة وحفظ خيارها في السلة المحلية.
@@ -86,6 +88,7 @@
 ملف db/tests/production-acl-preflight-readonly.sql شُغّل على Staging وProduction داخل BEGIN TRANSACTION READ ONLY وينتهي بـROLLBACK.
 
 على Staging:
+
 - لم تُظهر الصلاحيات الفعلية لأي من anon أو authenticated امتيازات TRUNCATE أو REFERENCES أو TRIGGER أو MAINTAIN على الجداول العامة الحالية.
 - توجد default ACL entries واسعة مرتبطة بدور Supabase-managed باسم supabase_admin للـpublic objects المستقبلية. هذه صلاحيات افتراضية لإنشاء كائنات جديدة وليست دليلاً على امتيازات فعالة مماثلة على الجداول الحالية؛ لكنها تستحق مراجعة محكومة قبل أن تنشأ كائنات جديدة بهذا المالك.
 - لم تُغيّر أي صلاحية خلال هذا الفحص.
@@ -113,6 +116,7 @@
 ### مانع الإطلاق الأمني: صلاحيات الجداول الحالية
 
 الفحص المباشر باستخدام has_table_privilege وpg_catalog أكد:
+
 - anon يملك TRUNCATE وREFERENCES وTRIGGER وMAINTAIN على كل واحد من الجداول العامة الـ16.
 - authenticated يملك الامتيازات الأربعة نفسها على الجداول العامة الـ16.
 - هذا يساوي 64 امتيازاً بنيوياً لكل دور، و128 امتيازاً إجمالياً.
@@ -129,6 +133,7 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 ## 6. ملف فحص Production الآمن
 
 أضيف db/tests/production-acl-preflight-readonly.sql. الملف:
+
 - يبدأ بمعاملة READ ONLY.
 - يطبع عدد الجداول العامة وتغطية RLS.
 - يحدد الصلاحيات البنيوية الفعلية لدوري anon وauthenticated.
@@ -154,6 +159,7 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 ## 8. العمل المتبقي بالترتيب
 
 ### P0 — حماية البيانات وبوابات الإصدار
+
 - [ ] حسم تحويل GitHub repo إلى Private قبل إضافة بيانات مطاعم حقيقية.
 - [ ] توثيق human sign-off لتحذيرات SECURITY DEFINER الإحدى عشرة في Staging والتحذيرين في Production.
 - [ ] مراجعة default ACL entries الخاصة بـsupabase_admin على Staging وProduction، والتأكد من مالك الكائنات المستقبلية.
@@ -161,6 +167,7 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 - [ ] اعتماد خطة backup/restore وrollback ونافذة تغيير وموافقة المالك.
 
 ### P1 — قبول Staging بحسابات اختبار مستضافة
+
 - [ ] توفير هويات Staging منفصلة customer وowner وmanager وeditor وplatform-admin.
 - [ ] اختبار signup/login/email confirmation/session refresh/logout على Supabase Auth المستضاف.
 - [ ] إضافة بيانات مطعم اختبار اصطناعية مع فرعين، فئات، وجبات، مكونات، خيارات، ساعات ومناطق توصيل.
@@ -168,6 +175,7 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 - [ ] اختبار رفع واستبدال وحذف الصور من حساب مطعم فعلي.
 
 ### P2 — قبول الطلبات
+
 - [ ] رحلة Delivery كاملة من العميل إلى المطعم وسجل العميل.
 - [ ] رحلة Dine-in مستقلة لا تتضمن عنواناً أو منطقة أو رسوم توصيل.
 - [ ] اختبار تعديل السعر والتوفر والتزامن وidempotency.
@@ -175,18 +183,21 @@ Production Advisor يعرض تحذيرين إضافيين لدالتي create_re
 - [ ] اختبار التحويل البنكي اليدوي بمطابقة مرجع المبلغ والعملة على كشف الحساب، لا اعتماد لقطة الشاشة وحدها.
 
 ### P3 — Demo Preview
+
 - [ ] إعداد least-privilege Cloudflare API token في GitHub Actions Secrets من لوحة المالك.
 - [ ] تسجيل Account ID في Variables.
 - [ ] تشغيل Preview عبر workflow_dispatch مع deploy_preview=true بعد التأكد من Demo flags.
 - [ ] اختبار HTTPS والمسارات وPWA والأصول وسجلات Worker والrollback.
 
 ### P4 — Production
+
 - [ ] خطة migration chain كاملة من baseline الحالي، لا مجموعة migrations منتقاة.
 - [ ] إثبات backup/restore على بيئة مطابقة.
 - [ ] اختبار ACL/RLS/RPC/Auth/Storage بعد تطبيق الخطة على Staging أولاً.
 - [ ] موافقة المالك قبل تغيير Production أو فتح أي live feature flag.
 
 ### P5 — الميزات المستقبلية
+
 - [ ] 3D/AR menu viewer.
 - [ ] AI phone/WhatsApp call center مع human handoff.
 - [ ] بوابة دفع إلكترونية، courier dispatch/tracking، table QR/session، subscriptions وnotifications.
