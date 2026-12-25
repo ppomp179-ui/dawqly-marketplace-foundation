@@ -79,7 +79,10 @@ export function getSecurityHeaders(options: SecurityHeaderOptions = {}): Record<
   const csp = [
     ...COMMON_DIRECTIVES,
     `img-src ${getImageSources(options, isDev)}`,
-    isDev ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'",
+    isDev
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://challenges.cloudflare.com"
+      : "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+    "frame-src 'self' https://challenges.cloudflare.com",
     `connect-src ${getConnectSources(options, isDev)}`,
   ].join("; ");
   const headers: Record<string, string> = {
