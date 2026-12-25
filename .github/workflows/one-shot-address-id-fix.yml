@@ -40,23 +40,24 @@ jobs:
           tests = test_file.read_text(encoding="utf-8")
           marker = '  it("submits a dine-in order without requiring a delivery zone or address", async () => {'
           assert tests.count(marker) == 1, tests.count(marker)
-          addition = '''  it("keeps saved-address and manual-address controls uniquely labelled", async () => {
-    render(<LiveCartCheckout />);
-
-    const savedAddressSelect = await screen.findByLabelText("Use a saved address");
-    expect(savedAddressSelect.tagName).toBe("SELECT");
-    expect(savedAddressSelect).toHaveAttribute("id", "live-checkout-saved-address");
-
-    const manualAddressInput = await screen.findByLabelText("Full delivery address");
-    expect(manualAddressInput.tagName).toBe("INPUT");
-    expect(manualAddressInput).toHaveAttribute("id", "live-checkout-address");
-
-    const ids = [...document.querySelectorAll<HTMLElement>("[id]")].map((element) => element.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-'''
-          test_file.write_text(tests.replace(marker, addition + marker), encoding="utf-8")
+          lines = [
+              '  it("keeps saved-address and manual-address controls uniquely labelled", async () => {',
+              '    render(<LiveCartCheckout />);',
+              '',
+              '    const savedAddressSelect = await screen.findByLabelText("Use a saved address");',
+              '    expect(savedAddressSelect.tagName).toBe("SELECT");',
+              '    expect(savedAddressSelect).toHaveAttribute("id", "live-checkout-saved-address");',
+              '',
+              '    const manualAddressInput = await screen.findByLabelText("Full delivery address");',
+              '    expect(manualAddressInput.tagName).toBe("INPUT");',
+              '    expect(manualAddressInput).toHaveAttribute("id", "live-checkout-address");',
+              '',
+              '    const ids = [...document.querySelectorAll<HTMLElement>("[id]")].map((element) => element.id);',
+              '    expect(new Set(ids).size).toBe(ids.length);',
+              '  });',
+              '',
+          ]
+          test_file.write_text(tests.replace(marker, '\n'.join(lines) + '\n' + marker), encoding="utf-8")
           PY
           git rm .github/workflows/one-shot-address-id-fix.yml
       - name: Commit and push fix
