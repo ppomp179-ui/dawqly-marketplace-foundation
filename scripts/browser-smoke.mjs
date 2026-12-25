@@ -120,7 +120,8 @@ async function startWorkerServer() {
 async function navigateAndWaitForHydration(page, url) {
   const response = await page.goto(url, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
-    () => document.documentElement.dataset.dawqlyHydrated === "true",
+    () => document.documentElement.dataset["dawqlyHydrated"] === "true",
+    null,
     { timeout: 10_000 },
   );
   return response;
