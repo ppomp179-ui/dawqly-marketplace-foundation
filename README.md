@@ -8,6 +8,7 @@
 > The retained demo Worker artifact is dawqly-cloudflare-preview-bundle (ID 17852033709, SHA-256 571590737b00a1b6cb5f04e75235ceb32e1e08cbf73aa9bccda786bfda8cb4fc). It is a CI artifact, **not a deployed site**. The gated Preview deployment job was skipped.
 > **DAWQLY is not Production-ready.** Staging has its migrated schema and RLS but zero hosted users, restaurants, catalogue records, orders or Storage objects. Production is still on two migrations; a direct read-only audit found broad structural privileges for anon and authenticated on all 16 public tables. No hosted schema, data, feature flag or Production resource was changed during this verification.
 > Current handover: [verified project state after PR #144](docs/verified-project-state-2026-12-25-after-pr144.md).
+
 DAWQLY (ذوقلي) is an Arabic-first, bilingual, multi-restaurant marketplace foundation for Gaza, Palestine. The application uses React 19, TypeScript, TanStack Start/Router, TanStack Query, Vite and Tailwind CSS v4.
 
 ## Current application state
@@ -185,4 +186,4 @@ The repository also contains a disposable Supabase CLI workflow that starts loca
 - docs/verified-project-state-2026-12-21-after-pr77.md — earlier historical snapshot; superseded by the after-PR-79 report.
 
 - docs/verified-project-state-2026-12-25-after-pr144.md — current source of truth: PR #144, main CI/artifact, hosted Staging review, read-only Production ACL findings and Cloudflare deployment gate.
-- db/tests/production-acl-preflight-readonly.sql — read-only report for RLS coverage, structural grants, SECURITY DEFINER function ACLs and default privileges; ends in ROLLBACK.
+- db/tests/production-acl-preflight-readonly.sql — read-only report for RLS coverage, structural grants, SECURITY DEFINER function ACLs and default privileges; runs in READ ONLY / ROLLBACK and is wired into the disposable full-schema PostgreSQL CI path.
