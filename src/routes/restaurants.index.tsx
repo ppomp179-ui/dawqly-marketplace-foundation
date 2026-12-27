@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/contexts/locale-context";
 import { categories, categoryIds, restaurants } from "@/data/restaurants";
 import { getLocation } from "@/lib/i18n";
-import { filterRestaurants } from "@/lib/marketplace";
+import { filterRestaurants, findOtherServiceAreasWithMatches } from "@/lib/marketplace";
 import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
@@ -35,7 +35,7 @@ export const Route = createFileRoute("/restaurants/")({
 });
 
 function RestaurantsPage() {
-  const { t, localize, locationId } = useLocale();
+  const { t, localize, locationId, setLocationId } = useLocale();
   const navigate = useNavigate({ from: "/restaurants/" });
   const { q = "", category = "" } = Route.useSearch();
 
@@ -46,6 +46,15 @@ function RestaurantsPage() {
       serviceArea: locationId,
     });
   }, [locationId, q, category]);
+
+  const otherAreas = useMemo(() => {
+    if (filteredRestaurants.length > 0) return [];
+    return findOtherServiceAreasWithMatches(
+      restaurants,
+      { query: q || undefined, category: category || undefined },
+      locationId,
+    );
+  }, [filteredRestaurants.length, locationId, q, category]);
 
   if (isLiveCatalogEnabled()) return <PublicRestaurantDirectory initialQuery={q} />;
 
@@ -144,6 +153,23 @@ function RestaurantsPage() {
             <p className="mt-2 max-w-md text-sm leading-7 text-muted-foreground">
               {t.noResultsBody}
             </p>
+            {otherAreas.length > 0 && (
+              <div className="mt-6 w-full max-w-md rounded-2xl border border-border bg-secondary/40 p-4">
+                <p className="text-sm leading-7 text-muted-foreground">{t.otherAreasHint}</p>
+                <div className="mt-3 flex flex-wrap justify-center gap-2">
+                  {otherAreas.map((entry) => (
+                    <Button
+                      key={entry.locationId}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setLocationId(entry.locationId)}
+                    >
+                      {localize(getLocation(entry.locationId).label)} ({entry.count})
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
             <Button variant="outline" className="mt-6" onClick={() => navigate({ search: {} })}>
               {t.clearFilters}
             </Button>
