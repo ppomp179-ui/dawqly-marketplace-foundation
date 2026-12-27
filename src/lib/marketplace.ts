@@ -1,5 +1,5 @@
 import type { CategoryId, Restaurant } from "@/data/restaurants";
-import type { LocationId } from "@/lib/i18n";
+import { locations, type LocationId } from "@/lib/i18n";
 
 export type RestaurantFilters = {
   query?: string | undefined;
@@ -53,6 +53,24 @@ export function filterRestaurants(
 
     return searchable.includes(query);
   });
+}
+
+/**
+ * When the selected governorate has no matches, tell the visitor which other
+ * governorates do, so a search is not mistaken for a broken filter.
+ */
+export function findOtherServiceAreasWithMatches(
+  restaurants: Restaurant[],
+  filters: Pick<RestaurantFilters, "query" | "category">,
+  currentArea: LocationId,
+): { locationId: LocationId; count: number }[] {
+  return locations
+    .filter((location) => location.id !== currentArea)
+    .map((location) => ({
+      locationId: location.id,
+      count: filterRestaurants(restaurants, { ...filters, serviceArea: location.id }).length,
+    }))
+    .filter((entry) => entry.count > 0);
 }
 
 export function toggleSelection(current: ReadonlySet<number>, index: number): Set<number> {

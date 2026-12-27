@@ -157,6 +157,8 @@ const translations = {
     results: "مطاعم تجريبية",
     noResultsTitle: "لا توجد نتائج بهذا البحث",
     noResultsBody: "جرّب كلمة أخرى أو اعرض جميع الفئات التجريبية.",
+    otherAreasHint:
+      "لا توجد نتائج في منطقتك المختارة، لكن توجد نتائج في مناطق أخرى. اختر منطقة لعرضها:",
     clearFilters: "مسح البحث والتصفية",
     backToRestaurants: "العودة إلى المطاعم",
     demoRestaurant: "مطعم افتراضي للعرض",
@@ -332,6 +334,8 @@ const translations = {
     results: "sample restaurants",
     noResultsTitle: "No results for this search",
     noResultsBody: "Try another term or show all demo categories.",
+    otherAreasHint:
+      "No results in your selected area, but other areas have matches. Choose an area to show them:",
     clearFilters: "Clear search and filters",
     backToRestaurants: "Back to restaurants",
     demoRestaurant: "Fictional demo restaurant",

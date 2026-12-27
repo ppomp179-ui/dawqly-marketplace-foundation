@@ -86,6 +86,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         recoverySubmit: "حفظ كلمة المرور وتسجيل الدخول",
         recoveryDone: "تم تحديث كلمة المرور. تم تسجيل الدخول على هذا الجهاز.",
         recoveryCancel: "إلغاء والعودة لتسجيل الدخول",
+        close: "إغلاق",
       }
     : {
         account: "My account",
@@ -124,6 +125,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         recoverySubmit: "Save password and sign in",
         recoveryDone: "Your password was updated. You are signed in on this device.",
         recoveryCancel: "Cancel and return to sign in",
+        close: "Close",
       };
 
   function resetFeedback() {
@@ -198,6 +200,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         <DialogContent
           className="max-h-[85vh] overflow-y-auto sm:max-w-md"
           dir={isArabic ? "rtl" : "ltr"}
+          closeLabel={copy.close}
         >
           <DialogHeader className={isArabic ? "text-right" : "text-left"}>
             <DialogTitle>{copy.title}</DialogTitle>
