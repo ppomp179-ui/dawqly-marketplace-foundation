@@ -2,7 +2,7 @@ export type TrustedSupabaseOriginOptions = {
   allowLoopback?: boolean;
 };
 
-function decodeJwtClaims(token: string): Record<string, unknown> | null {
+export function decodeJwtClaims(token: string): Record<string, unknown> | null {
   const parts = token.trim().split(".");
   if (parts.length !== 3 || !parts[1]) return null;
 

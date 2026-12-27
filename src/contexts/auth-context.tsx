@@ -16,12 +16,15 @@ import {
   getBrowserAuthStorage,
   isSessionExpiring,
   readStoredAuthSession,
+  readPasswordRecoverySessionFromHash,
   refreshAuthSession,
+  requestPasswordResetEmail,
   signInWithPassword,
   signInAnonymously as createAnonymousSession,
   isGuestCheckoutEnabled,
   signOutFromAuth,
   signUpWithEmail,
+  updatePasswordWithRecovery,
   writeStoredAuthSession,
   type AuthConfig,
   type AuthSession,
@@ -44,6 +47,10 @@ type AuthContextValue = {
   }) => Promise<SignUpResult>;
   signInAnonymously: (captchaToken: string) => Promise<void>;
   signOut: () => Promise<void>;
+  recoveryPending: boolean;
+  requestPasswordReset: (email: string) => Promise<void>;
+  completePasswordReset: (password: string) => Promise<void>;
+  discardPasswordRecovery: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -61,6 +68,10 @@ const authConfig = getAuthConfig(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(authConfig ? "loading" : "disabled");
   const [session, setSession] = useState<AuthSession | null>(null);
+  const [recoverySession, setRecoverySession] = useState<AuthSession | null>(() => {
+    if (!authConfig || typeof window === "undefined") return null;
+    return readPasswordRecoverySessionFromHash(window.location.hash);
+  });
   const operationRef = useRef(0);
   const refreshInFlightRef = useRef<Promise<void> | null>(null);
 
@@ -232,6 +243,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [discardSession, session]);
 
+  const requestPasswordReset = useCallback(async (email: string) => {
+    if (!authConfig) {
+      throw new AuthError("خدمة الحسابات غير مفعّلة في إعدادات المشروع.", "disabled");
+    }
+    await requestPasswordResetEmail(
+      authConfig,
+      email,
+      typeof window !== "undefined" ? { redirectTo: window.location.origin } : {},
+    );
+  }, []);
+
+  const completePasswordReset = useCallback(
+    async (password: string) => {
+      if (!authConfig) {
+        throw new AuthError("خدمة الحسابات غير مفعّلة في إعدادات المشروع.", "disabled");
+      }
+      const current =
+        recoverySession ??
+        (typeof window !== "undefined"
+          ? readPasswordRecoverySessionFromHash(window.location.hash)
+          : null);
+      if (!current) {
+        throw new AuthError(
+          "رابط إعادة التعيين غير صالح أو منتهي الصلاحية. اطلب رابطاً جديداً.",
+          "invalid",
+        );
+      }
+      const updatedUser = await updatePasswordWithRecovery(
+        authConfig,
+        current.access_token,
+        password,
+      );
+      if (typeof window !== "undefined" && window.history?.replaceState) {
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${window.location.search}`,
+        );
+      }
+      setRecoverySession(null);
+      storeSession({ ...current, user: { ...current.user, ...updatedUser } });
+    },
+    [recoverySession, storeSession],
+  );
+
+  const discardPasswordRecovery = useCallback(() => {
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    }
+    setRecoverySession(null);
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -242,8 +305,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signInAnonymously,
       signOut,
+      recoveryPending: recoverySession !== null,
+      requestPasswordReset,
+      completePasswordReset,
+      discardPasswordRecovery,
     }),
-    [signIn, signInAnonymously, signOut, signUp, session, status],
+    [
+      completePasswordReset,
+      discardPasswordRecovery,
+      requestPasswordReset,
+      recoverySession,
+      signIn,
+      signInAnonymously,
+      signOut,
+      signUp,
+      session,
+      status,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
