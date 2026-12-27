@@ -22,6 +22,8 @@ import { createPageHead } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 import { isLiveCatalogEnabled } from "@/lib/catalog-mode";
 import { PublicRestaurantDetail } from "@/components/marketplace/public-restaurant-detail";
+import { MenuAssistant } from "@/components/marketplace/menu-assistant";
+import { Dish3DViewer } from "@/components/marketplace/dish-3d-viewer";
 
 export const Route = createFileRoute("/restaurants/$slug")({
   head: ({ params }) => {
@@ -307,7 +309,8 @@ export function DemoRestaurantDetailPage({ slug }: { slug: string }) {
                 <X aria-hidden="true" />
               </Button>
             </div>
-            <div className="mt-6 rounded-2xl bg-secondary p-5">
+            <Dish3DViewer src={restaurant.image} alt={localize(selectedItem.name)} />
+            <div className="mt-4 rounded-2xl bg-secondary p-5">
               <h3 className="font-bold">{localize(selectedItem.name)}</h3>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 {localize(selectedItem.description)}
@@ -371,6 +374,7 @@ export function DemoRestaurantDetailPage({ slug }: { slug: string }) {
           </div>
         </div>
       ) : null}
+      <MenuAssistant restaurant={restaurant} />
     </main>
   );
 }
