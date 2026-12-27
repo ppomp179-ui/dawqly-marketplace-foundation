@@ -1,4 +1,5 @@
 import {
+  decodeJwtClaims,
   getTrustedSupabaseOrigin,
   isAuthenticatedSupabaseUserToken,
   isSupabasePublishableKey,
@@ -149,12 +150,13 @@ async function authRequest(
   body: Record<string, unknown>,
   fetcher: typeof fetch,
   accessToken?: string,
+  method: "POST" | "PUT" = "POST",
 ): Promise<unknown> {
   const url = getAuthUrl(config, path);
   let response: Response;
   try {
     response = await fetcher(url, {
-      method: "POST",
+      method,
       headers: {
         apikey: config.publishableKey,
         Accept: "application/json",
@@ -191,6 +193,21 @@ function requireSession(value: unknown): AuthSession {
   return session;
 }
 
+function validateEmail(email: string): string {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (normalizedEmail.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    throw new AuthError("أدخل بريدًا إلكترونيًا صالحًا.", "invalid");
+  }
+  return normalizedEmail;
+}
+
+function validatePassword(password: string): string {
+  if (password.length < 8 || password.length > 128) {
+    throw new AuthError("يجب أن تتكون كلمة المرور من 8 إلى 128 حرفًا.", "invalid");
+  }
+  return password;
+}
+
 export function validateCredentials(
   email: string,
   password: string,
@@ -198,14 +215,126 @@ export function validateCredentials(
   email: string;
   password: string;
 } {
-  const normalizedEmail = email.trim().toLowerCase();
-  if (normalizedEmail.length > 320 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    throw new AuthError("أدخل بريدًا إلكترونيًا صالحًا.", "invalid");
+  return { email: validateEmail(email), password: validatePassword(password) };
+}
+
+/**
+ * Request a Supabase password-recovery email. The endpoint intentionally
+ * answers the same way for unknown addresses, so the caller can only show a
+ * neutral confirmation message.
+ */
+export async function requestPasswordResetEmail(
+  config: AuthConfig,
+  email: string,
+  options: { redirectTo?: string } = {},
+  fetcher: typeof fetch = fetch,
+): Promise<void> {
+  const normalizedEmail = validateEmail(email);
+  let path = "/auth/v1/recover";
+  const redirect = options.redirectTo?.trim();
+  if (redirect) {
+    const redirectUrl = getTrustedRecoveryRedirect(redirect);
+    path += `?redirect_to=${encodeURIComponent(redirectUrl.toString())}`;
   }
-  if (password.length < 8 || password.length > 128) {
-    throw new AuthError("يجب أن تتكون كلمة المرور من 8 إلى 128 حرفًا.", "invalid");
+  await authRequest(config, path, { email: normalizedEmail }, fetcher);
+}
+
+function getTrustedRecoveryRedirect(value: string): URL {
+  try {
+    const url = new URL(value);
+    const https = url.protocol === "https:";
+    const loopback =
+      url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    if ((!https && !loopback) || url.username || url.password || url.hash) {
+      throw new Error("untrusted redirect");
+    }
+    return new URL(url.origin + url.pathname);
+  } catch {
+    throw new AuthError("عنوان العودة لإعادة تعيين كلمة المرور غير صالح.", "configuration");
   }
-  return { email: normalizedEmail, password };
+}
+
+/**
+ * Set a new password using the short-lived recovery access token that Supabase
+ * returns in the email link fragment.
+ */
+export async function updatePasswordWithRecovery(
+  config: AuthConfig,
+  accessToken: string,
+  password: string,
+  fetcher: typeof fetch = fetch,
+): Promise<AuthUser> {
+  const validPassword = validatePassword(password);
+  const token = accessToken.trim();
+  const claims = token.length >= 20 ? decodeJwtClaims(token) : null;
+  const subject = claims?.["sub"];
+  if (typeof subject !== "string" || !isAuthenticatedSupabaseUserToken(token, subject)) {
+    throw new AuthError(
+      "رابط إعادة التعيين غير صالح أو منتهي الصلاحية. اطلب رابطًا جديدًا.",
+      "invalid",
+    );
+  }
+  const payload = await authRequest(
+    config,
+    "/auth/v1/user",
+    { password: validPassword },
+    fetcher,
+    token,
+    "PUT",
+  );
+  const user = parseUser(payload);
+  if (!user) {
+    throw new AuthError("لم يتمكن الخادم من تأكيد تحديث كلمة المرور.", "server");
+  }
+  return user;
+}
+
+/**
+ * Parse the recovery session Supabase places in the URL fragment after the
+ * user opens the emailed link: #access_token=...&refresh_token=...&type=recovery
+ */
+export function readPasswordRecoverySessionFromHash(
+  hash: string,
+  now = Date.now(),
+): AuthSession | null {
+  const raw = hash.startsWith("#") || hash.startsWith("?") ? hash.slice(1) : hash;
+  if (!raw) return null;
+  const params = new URLSearchParams(raw);
+  if (params.get("type") !== "recovery") return null;
+  const accessToken = params.get("access_token") ?? "";
+  const refreshToken = params.get("refresh_token") ?? "";
+  const expiresIn = Number(params.get("expires_in"));
+  if (
+    accessToken.length < 20 ||
+    refreshToken.length < 20 ||
+    !Number.isFinite(expiresIn) ||
+    expiresIn <= 0
+  ) {
+    return null;
+  }
+  const claims = decodeJwtClaims(accessToken);
+  const userId = claims?.["sub"];
+  if (
+    typeof userId !== "string" ||
+    !UUID_PATTERN.test(userId) ||
+    !isAuthenticatedSupabaseUserToken(accessToken, userId)
+  ) {
+    return null;
+  }
+  const user: AuthUser = { id: userId };
+  if (typeof claims?.["email"] === "string") user.email = claims["email"];
+  const expiresAtParam = Number(params.get("expires_at"));
+  return {
+    user,
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    token_type: params.get("token_type") || "bearer",
+    expires_in: expiresIn,
+    expires_at:
+      Number.isFinite(expiresAtParam) && expiresAtParam > 0
+        ? expiresAtParam
+        : Math.floor(now / 1000) + expiresIn,
+  };
 }
 
 export async function signInWithPassword(

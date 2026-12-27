@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -20,16 +20,34 @@ type AccountDialogProps = { compact?: boolean };
 
 export function AccountDialog({ compact = false }: AccountDialogProps) {
   const { locale } = useLocale();
-  const { status, user, signIn, signUp, signOut } = useAuth();
+  const {
+    status,
+    user,
+    signIn,
+    signUp,
+    signOut,
+    recoveryPending,
+    requestPasswordReset,
+    completePasswordReset,
+    discardPasswordRecovery,
+  } = useAuth();
   const isArabic = locale === "ar";
   const [open, setOpen] = useState(false);
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
+  const [mode, setMode] = useState<"sign-in" | "sign-up" | "reset">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!recoveryPending) return;
+    setMessage("");
+    setError("");
+    setOpen(true);
+  }, [recoveryPending]);
 
   const copy = isArabic
     ? {
@@ -58,6 +76,16 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         genericError: "تعذر إتمام العملية. حاول مرة أخرى.",
         pending: "جارٍ التنفيذ...",
         passwordHint: "8 أحرف على الأقل",
+        forgot: "نسيت كلمة المرور؟",
+        resetSubmit: "إرسال رابط إعادة التعيين",
+        resetSent:
+          "إذا كان هذا البريد مسجلاً لدينا فسيصلك رابط لإعادة تعيين كلمة المرور. افحص صندوق الوارد.",
+        backToSignIn: "العودة لتسجيل الدخول",
+        recoveryDescription: "أدخل كلمة مرور جديدة لحسابك، ثم تابع استخدام ذوقلي.",
+        newPassword: "كلمة المرور الجديدة",
+        recoverySubmit: "حفظ كلمة المرور وتسجيل الدخول",
+        recoveryDone: "تم تحديث كلمة المرور. تم تسجيل الدخول على هذا الجهاز.",
+        recoveryCancel: "إلغاء والعودة لتسجيل الدخول",
       }
     : {
         account: "My account",
@@ -86,6 +114,16 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
         genericError: "The operation could not be completed. Try again.",
         pending: "Working...",
         passwordHint: "At least 8 characters",
+        forgot: "Forgot your password?",
+        resetSubmit: "Send reset link",
+        resetSent:
+          "If this email is registered, a password reset link is on its way. Check your inbox.",
+        backToSignIn: "Back to sign in",
+        recoveryDescription: "Choose a new password for your account, then continue using DAWQLY.",
+        newPassword: "New password",
+        recoverySubmit: "Save password and sign in",
+        recoveryDone: "Your password was updated. You are signed in on this device.",
+        recoveryCancel: "Cancel and return to sign in",
       };
 
   function resetFeedback() {
@@ -101,10 +139,28 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
       if (mode === "sign-in") {
         await signIn(email, password);
         setMessage(copy.signedIn);
-      } else {
+      } else if (mode === "sign-up") {
         const result = await signUp({ email, password, displayName });
         setMessage(result.requiresEmailConfirmation ? copy.emailConfirmation : copy.signedIn);
+      } else {
+        await requestPasswordReset(email);
+        setMessage(copy.resetSent);
       }
+    } catch (caught) {
+      setError(caught instanceof AuthError ? caught.message : copy.genericError);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onCompleteRecovery(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    resetFeedback();
+    setPending(true);
+    try {
+      await completePasswordReset(newPassword);
+      setNewPassword("");
+      setMessage(copy.recoveryDone);
     } catch (caught) {
       setError(caught instanceof AuthError ? caught.message : copy.genericError);
     } finally {
@@ -148,7 +204,54 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
             <DialogDescription>{copy.description}</DialogDescription>
           </DialogHeader>
 
-          {status === "disabled" ? (
+          {recoveryPending ? (
+            <form className="space-y-4" onSubmit={(event) => void onCompleteRecovery(event)}>
+              <p className="text-sm leading-7 text-muted-foreground">{copy.recoveryDescription}</p>
+              <div className="space-y-2">
+                <Label htmlFor="dawqly-recovery-password">{copy.newPassword}</Label>
+                <Input
+                  id="dawqly-recovery-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                  dir="ltr"
+                  required
+                />
+                <p className="text-xs text-muted-foreground">{copy.passwordHint}</p>
+              </div>
+
+              {error ? (
+                <p
+                  role="alert"
+                  className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              ) : null}
+
+              <Button type="submit" className="w-full" disabled={pending}>
+                {pending ? copy.pending : copy.recoverySubmit}
+              </Button>
+              <button
+                type="button"
+                className="w-full text-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                disabled={pending}
+                onClick={() => {
+                  discardPasswordRecovery();
+                  resetFeedback();
+                  setMode("sign-in");
+                  setNewPassword("");
+                }}
+              >
+                {copy.recoveryCancel}
+              </button>
+            </form>
+          ) : null}
+
+          {!recoveryPending && status === "disabled" ? (
             <div
               role="status"
               className="rounded-xl border border-border bg-secondary/50 p-4 text-sm leading-7 text-muted-foreground"
@@ -157,7 +260,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
             </div>
           ) : null}
 
-          {status === "loading" ? (
+          {!recoveryPending && status === "loading" ? (
             <p
               role="status"
               className="rounded-xl border border-border bg-secondary/50 p-4 text-sm"
@@ -166,7 +269,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
             </p>
           ) : null}
 
-          {status === "signed-in" && user ? (
+          {!recoveryPending && status === "signed-in" && user ? (
             <div className="space-y-5">
               <div className="rounded-xl border border-border bg-secondary/50 p-4">
                 <p className="text-sm font-semibold">
@@ -197,7 +300,7 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
             </div>
           ) : null}
 
-          {status === "signed-out" ? (
+          {!recoveryPending && status === "signed-out" ? (
             <form className="space-y-4" onSubmit={(event) => void onSubmit(event)}>
               {mode === "sign-up" ? (
                 <div className="space-y-2">
@@ -226,21 +329,23 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
                   required
                 />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="dawqly-account-password">{copy.password}</Label>
-                <Input
-                  id="dawqly-account-password"
-                  type="password"
-                  autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
-                  minLength={8}
-                  maxLength={128}
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  dir="ltr"
-                  required
-                />
-                <p className="text-xs text-muted-foreground">{copy.passwordHint}</p>
-              </div>
+              {mode !== "reset" ? (
+                <div className="space-y-2">
+                  <Label htmlFor="dawqly-account-password">{copy.password}</Label>
+                  <Input
+                    id="dawqly-account-password"
+                    type="password"
+                    autoComplete={mode === "sign-in" ? "current-password" : "new-password"}
+                    minLength={8}
+                    maxLength={128}
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    dir="ltr"
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground">{copy.passwordHint}</p>
+                </div>
+              ) : null}
 
               {error ? (
                 <p
@@ -257,18 +362,41 @@ export function AccountDialog({ compact = false }: AccountDialogProps) {
               ) : null}
 
               <Button type="submit" className="w-full" disabled={pending}>
-                {pending ? copy.pending : mode === "sign-in" ? copy.submitIn : copy.submitUp}
+                {pending
+                  ? copy.pending
+                  : mode === "sign-in"
+                    ? copy.submitIn
+                    : mode === "sign-up"
+                      ? copy.submitUp
+                      : copy.resetSubmit}
               </Button>
+              {mode === "sign-in" ? (
+                <button
+                  type="button"
+                  className="w-full text-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
+                  disabled={pending}
+                  onClick={() => {
+                    setMode("reset");
+                    resetFeedback();
+                  }}
+                >
+                  {copy.forgot}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="w-full text-center text-sm font-semibold text-primary underline-offset-4 hover:underline"
                 disabled={pending}
                 onClick={() => {
-                  setMode((current) => (current === "sign-in" ? "sign-up" : "sign-in"));
+                  setMode(mode === "sign-in" ? "sign-up" : "sign-in");
                   resetFeedback();
                 }}
               >
-                {mode === "sign-in" ? copy.switchUp : copy.switchIn}
+                {mode === "sign-in"
+                  ? copy.switchUp
+                  : mode === "sign-up"
+                    ? copy.switchIn
+                    : copy.backToSignIn}
               </button>
             </form>
           ) : null}
