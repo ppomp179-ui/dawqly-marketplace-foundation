@@ -1,0 +1,21 @@
+name: _dawqly-apply-patch
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: feat/assistant-3d-preview
+      - name: Apply patch
+        run: |
+          set -euo pipefail
+          (for f in .dawqly-patch/*; do printf '\n'; cat "$f"; done) | grep -v '^#' | tr -d '\n' | base64 -d | gunzip > /tmp/change.patch
+          git apply --index /tmp/change.patch
+          git config user.name "dawqly-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "feat: add menu assistant and 3D dish preview"
+          git push
